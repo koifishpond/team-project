@@ -98,6 +98,20 @@ public class ExploreIntegration {
                     System.out.println("Preview prepared: " + exposureId);
                 } else {
                     System.out.println("Could not prepare preview");
+                    currentCandidate.set(null);
+
+                    SwingUtilities.invokeLater(() -> {
+                        exploreView.displayError("Please try again later.");
+
+                        JOptionPane.showMessageDialog(
+                                exploreView,
+                                "Unable to load this profile. Please try again later.",
+                                "Preview Unavailable",
+                                JOptionPane.ERROR_MESSAGE
+                        );
+                    });
+
+                    return;
                 }
             }
 
@@ -135,6 +149,18 @@ public class ExploreIntegration {
                                     System.out.println(
                                             "Open profile result: " + result.getStatus()
                                     );
+
+                                    if (result.getDetail().isEmpty()) {
+                                        SwingUtilities.invokeLater(() ->
+                                                JOptionPane.showMessageDialog(
+                                                        exploreView,
+                                                        "Unable to open this profile. Please try again.",
+                                                        "Profile Unavailable",
+                                                        JOptionPane.ERROR_MESSAGE
+                                                )
+                                        );
+                                        return;
+                                    }
 
                                     result.getDetail().ifPresent(detail -> {
                                         SwingUtilities.invokeLater(() -> {
@@ -201,19 +227,51 @@ public class ExploreIntegration {
                 return;
             }
 
-            feedbackResult.set(null);
-
-            interactions.interact(
-                    viewerToken,
-                    FeedbackEvent.reaction(
-                            UUID.randomUUID(),
-                            exposureId,
-                            feedbackSequence.incrementAndGet(),
-                            type
-                    )
+            FeedbackEvent reactionEvent = FeedbackEvent.reaction(
+                    UUID.randomUUID(),
+                    exposureId,
+                    feedbackSequence.incrementAndGet(),
+                    type
             );
 
+            feedbackResult.set(null);
+
+            interactions.interact(viewerToken, reactionEvent);
+
             InteractionViewModel result = feedbackResult.get();
+
+            while (result != null &&
+                    result.getStatus() == InteractionOutputData.Status.RETRYABLE_FAILURE) {
+
+                int choice = JOptionPane.showConfirmDialog(
+                        exploreView,
+                        "Temporary error. Would you like to retry?",
+                        "Retry Interaction",
+                        JOptionPane.YES_NO_OPTION
+                );
+
+                if (choice != JOptionPane.YES_OPTION) {
+                    exploreView.displayError(
+                            "Interaction could not be confirmed. Reopen Explore to continue."
+                    );
+                    currentExposure.set(null);
+                    return;
+                }
+
+                feedbackResult.set(null);
+                interactions.interact(viewerToken, reactionEvent);
+                result = feedbackResult.get();
+            }
+
+            if (result != null &&
+                    result.getStatus() == InteractionOutputData.Status.SESSION_EXPIRED) {
+
+                currentCandidate.set(null);
+                currentExposure.set(null);
+
+                exploreView.displayError(result.getMessage());
+                return;
+            }
 
             if (result != null &&
                     (result.getStatus() == InteractionOutputData.Status.ACCEPTED
@@ -235,6 +293,5 @@ public class ExploreIntegration {
         });
 
         controller.next(UUID.randomUUID(), viewerToken);
-
     }
 }

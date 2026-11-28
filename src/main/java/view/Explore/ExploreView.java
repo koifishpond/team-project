@@ -1,5 +1,7 @@
 package view.Explore;
 
+import use_case.discovery.NextPreviewOutputData;
+
 import javax.swing.JOptionPane;
 
 import java.util.function.Consumer;
@@ -127,8 +129,12 @@ public class ExploreView extends JPanel {
                     String.join(", ", card.getInterestLabels()),
                     card.getDistanceLabel().orElse("Distance unavailable")
             );
-        } else {
+
+        } else if (model.getStatus() == NextPreviewOutputData.Status.EMPTY) {
             displayEmptyFeed();
+
+        } else {
+            displayError(model.getMessage());
         }
     }
 
@@ -137,6 +143,17 @@ public class ExploreView extends JPanel {
 
         name.setText("No more profiles available");
         bio.setText("");
+        interests.setText("");
+        picture.setText("");
+
+        openButton.setEnabled(false);
+        passButton.setEnabled(false);
+        likeButton.setEnabled(false);
+    }
+
+    public void displayError(String message) {
+        name.setText("Unable to load profiles");
+        bio.setText(message);
         interests.setText("");
         picture.setText("");
 
