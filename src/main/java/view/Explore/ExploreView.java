@@ -6,8 +6,6 @@ import java.util.function.Consumer;
 
 import interface_adapter.discovery.DiscoveryViewModel;
 
-import interface_adapter.Explore.ExploreState;
-
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JLabel;
@@ -17,31 +15,10 @@ import java.awt.BorderLayout;
 import java.awt.GridLayout;
 import java.awt.Color;
 import java.awt.Font;
-import java.util.List;
 
 public class ExploreView extends JPanel {
 
     private static final long serialVersionUID = 1L;
-
-    // Temporary fake candidates
-    private final List<ExploreState> candidates = List.of(
-            new ExploreState("Alex", 21,
-                    "I enjoy hiking and gaming.",
-                    "Hiking, Gaming",
-                    "I study computer science and enjoy exploring new hiking trails."),
-            new ExploreState("Jordan", 22,
-                    "I love travelling and cooking.",
-                    "Travel, Cooking",
-                    "I love visiting new countries and trying different recipes."),
-            new ExploreState("Taylor", 23,
-                    "I enjoy music and playing sports.",
-                    "Music, Sports",
-                    "I play basketball every weekend and enjoy attending concerts.")
-    );
-
-    private int currentIndex = 0;
-    private boolean profileOpened = false;
-    private boolean externalCandidate = false;
 
     private final JLabel picture;
     private final JLabel name;
@@ -100,49 +77,38 @@ public class ExploreView extends JPanel {
         add(buttonPanel, BorderLayout.SOUTH);
 
         // Button actions
-        openButton.addActionListener(event -> toggleProfile());
-
+        openButton.addActionListener(event -> {
+            if (interactionListener != null) {
+                interactionListener.accept("OPEN_PROFILE");
+            }
+        });
 
         passButton.addActionListener(event -> {
-            if (externalCandidate) {
-                if (interactionListener != null) {
-                    interactionListener.accept("PASS");
-                }
-                return;
+            if (interactionListener != null) {
+                interactionListener.accept("PASS");
             }
-
-            System.out.println("Passed: " + candidates.get(currentIndex).getName());
-            nextProfile();
         });
 
         likeButton.addActionListener(event -> {
-            if (externalCandidate) {
-                if (interactionListener != null) {
-                    interactionListener.accept("LIKE");
-                }
-                return;
+            if (interactionListener != null) {
+                interactionListener.accept("LIKE");
             }
-
-            System.out.println("Liked: " + candidates.get(currentIndex).getName());
-            nextProfile();
         });
 
-
-        // Display the first candidate
-        displayProfile();
+        // Wait for the backend to supply a candidate
+        displayEmptyFeed();
     }
 
     public void showCandidate(String displayName, int age,
                               String bioExcerpt, String interestText,
                               String distanceText) {
-        externalCandidate = true;
 
+        picture.setText("Profile Picture");
         name.setText(displayName + ", " + age);
         bio.setText(bioExcerpt);
         interests.setText("<html><center>Interests: " + interestText
                 + "<br>" + distanceText + "</center></html>");
 
-        profileOpened = false;
         openButton.setText("Open Profile");
 
         openButton.setEnabled(true);
@@ -166,30 +132,7 @@ public class ExploreView extends JPanel {
         }
     }
 
-    private void displayProfile() {
-        externalCandidate = false;
-
-        ExploreState candidate = candidates.get(currentIndex);
-
-        name.setText(candidate.getName() + ", " + candidate.getAge());
-        bio.setText(candidate.getBio());
-        interests.setText("Interests: " + candidate.getInterests());
-    }
-
-    private void nextProfile() {
-        profileOpened = false;
-        openButton.setText("Open Profile");
-        currentIndex++;
-
-        if (currentIndex < candidates.size()) {
-            displayProfile();
-        } else {
-            displayEmptyFeed();
-        }
-    }
-
     public void displayEmptyFeed() {
-        profileOpened = false;
         openButton.setText("Open Profile");
 
         name.setText("No more profiles available");
@@ -200,29 +143,6 @@ public class ExploreView extends JPanel {
         openButton.setEnabled(false);
         passButton.setEnabled(false);
         likeButton.setEnabled(false);
-    }
-
-    private void toggleProfile() {
-        if (externalCandidate) {
-            if (interactionListener != null) {
-                interactionListener.accept("OPEN_PROFILE");
-            }
-            return;
-        }
-
-        ExploreState candidate = candidates.get(currentIndex);
-
-        profileOpened = !profileOpened;
-
-        if (profileOpened) {
-            bio.setText("<html><center>" + candidate.getFullBio()
-                    + "</center></html>");
-            openButton.setText("Back");
-            System.out.println("Opened: " + candidate.getName());
-        } else {
-            bio.setText(candidate.getBio());
-            openButton.setText("Open Profile");
-        }
     }
 
     public void setInteractionListener(Consumer<String> listener) {
