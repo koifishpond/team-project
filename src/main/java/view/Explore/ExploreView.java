@@ -30,6 +30,7 @@ public class ExploreView extends JPanel {
     private final JButton openButton;
     private final JButton passButton;
     private final JButton likeButton;
+    private final JButton retryButton;
 
     private Consumer<String> interactionListener;
 
@@ -69,12 +70,15 @@ public class ExploreView extends JPanel {
         openButton = new JButton("Open Profile");
         passButton = new JButton("Pass");
         likeButton = new JButton("Like");
+        retryButton = new JButton("Retry");
+        retryButton.setVisible(false);
 
-        JPanel buttonPanel = new JPanel(new GridLayout(1, 3));
+        JPanel buttonPanel = new JPanel(new GridLayout(1, 0));
 
         buttonPanel.add(openButton);
         buttonPanel.add(passButton);
         buttonPanel.add(likeButton);
+        buttonPanel.add(retryButton);
 
         add(buttonPanel, BorderLayout.SOUTH);
 
@@ -97,6 +101,12 @@ public class ExploreView extends JPanel {
             }
         });
 
+        retryButton.addActionListener(event -> {
+            if (interactionListener != null) {
+                interactionListener.accept("RETRY");
+            }
+        });
+
         // Wait for the backend to supply a candidate
         displayEmptyFeed();
     }
@@ -116,6 +126,7 @@ public class ExploreView extends JPanel {
         openButton.setEnabled(true);
         passButton.setEnabled(true);
         likeButton.setEnabled(true);
+        retryButton.setVisible(false);
     }
 
     public void displayDiscoveryResult(DiscoveryViewModel model) {
@@ -149,6 +160,7 @@ public class ExploreView extends JPanel {
         openButton.setEnabled(false);
         passButton.setEnabled(false);
         likeButton.setEnabled(false);
+        retryButton.setVisible(false);
     }
 
     public void displayError(String message) {
@@ -160,6 +172,14 @@ public class ExploreView extends JPanel {
         openButton.setEnabled(false);
         passButton.setEnabled(false);
         likeButton.setEnabled(false);
+        retryButton.setVisible(false);
+    }
+
+    public void displayRetryableError(String message) {
+        displayError(message);
+
+        retryButton.setEnabled(true);
+        retryButton.setVisible(true);
     }
 
     public void setInteractionListener(Consumer<String> listener) {

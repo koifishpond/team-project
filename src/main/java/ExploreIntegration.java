@@ -32,6 +32,27 @@ import view.Explore.ExploreView;
 
 public class ExploreIntegration {
 
+    /**
+     * Creates and initializes an Explore panel for an authenticated viewer.
+     *
+     * Call once per authenticated session on the Swing event dispatch thread.
+     * Reuse the returned panel when navigating between application pages
+     * to preserve the current candidate and any pending feedback event.
+     *
+     * The supplied data-access object and viewer token must belong
+     * to the active application session.
+     */
+
+    public static ExploreView createView(
+            UUID viewerToken,
+            InMemoryDiscoveryDataAccess data,
+            Clock clock) {
+
+        ExploreView exploreView = new ExploreView();
+        connect(exploreView, viewerToken, data, clock);
+        return exploreView;
+    }
+
     public static void connect(
             ExploreView exploreView,
             UUID viewerToken,
@@ -46,6 +67,9 @@ public class ExploreIntegration {
         AtomicLong feedbackSequence = new AtomicLong(0);
 
         AtomicReference<InteractionViewModel> feedbackResult =
+                new AtomicReference<>();
+
+        AtomicReference<FeedbackEvent> pendingReaction =
                 new AtomicReference<>();
 
         AtomicReference<DiscoveryInteractionController> interactionRef =
@@ -203,69 +227,67 @@ public class ExploreIntegration {
             SelectedCandidateData candidate = currentCandidate.get();
             UUID exposureId = currentExposure.get();
 
-            if (candidate == null || exposureId == null) {
-                System.out.println("No active candidate.");
-                return;
-            }
+            FeedbackEvent reactionEvent;
 
-            if ("OPEN_PROFILE".equals(action)) {
-                interactions.open(
-                        UUID.randomUUID(),
-                        viewerToken,
-                        exposureId
-                );
-                return;
-            }
+            if ("RETRY".equals(action)) {
+                reactionEvent = pendingReaction.get();
 
-            FeedbackEvent.Type type;
+                if (reactionEvent == null) {
+                    return;
+                }
 
-            if ("LIKE".equals(action)) {
-                type = FeedbackEvent.Type.LIKE;
-            } else if ("PASS".equals(action)) {
-                type = FeedbackEvent.Type.SWIPE;
             } else {
-                return;
+                if (candidate == null || exposureId == null
+                        || pendingReaction.get() != null) {
+                    return;
+                }
+
+                if ("OPEN_PROFILE".equals(action)) {
+                    interactions.open(
+                            UUID.randomUUID(),
+                            viewerToken,
+                            exposureId
+                    );
+                    return;
+                }
+
+                FeedbackEvent.Type type;
+
+                if ("LIKE".equals(action)) {
+                    type = FeedbackEvent.Type.LIKE;
+                } else if ("PASS".equals(action)) {
+                    type = FeedbackEvent.Type.SWIPE;
+                } else {
+                    return;
+                }
+
+                reactionEvent = FeedbackEvent.reaction(
+                        UUID.randomUUID(),
+                        exposureId,
+                        feedbackSequence.incrementAndGet(),
+                        type
+                );
             }
 
-            FeedbackEvent reactionEvent = FeedbackEvent.reaction(
-                    UUID.randomUUID(),
-                    exposureId,
-                    feedbackSequence.incrementAndGet(),
-                    type
-            );
-
+            pendingReaction.set(reactionEvent);
             feedbackResult.set(null);
 
             interactions.interact(viewerToken, reactionEvent);
 
             InteractionViewModel result = feedbackResult.get();
 
-            while (result != null &&
+            if (result == null ||
                     result.getStatus() == InteractionOutputData.Status.RETRYABLE_FAILURE) {
 
-                int choice = JOptionPane.showConfirmDialog(
-                        exploreView,
-                        "Temporary error. Would you like to retry?",
-                        "Retry Interaction",
-                        JOptionPane.YES_NO_OPTION
+                exploreView.displayRetryableError(
+                        "Interaction could not be confirmed. Click Retry to continue."
                 );
-
-                if (choice != JOptionPane.YES_OPTION) {
-                    exploreView.displayError(
-                            "Interaction could not be confirmed. Reopen Explore to continue."
-                    );
-                    currentExposure.set(null);
-                    return;
-                }
-
-                feedbackResult.set(null);
-                interactions.interact(viewerToken, reactionEvent);
-                result = feedbackResult.get();
+                return;
             }
 
-            if (result != null &&
-                    result.getStatus() == InteractionOutputData.Status.SESSION_EXPIRED) {
+            pendingReaction.set(null);
 
+            if (result.getStatus() == InteractionOutputData.Status.SESSION_EXPIRED) {
                 currentCandidate.set(null);
                 currentExposure.set(null);
 
@@ -273,19 +295,20 @@ public class ExploreIntegration {
                 return;
             }
 
-            if (result != null &&
-                    (result.getStatus() == InteractionOutputData.Status.ACCEPTED
-                            || result.getStatus() == InteractionOutputData.Status.ALREADY_APPLIED)) {
+            if (result.getStatus() == InteractionOutputData.Status.ACCEPTED
+                    || result.getStatus() == InteractionOutputData.Status.ALREADY_APPLIED) {
 
+                currentCandidate.set(null);
                 currentExposure.set(null);
+
                 controller.next(UUID.randomUUID(), viewerToken);
 
             } else {
+                exploreView.displayError(result.getMessage());
+
                 JOptionPane.showMessageDialog(
                         exploreView,
-                        result == null
-                                ? "No feedback response received."
-                                : result.getMessage(),
+                        result.getMessage(),
                         "Interaction Failed",
                         JOptionPane.ERROR_MESSAGE
                 );
