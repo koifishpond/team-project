@@ -1,3 +1,7 @@
+import use_case.discovery.InteractionOutputData;
+import javax.swing.JOptionPane;
+import interface_adapter.discovery.InteractionViewModel;
+
 import interface_adapter.discovery.InteractionPresenter;
 import use_case.discovery.RecordFeedbackInteractor;
 import use_case.discovery.OpenProfileInteractor;
@@ -40,6 +44,9 @@ public class ExploreIntegration {
                 new AtomicReference<>();
 
         AtomicLong feedbackSequence = new AtomicLong(0);
+
+        AtomicReference<InteractionViewModel> feedbackResult =
+                new AtomicReference<>();
 
         AtomicReference<DiscoveryInteractionController> interactionRef =
                 new AtomicReference<>();
@@ -114,9 +121,12 @@ public class ExploreIntegration {
                         new RecordFeedbackInteractor(
                                 data,
                                 new InteractionPresenter(
-                                        result -> System.out.println(
-                                                "Feedback status: " + result.getStatus()
-                                        )
+                                        result -> {
+                                            feedbackResult.set(result);
+                                            System.out.println(
+                                                    "Feedback status: " + result.getStatus()
+                                            );
+                                        }
                                 )
                         ),
                         new OpenProfileInteractor(
@@ -191,6 +201,8 @@ public class ExploreIntegration {
                 return;
             }
 
+            feedbackResult.set(null);
+
             interactions.interact(
                     viewerToken,
                     FeedbackEvent.reaction(
@@ -201,9 +213,25 @@ public class ExploreIntegration {
                     )
             );
 
-            currentExposure.set(null);
+            InteractionViewModel result = feedbackResult.get();
 
-            controller.next(UUID.randomUUID(), viewerToken);
+            if (result != null &&
+                    (result.getStatus() == InteractionOutputData.Status.ACCEPTED
+                            || result.getStatus() == InteractionOutputData.Status.ALREADY_APPLIED)) {
+
+                currentExposure.set(null);
+                controller.next(UUID.randomUUID(), viewerToken);
+
+            } else {
+                JOptionPane.showMessageDialog(
+                        exploreView,
+                        result == null
+                                ? "No feedback response received."
+                                : result.getMessage(),
+                        "Interaction Failed",
+                        JOptionPane.ERROR_MESSAGE
+                );
+            }
         });
 
         controller.next(UUID.randomUUID(), viewerToken);
