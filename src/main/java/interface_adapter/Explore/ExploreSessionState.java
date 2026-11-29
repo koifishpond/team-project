@@ -10,14 +10,16 @@ public final class ExploreSessionState {
     private SelectedCandidateData currentCandidate;
     private UUID currentExposure;
     private long feedbackSequence;
-    private FeedbackEvent pendingReaction;
+    private long activeViewMillis;
+    private FeedbackEvent pendingFeedback;
 
     public void setCandidate(SelectedCandidateData candidate,
                              UUID exposureId) {
         currentCandidate = candidate;
         currentExposure = exposureId;
         feedbackSequence = 0;
-        pendingReaction = null;
+        pendingFeedback = null;
+        activeViewMillis = 0;
     }
 
     public SelectedCandidateData getCurrentCandidate() {
@@ -32,12 +34,12 @@ public final class ExploreSessionState {
         return ++feedbackSequence;
     }
 
-    public FeedbackEvent getPendingReaction() {
-        return pendingReaction;
+    public FeedbackEvent getPendingFeedback() {
+        return pendingFeedback;
     }
 
-    public void setPendingReaction(FeedbackEvent event) {
-        pendingReaction = event;
+    public void setPendingFeedback(FeedbackEvent event) {
+        pendingFeedback = event;
     }
 
     public boolean hasActiveCandidate() {
@@ -49,6 +51,15 @@ public final class ExploreSessionState {
         currentCandidate = null;
         currentExposure = null;
         feedbackSequence = 0;
-        pendingReaction = null;
+        pendingFeedback = null;
+        activeViewMillis = 0;
+    }
+
+    public long getActiveViewMillis() {
+        return activeViewMillis;
+    }
+
+    public void setActiveViewMillis(long millis) {
+        activeViewMillis = millis;
     }
 }

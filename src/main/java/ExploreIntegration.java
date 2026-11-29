@@ -64,9 +64,6 @@ public class ExploreIntegration {
         AtomicReference<ExploreCoordinator> coordinatorRef =
                 new AtomicReference<>();
 
-        AtomicReference<DiscoveryInteractionController> interactionRef =
-                new AtomicReference<>();
-
         DiscoveryPresenter presenter = new DiscoveryPresenter(
                 model -> {
                     System.out.println(model.getStatus() + ": " + model.getMessage());
@@ -80,10 +77,9 @@ public class ExploreIntegration {
                         if (model.getCard().isPresent()
                                 && candidate != null
                                 && exposureId != null
-                                && interactionRef.get() != null) {
+                                && coordinatorRef.get() != null) {
 
-                            interactionRef.get().interact(
-                                    viewerToken,
+                            boolean accepted = coordinatorRef.get().submitFeedback(
                                     FeedbackEvent.previewShown(
                                             UUID.randomUUID(),
                                             exposureId,
@@ -92,7 +88,7 @@ public class ExploreIntegration {
                                     )
                             );
 
-                            System.out.println("PREVIEW_SHOWN sent");
+                            System.out.println("PREVIEW_SHOWN accepted: " + accepted);
                         }
                     });
                 }
@@ -173,6 +169,9 @@ public class ExploreIntegration {
 
                                     result.getDetail().ifPresent(detail -> {
                                         SwingUtilities.invokeLater(() -> {
+
+                                            long initialViewMillis = state.getActiveViewMillis();
+
                                             exploreView.showFullProfile(
                                                     detail.getDisplayName(),
                                                     detail.getAgeYears(),
@@ -180,33 +179,61 @@ public class ExploreIntegration {
                                                     detail.getAreaLabel().orElse("Unknown"),
                                                     detail.getInterestTags().stream()
                                                             .map(tag -> tag.getLabel())
-                                                            .collect(java.util.stream.Collectors.joining(", "))
+                                                            .collect(java.util.stream.Collectors.joining(", ")),
+
+                                                    () -> {
+                                                        UUID exposureId = state.getCurrentExposure();
+
+                                                        if (exposureId == null
+                                                                || !exposureId.equals(detail.getExposureId())) {
+                                                            return false;
+                                                        }
+
+                                                        return coordinatorRef.get().submitFeedback(
+                                                                FeedbackEvent.profileOpened(
+                                                                        UUID.randomUUID(),
+                                                                        exposureId,
+                                                                        state.nextSequence(),
+                                                                        detail.getExposureKeys()
+                                                                )
+                                                        );
+                                                    },
+
+                                                    millis -> {
+                                                        if (state.getPendingFeedback() != null) {
+                                                            return false;
+                                                        }
+
+                                                        UUID exposureId = state.getCurrentExposure();
+
+                                                        if (exposureId == null
+                                                                || !exposureId.equals(detail.getExposureId())) {
+                                                            return false;
+                                                        }
+
+                                                        long cumulativeMillis = initialViewMillis + millis;
+                                                        state.setActiveViewMillis(cumulativeMillis);
+
+                                                        boolean accepted = coordinatorRef.get().submitFeedback(
+                                                                FeedbackEvent.activeView(
+                                                                        UUID.randomUUID(),
+                                                                        exposureId,
+                                                                        state.nextSequence(),
+                                                                        cumulativeMillis
+                                                                )
+                                                        );
+
+                                                        System.out.println("ACTIVE_VIEW: " + cumulativeMillis
+                                                                + " ms, accepted: " + accepted);
+
+                                                        return accepted;
+                                                    }
                                             );
-
-                                            UUID exposureId = state.getCurrentExposure();
-
-                                            if (exposureId != null
-                                                    && exposureId.equals(detail.getExposureId())) {
-
-                                                interactionRef.get().interact(
-                                                        viewerToken,
-                                                        FeedbackEvent.profileOpened(
-                                                                UUID.randomUUID(),
-                                                                exposureId,
-                                                                state.nextSequence(),
-                                                                detail.getExposureKeys()
-                                                        )
-                                                );
-
-                                                System.out.println("PROFILE_OPENED sent");
-                                            }
                                         });
                                     });
                                 }
                         )
                 );
-
-        interactionRef.set(interactions);
 
         ExploreCoordinator coordinator = new ExploreCoordinator(
                 viewerToken,
@@ -219,6 +246,25 @@ public class ExploreIntegration {
 
         coordinator.setErrorHandler(exploreView::displayError);
         coordinator.setRetryHandler(exploreView::displayRetryableError);
+
+        coordinator.setRestoreHandler(() -> {
+            SelectedCandidateData candidate = state.getCurrentCandidate();
+
+            if (candidate != null) {
+                exploreView.showCandidate(
+                        candidate.getDisplayName(),
+                        candidate.getAgeYears(),
+                        candidate.getBioExcerpt().orElse("No bio available"),
+                        candidate.getPreviewInterestTags().stream()
+                                .map(tag -> tag.getLabel())
+                                .collect(java.util.stream.Collectors.joining(", ")),
+                        candidate.getDistanceMetres().isPresent()
+                                ? DiscoveryPresenter.distanceLabel(
+                                candidate.getDistanceMetres().getAsInt())
+                                : "Distance unavailable"
+                );
+            }
+        });
 
         exploreView.setInteractionListener(coordinator::handleAction);
 

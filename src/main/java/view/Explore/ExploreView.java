@@ -1,8 +1,14 @@
 package view.Explore;
 
-import use_case.discovery.NextPreviewOutputData;
+import java.util.function.BooleanSupplier;
+import java.util.function.LongPredicate;
 
-import javax.swing.JOptionPane;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
+
+import javax.swing.SwingUtilities;
+
+import use_case.discovery.NextPreviewOutputData;
 
 import java.util.function.Consumer;
 
@@ -31,6 +37,8 @@ public class ExploreView extends JPanel {
     private final JButton passButton;
     private final JButton likeButton;
     private final JButton retryButton;
+    private final JButton recommendLessButton;
+    private final JButton dislikeButton;
 
     private Consumer<String> interactionListener;
 
@@ -70,6 +78,8 @@ public class ExploreView extends JPanel {
         openButton = new JButton("Open Profile");
         passButton = new JButton("Pass");
         likeButton = new JButton("Like");
+        recommendLessButton = new JButton("Recommend Less");
+        dislikeButton = new JButton("Dislike");
         retryButton = new JButton("Retry");
         retryButton.setVisible(false);
 
@@ -78,6 +88,8 @@ public class ExploreView extends JPanel {
         buttonPanel.add(openButton);
         buttonPanel.add(passButton);
         buttonPanel.add(likeButton);
+        buttonPanel.add(recommendLessButton);
+        buttonPanel.add(dislikeButton);
         buttonPanel.add(retryButton);
 
         add(buttonPanel, BorderLayout.SOUTH);
@@ -98,6 +110,18 @@ public class ExploreView extends JPanel {
         likeButton.addActionListener(event -> {
             if (interactionListener != null) {
                 interactionListener.accept("LIKE");
+            }
+        });
+
+        recommendLessButton.addActionListener(event -> {
+            if (interactionListener != null) {
+                interactionListener.accept("RECOMMEND_LESS");
+            }
+        });
+
+        dislikeButton.addActionListener(event -> {
+            if (interactionListener != null) {
+                interactionListener.accept("DISLIKE");
             }
         });
 
@@ -126,6 +150,8 @@ public class ExploreView extends JPanel {
         openButton.setEnabled(true);
         passButton.setEnabled(true);
         likeButton.setEnabled(true);
+        recommendLessButton.setEnabled(true);
+        dislikeButton.setEnabled(true);
         retryButton.setVisible(false);
     }
 
@@ -160,6 +186,8 @@ public class ExploreView extends JPanel {
         openButton.setEnabled(false);
         passButton.setEnabled(false);
         likeButton.setEnabled(false);
+        recommendLessButton.setEnabled(false);
+        dislikeButton.setEnabled(false);
         retryButton.setVisible(false);
     }
 
@@ -172,6 +200,8 @@ public class ExploreView extends JPanel {
         openButton.setEnabled(false);
         passButton.setEnabled(false);
         likeButton.setEnabled(false);
+        recommendLessButton.setEnabled(false);
+        dislikeButton.setEnabled(false);
         retryButton.setVisible(false);
     }
 
@@ -186,22 +216,36 @@ public class ExploreView extends JPanel {
         this.interactionListener = listener;
     }
 
-    public void showFullProfile(String displayName, int age,
-                                String bio, String area,
-                                String interests) {
+    public void showFullProfile(
+            String displayName,
+            int age,
+            String bio,
+            String area,
+            String interests,
+            BooleanSupplier onOpened,
+            LongPredicate onActiveView) {
 
-        String details =
-                displayName + ", " + age
-                        + "\n\nBio: " + bio
-                        + "\n\nLocation: " + area
-                        + "\n\nInterests: " + interests;
-
-        JOptionPane.showMessageDialog(
-                this,
-                details,
-                "Full Profile",
-                JOptionPane.INFORMATION_MESSAGE
+        FullProfileDialog dialog = new FullProfileDialog(
+                SwingUtilities.getWindowAncestor(this),
+                displayName,
+                age,
+                bio,
+                area,
+                interests
         );
+
+        dialog.addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowOpened(WindowEvent event) {
+                if (onOpened.getAsBoolean()) {
+                    dialog.startTracking(onActiveView);
+                } else {
+                    dialog.dispose();
+                }
+            }
+        });
+
+        dialog.setVisible(true);
     }
 
 }

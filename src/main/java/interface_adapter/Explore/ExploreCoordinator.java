@@ -24,6 +24,7 @@ public final class ExploreCoordinator {
 
     private Consumer<String> errorHandler = message -> {};
     private Consumer<String> retryHandler = message -> {};
+    private Runnable restoreHandler = () -> {};
 
     public ExploreCoordinator(
             UUID viewerToken,
@@ -50,6 +51,62 @@ public final class ExploreCoordinator {
         feedbackResult = result;
     }
 
+    public boolean submitFeedback(FeedbackEvent event) {
+
+        if (state.getPendingFeedback() != null) {
+            return false;
+        }
+
+        state.setPendingFeedback(event);
+
+        return deliverPendingFeedback();
+    }
+
+    private boolean deliverPendingFeedback() {
+
+        FeedbackEvent event = state.getPendingFeedback();
+
+        if (event == null) {
+            return false;
+        }
+
+        feedbackResult = null;
+
+        interactionController.interact(viewerToken, event);
+
+        if (feedbackResult == null
+                || feedbackResult.getStatus()
+                == InteractionOutputData.Status.RETRYABLE_FAILURE) {
+
+            retryHandler.accept(
+                    "Feedback could not be confirmed. Click Retry to continue."
+            );
+
+            return false;
+        }
+
+        state.setPendingFeedback(null);
+
+        if (feedbackResult.getStatus()
+                == InteractionOutputData.Status.SESSION_EXPIRED) {
+
+            state.clearCandidate();
+            errorHandler.accept(feedbackResult.getMessage());
+            return false;
+        }
+
+        if (feedbackResult.getStatus()
+                == InteractionOutputData.Status.ACCEPTED
+                || feedbackResult.getStatus()
+                == InteractionOutputData.Status.ALREADY_APPLIED) {
+
+            return true;
+        }
+
+        errorHandler.accept(feedbackResult.getMessage());
+        return false;
+    }
+
     public void setErrorHandler(Consumer<String> handler) {
         errorHandler = Objects.requireNonNull(handler);
     }
@@ -58,20 +115,41 @@ public final class ExploreCoordinator {
         retryHandler = Objects.requireNonNull(handler);
     }
 
+    public void setRestoreHandler(Runnable handler) {
+        restoreHandler = Objects.requireNonNull(handler);
+    }
+
+    private void restoreCandidate() {
+        if (state.hasActiveCandidate()) {
+            restoreHandler.run();
+        }
+    }
+
     public void handleAction(String action) {
 
         FeedbackEvent reactionEvent;
 
         if ("RETRY".equals(action)) {
-            reactionEvent = state.getPendingReaction();
+            FeedbackEvent pending = state.getPendingFeedback();
 
-            if (reactionEvent == null) {
+            if (pending == null) {
                 return;
             }
 
+            if (deliverPendingFeedback()) {
+                if (pending.closesExposure()) {
+                    state.clearCandidate();
+                    requestNextCandidate();
+                } else {
+                    restoreCandidate();
+                }
+            }
+
+            return;
+
         } else {
             if (!state.hasActiveCandidate()
-                    || state.getPendingReaction() != null) {
+                    || state.getPendingFeedback() != null) {
                 return;
             }
 
@@ -90,6 +168,10 @@ public final class ExploreCoordinator {
                 type = FeedbackEvent.Type.LIKE;
             } else if ("PASS".equals(action)) {
                 type = FeedbackEvent.Type.SWIPE;
+            } else if ("RECOMMEND_LESS".equals(action)) {
+                type = FeedbackEvent.Type.RECOMMEND_LESS;
+            } else if ("DISLIKE".equals(action)) {
+                type = FeedbackEvent.Type.DISLIKE;
             } else {
                 return;
             }
@@ -102,44 +184,9 @@ public final class ExploreCoordinator {
             );
         }
 
-        state.setPendingReaction(reactionEvent);
-        feedbackResult = null;
-
-        interactionController.interact(
-                viewerToken,
-                reactionEvent
-        );
-
-        if (feedbackResult == null ||
-                feedbackResult.getStatus()
-                        == InteractionOutputData.Status.RETRYABLE_FAILURE) {
-
-            retryHandler.accept(
-                    "Interaction could not be confirmed. Click Retry to continue."
-            );
-            return;
-        }
-
-        state.setPendingReaction(null);
-
-        if (feedbackResult.getStatus()
-                == InteractionOutputData.Status.SESSION_EXPIRED) {
-
-            state.clearCandidate();
-            errorHandler.accept(feedbackResult.getMessage());
-            return;
-        }
-
-        if (feedbackResult.getStatus()
-                == InteractionOutputData.Status.ACCEPTED
-                || feedbackResult.getStatus()
-                == InteractionOutputData.Status.ALREADY_APPLIED) {
-
+        if (submitFeedback(reactionEvent)) {
             state.clearCandidate();
             requestNextCandidate();
-
-        } else {
-            errorHandler.accept(feedbackResult.getMessage());
         }
     }
 }
