@@ -1,6 +1,7 @@
-import use_case.discovery.InteractionOutputData;
+import interface_adapter.Explore.ExploreCoordinator;
+import interface_adapter.Explore.ExploreSessionState;
+
 import javax.swing.JOptionPane;
-import interface_adapter.discovery.InteractionViewModel;
 
 import interface_adapter.discovery.InteractionPresenter;
 import use_case.discovery.RecordFeedbackInteractor;
@@ -22,7 +23,6 @@ import data_access.discovery.InMemoryDiscoveryDataAccess;
 import java.time.Clock;
 
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 
 import use_case.discovery.SelectedCandidateData;
@@ -58,18 +58,10 @@ public class ExploreIntegration {
             UUID viewerToken,
             InMemoryDiscoveryDataAccess data,
             Clock clock) {
-        AtomicReference<SelectedCandidateData> currentCandidate =
-                new AtomicReference<>();
 
-        AtomicReference<UUID> currentExposure =
-                new AtomicReference<>();
+        ExploreSessionState state = new ExploreSessionState();
 
-        AtomicLong feedbackSequence = new AtomicLong(0);
-
-        AtomicReference<InteractionViewModel> feedbackResult =
-                new AtomicReference<>();
-
-        AtomicReference<FeedbackEvent> pendingReaction =
+        AtomicReference<ExploreCoordinator> coordinatorRef =
                 new AtomicReference<>();
 
         AtomicReference<DiscoveryInteractionController> interactionRef =
@@ -82,8 +74,8 @@ public class ExploreIntegration {
                     SwingUtilities.invokeLater(() -> {
                         exploreView.displayDiscoveryResult(model);
 
-                        SelectedCandidateData candidate = currentCandidate.get();
-                        UUID exposureId = currentExposure.get();
+                        SelectedCandidateData candidate = state.getCurrentCandidate();
+                        UUID exposureId = state.getCurrentExposure();
 
                         if (model.getCard().isPresent()
                                 && candidate != null
@@ -95,7 +87,7 @@ public class ExploreIntegration {
                                     FeedbackEvent.previewShown(
                                             UUID.randomUUID(),
                                             exposureId,
-                                            feedbackSequence.incrementAndGet(),
+                                            state.nextSequence(),
                                             candidate.getExposureKeys()
                                     )
                             );
@@ -110,19 +102,16 @@ public class ExploreIntegration {
             SelectedCandidateData candidate =
                     result.getSelectedCandidate().orElse(null);
 
-            currentCandidate.set(candidate);
-            currentExposure.set(null);
-            feedbackSequence.set(0);
+            state.clearCandidate();
 
             if (candidate != null) {
                 UUID exposureId = UUID.randomUUID();
 
                 if (data.preparePreview(viewerToken, exposureId, candidate)) {
-                    currentExposure.set(exposureId);
+                    state.setCandidate(candidate, exposureId);
                     System.out.println("Preview prepared: " + exposureId);
                 } else {
                     System.out.println("Could not prepare preview");
-                    currentCandidate.set(null);
 
                     SwingUtilities.invokeLater(() -> {
                         exploreView.displayError("Please try again later.");
@@ -134,7 +123,6 @@ public class ExploreIntegration {
                                 JOptionPane.ERROR_MESSAGE
                         );
                     });
-
                     return;
                 }
             }
@@ -156,17 +144,14 @@ public class ExploreIntegration {
 
         DiscoveryInteractionController interactions =
                 new DiscoveryInteractionController(
-                        new RecordFeedbackInteractor(
-                                data,
-                                new InteractionPresenter(
-                                        result -> {
-                                            feedbackResult.set(result);
-                                            System.out.println(
-                                                    "Feedback status: " + result.getStatus()
-                                            );
-                                        }
-                                )
-                        ),
+                        new RecordFeedbackInteractor(data, new InteractionPresenter(result -> {
+
+                            if (coordinatorRef.get() != null) {
+                                coordinatorRef.get().receiveFeedback(result);
+                            }
+
+                            System.out.println("Feedback status: " + result.getStatus());
+                        })),
                         new OpenProfileInteractor(
                                 data,
                                 result -> {
@@ -198,7 +183,7 @@ public class ExploreIntegration {
                                                             .collect(java.util.stream.Collectors.joining(", "))
                                             );
 
-                                            UUID exposureId = currentExposure.get();
+                                            UUID exposureId = state.getCurrentExposure();
 
                                             if (exposureId != null
                                                     && exposureId.equals(detail.getExposureId())) {
@@ -208,7 +193,7 @@ public class ExploreIntegration {
                                                         FeedbackEvent.profileOpened(
                                                                 UUID.randomUUID(),
                                                                 exposureId,
-                                                                feedbackSequence.incrementAndGet(),
+                                                                state.nextSequence(),
                                                                 detail.getExposureKeys()
                                                         )
                                                 );
@@ -223,98 +208,20 @@ public class ExploreIntegration {
 
         interactionRef.set(interactions);
 
-        exploreView.setInteractionListener(action -> {
-            SelectedCandidateData candidate = currentCandidate.get();
-            UUID exposureId = currentExposure.get();
+        ExploreCoordinator coordinator = new ExploreCoordinator(
+                viewerToken,
+                state,
+                controller,
+                interactions
+        );
 
-            FeedbackEvent reactionEvent;
+        coordinatorRef.set(coordinator);
 
-            if ("RETRY".equals(action)) {
-                reactionEvent = pendingReaction.get();
+        coordinator.setErrorHandler(exploreView::displayError);
+        coordinator.setRetryHandler(exploreView::displayRetryableError);
 
-                if (reactionEvent == null) {
-                    return;
-                }
+        exploreView.setInteractionListener(coordinator::handleAction);
 
-            } else {
-                if (candidate == null || exposureId == null
-                        || pendingReaction.get() != null) {
-                    return;
-                }
-
-                if ("OPEN_PROFILE".equals(action)) {
-                    interactions.open(
-                            UUID.randomUUID(),
-                            viewerToken,
-                            exposureId
-                    );
-                    return;
-                }
-
-                FeedbackEvent.Type type;
-
-                if ("LIKE".equals(action)) {
-                    type = FeedbackEvent.Type.LIKE;
-                } else if ("PASS".equals(action)) {
-                    type = FeedbackEvent.Type.SWIPE;
-                } else {
-                    return;
-                }
-
-                reactionEvent = FeedbackEvent.reaction(
-                        UUID.randomUUID(),
-                        exposureId,
-                        feedbackSequence.incrementAndGet(),
-                        type
-                );
-            }
-
-            pendingReaction.set(reactionEvent);
-            feedbackResult.set(null);
-
-            interactions.interact(viewerToken, reactionEvent);
-
-            InteractionViewModel result = feedbackResult.get();
-
-            if (result == null ||
-                    result.getStatus() == InteractionOutputData.Status.RETRYABLE_FAILURE) {
-
-                exploreView.displayRetryableError(
-                        "Interaction could not be confirmed. Click Retry to continue."
-                );
-                return;
-            }
-
-            pendingReaction.set(null);
-
-            if (result.getStatus() == InteractionOutputData.Status.SESSION_EXPIRED) {
-                currentCandidate.set(null);
-                currentExposure.set(null);
-
-                exploreView.displayError(result.getMessage());
-                return;
-            }
-
-            if (result.getStatus() == InteractionOutputData.Status.ACCEPTED
-                    || result.getStatus() == InteractionOutputData.Status.ALREADY_APPLIED) {
-
-                currentCandidate.set(null);
-                currentExposure.set(null);
-
-                controller.next(UUID.randomUUID(), viewerToken);
-
-            } else {
-                exploreView.displayError(result.getMessage());
-
-                JOptionPane.showMessageDialog(
-                        exploreView,
-                        result.getMessage(),
-                        "Interaction Failed",
-                        JOptionPane.ERROR_MESSAGE
-                );
-            }
-        });
-
-        controller.next(UUID.randomUUID(), viewerToken);
+        coordinator.requestNextCandidate();
     }
 }
