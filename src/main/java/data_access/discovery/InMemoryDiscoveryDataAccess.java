@@ -228,6 +228,18 @@ public final class InMemoryDiscoveryDataAccess implements ViewerSessionDataAcces
             reconcileLike(viewer, event, history);
             feedRevision = nextRevision;
         }
+
+        if (result == FeedbackResult.APPLIED) {
+            pairs.like(viewer, accepted.candidate());
+            reconcileLike(viewer, event, history);
+            feedRevision = nextRevision;
+        }
+
+        if (result == FeedbackResult.APPLIED
+                || result == FeedbackResult.DUPLICATE) {
+            checkMutualMatch(viewer, accepted.candidate());
+        }
+
         return result;
     }
 

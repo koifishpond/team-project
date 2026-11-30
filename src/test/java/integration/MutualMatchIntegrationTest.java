@@ -1,5 +1,7 @@
 package integration;
 
+import use_case.discovery.BackendAcceptedLike;
+
 import data_access.ManageMatches.MatchDataAccessObject;
 import entity.Match;
 
@@ -110,6 +112,37 @@ final class MutualMatchIntegrationTest {
         assertEquals(1, feed.matchStore.getMatchesFor(ALEX.getValue()).size());
         assertEquals(1, feed.matchStore.getMatchesFor(MORGAN.getValue()).size());
         assertFalse(match.isActive());
+    }
+
+    @Test
+    void replayedLikeAutomaticallyCreatesMatch() {
+        Fixture feed = new Fixture(new EligibilityPolicy(), null);
+
+        DiscoveryViewModel.Card preview = feed.card(feed.alex);
+        assertEquals(FeedbackResult.APPLIED, feed.show(feed.alex, preview));
+
+        FeedbackEvent like = action(preview, FeedbackEvent.Type.LIKE);
+        assertEquals(FeedbackResult.APPLIED,
+                feed.data.applyFeedback(feed.alex, like));
+
+        DiscoveryViewModel.Card incoming = feed.card(feed.morgan);
+        assertEquals(FeedbackResult.APPLIED, feed.show(feed.morgan, incoming));
+
+        FeedbackEvent reciprocal = action(incoming, FeedbackEvent.Type.LIKE);
+
+        BackendAcceptedLike replay = new BackendAcceptedLike(
+                MORGAN, ALEX, reciprocal, CLOCK.instant());
+
+        assertEquals(FeedbackResult.APPLIED,
+                feed.data.replayAcceptedLike(replay));
+
+        assertEquals(1, feed.matchStore.getMatchesFor(ALEX.getValue()).size());
+        assertEquals(1, feed.matchStore.getMatchesFor(MORGAN.getValue()).size());
+
+        assertEquals(FeedbackResult.DUPLICATE,
+                feed.data.replayAcceptedLike(replay));
+
+        assertEquals(1, feed.matchStore.getMatchesFor(ALEX.getValue()).size());
     }
 
     private static FeedbackEvent action(DiscoveryViewModel.Card card, FeedbackEvent.Type type) {
