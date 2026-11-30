@@ -1,18 +1,24 @@
 package integration;
 
+import use_case.ManageMatches.ListMatches.ListMatchesInteractor;
+import use_case.ManageMatches.ListMatches.ListMatchesInputData;
+import use_case.ManageMatches.ListMatches.ListMatchesOutputBoundary;
+import use_case.ManageMatches.ListMatches.ListMatchesOutputData;
+import use_case.ManageMatches.ListMatches.MatchSummary;
+
+import data_access.Profile.ProfileDatabase;
+import data_access.Profile.ProfileDataAccessObject;
+import entity.Profile;
+
 import use_case.discovery.BackendAcceptedLike;
 
 import data_access.ManageMatches.MatchDataAccessObject;
 import entity.Match;
 
 import data_access.discovery.InMemoryDiscoveryDataAccess;
-import entity.matchmaking.GeoDistance.Coordinates;
-import entity.matchmaking.LocationArea;
 import entity.matchmaking.PairState;
 import entity.matchmaking.ProfileFields;
 import entity.matchmaking.ProfileId;
-import interface_adapter.discovery.DetailPresenter;
-import interface_adapter.discovery.DetailViewModel;
 import interface_adapter.discovery.DiscoveryPresenter;
 import interface_adapter.discovery.DiscoveryViewModel;
 import java.time.Clock;
@@ -21,11 +27,8 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
-import use_case.discovery.BackendMatchConfirmation;
-import use_case.discovery.ConfirmMatchInteractor;
 import use_case.discovery.DiscoveryFeatures;
 import use_case.discovery.EligibilityPolicy;
 import use_case.discovery.FeedbackEvent;
@@ -33,9 +36,6 @@ import use_case.discovery.FeedbackResult;
 import use_case.discovery.NextPreviewInputData;
 import use_case.discovery.NextPreviewInteractor;
 import use_case.discovery.NextPreviewOutputData;
-import use_case.discovery.OpenProfileInputData;
-import use_case.discovery.OpenProfileInteractor;
-import use_case.discovery.OpenProfileResult;
 import use_case.discovery.ProfileCommitResult;
 import use_case.discovery.ResolvedViewer;
 import use_case.discovery.ViewerScorer;
@@ -46,7 +46,6 @@ final class MutualMatchIntegrationTest {
     private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-11-29T19:00:00Z"), ZoneOffset.UTC);
     private static final ProfileId ALEX = new ProfileId(100000001);
     private static final ProfileId MORGAN = new ProfileId(100000002);
-    private static final double EPSILON = 1e-12;
 
     @Test
     void reciprocalLikesAutomaticallyCreateOneMatch() {
@@ -145,6 +144,56 @@ final class MutualMatchIntegrationTest {
         assertEquals(1, feed.matchStore.getMatchesFor(ALEX.getValue()).size());
     }
 
+    @Test
+    void mutualMatchAppearsInBothUsersMatchLists() {
+        Fixture feed = new Fixture(new EligibilityPolicy(), null);
+
+        DiscoveryViewModel.Card preview = feed.card(feed.alex);
+        assertEquals(FeedbackResult.APPLIED, feed.show(feed.alex, preview));
+        assertEquals(FeedbackResult.APPLIED,
+                feed.data.applyFeedback(feed.alex,
+                        action(preview, FeedbackEvent.Type.LIKE)));
+
+        DiscoveryViewModel.Card incoming = feed.card(feed.morgan);
+        assertEquals(FeedbackResult.APPLIED, feed.show(feed.morgan, incoming));
+        assertEquals(FeedbackResult.APPLIED,
+                feed.data.applyFeedback(feed.morgan,
+                        action(incoming, FeedbackEvent.Type.LIKE)));
+
+        List<ListMatchesOutputData> results = new ArrayList<>();
+
+        ListMatchesOutputBoundary presenter = new ListMatchesOutputBoundary() {
+            @Override
+            public void prepareSuccessView(ListMatchesOutputData outputData) {
+                results.add(outputData);
+            }
+
+            @Override
+            public void prepareFailView(String errorMessage) {
+                throw new AssertionError(errorMessage);
+            }
+        };
+
+        ListMatchesInteractor interactor =
+                new ListMatchesInteractor(feed.matchStore, presenter);
+
+        interactor.execute(new ListMatchesInputData(ALEX.getValue()));
+        interactor.execute(new ListMatchesInputData(MORGAN.getValue()));
+
+        assertEquals(2, results.size());
+        assertEquals(1, results.get(0).getMatches().size());
+        assertEquals(1, results.get(1).getMatches().size());
+
+        MatchSummary alexMatch = results.get(0).getMatches().get(0);
+        MatchSummary morganMatch = results.get(1).getMatches().get(0);
+
+        assertEquals(MORGAN.getValue(), alexMatch.getOtherUserId());
+        assertEquals("Morgan", alexMatch.getDisplayName());
+
+        assertEquals(ALEX.getValue(), morganMatch.getOtherUserId());
+        assertEquals("Alex", morganMatch.getDisplayName());
+    }
+
     private static FeedbackEvent action(DiscoveryViewModel.Card card, FeedbackEvent.Type type) {
         return FeedbackEvent.reaction(UUID.randomUUID(), card.getPreviewToken().orElseThrow(), 2, type);
     }
@@ -158,7 +207,18 @@ final class MutualMatchIntegrationTest {
 
         Fixture(EligibilityPolicy policy, Integer maxKm) {
             this.policy = policy;
-            matchStore = new MatchDataAccessObject(null);
+            ProfileDataAccessObject profiles =
+                    new ProfileDataAccessObject(new ProfileDatabase());
+
+            profiles.saveProfile(Profile.restore(
+                    "Alex", "password", "alex@example.com",
+                    "4165550001", ALEX.getValue()));
+
+            profiles.saveProfile(Profile.restore(
+                    "Morgan", "password", "morgan@example.com",
+                    "4165550002", MORGAN.getValue()));
+
+            matchStore = new MatchDataAccessObject(profiles);
             data = new InMemoryDiscoveryDataAccess(CLOCK, matchStore);
             alex = publish(ALEX, "Alex", "TORONTO", maxKm);
             morgan = publish(MORGAN, "Morgan", "MISSISSAUGA", null);
@@ -191,12 +251,6 @@ final class MutualMatchIntegrationTest {
 
         ResolvedViewer viewer(UUID token) {
             return data.resolve(token).getViewer().orElseThrow();
-        }
-
-        double ageContribution(UUID token) {
-            var snapshot = data.load(viewer(token), LocalDate.now(CLOCK)).getSnapshot().orElseThrow();
-            assertEquals(1, snapshot.getSchemaVersion());
-            return 3 * snapshot.getViewerPreferences().affinityAt(DiscoveryFeatures.indexOf("age:28"));
         }
 
         DiscoveryViewModel next(UUID token) {
