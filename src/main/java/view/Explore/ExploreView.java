@@ -39,6 +39,7 @@ public class ExploreView extends JPanel {
     private final JButton retryButton;
     private final JButton recommendLessButton;
     private final JButton dislikeButton;
+    private final JButton refreshButton;
 
     private Consumer<String> interactionListener;
 
@@ -81,6 +82,7 @@ public class ExploreView extends JPanel {
         recommendLessButton = new JButton("Recommend Less");
         dislikeButton = new JButton("Dislike");
         retryButton = new JButton("Retry");
+        refreshButton = new JButton("Refresh");
         retryButton.setVisible(false);
 
         JPanel buttonPanel = new JPanel(new GridLayout(1, 0));
@@ -90,6 +92,7 @@ public class ExploreView extends JPanel {
         buttonPanel.add(likeButton);
         buttonPanel.add(recommendLessButton);
         buttonPanel.add(dislikeButton);
+        buttonPanel.add(refreshButton);
         buttonPanel.add(retryButton);
 
         add(buttonPanel, BorderLayout.SOUTH);
@@ -131,6 +134,12 @@ public class ExploreView extends JPanel {
             }
         });
 
+        refreshButton.addActionListener(event -> {
+            if (interactionListener != null) {
+                interactionListener.accept("REFRESH");
+            }
+        });
+
         // Wait for the backend to supply a candidate
         displayEmptyFeed();
     }
@@ -152,6 +161,7 @@ public class ExploreView extends JPanel {
         likeButton.setEnabled(true);
         recommendLessButton.setEnabled(true);
         dislikeButton.setEnabled(true);
+        refreshButton.setEnabled(true);
         retryButton.setVisible(false);
     }
 
@@ -188,6 +198,7 @@ public class ExploreView extends JPanel {
         likeButton.setEnabled(false);
         recommendLessButton.setEnabled(false);
         dislikeButton.setEnabled(false);
+        refreshButton.setEnabled(true);
         retryButton.setVisible(false);
     }
 
@@ -202,6 +213,7 @@ public class ExploreView extends JPanel {
         likeButton.setEnabled(false);
         recommendLessButton.setEnabled(false);
         dislikeButton.setEnabled(false);
+        refreshButton.setEnabled(false);
         retryButton.setVisible(false);
     }
 

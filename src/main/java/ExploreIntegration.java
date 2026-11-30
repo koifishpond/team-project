@@ -95,6 +95,14 @@ public class ExploreIntegration {
         );
 
         NextPreviewOutputBoundary output = result -> {
+
+            coordinatorRef.get().receiveNextResult(result);
+
+            if (result.getStatus()
+                    == use_case.discovery.NextPreviewOutputData.Status.RETRYABLE_FAILURE) {
+                return;
+            }
+
             SelectedCandidateData candidate =
                     result.getSelectedCandidate().orElse(null);
 
@@ -155,15 +163,7 @@ public class ExploreIntegration {
                                             "Open profile result: " + result.getStatus()
                                     );
 
-                                    if (result.getDetail().isEmpty()) {
-                                        SwingUtilities.invokeLater(() ->
-                                                JOptionPane.showMessageDialog(
-                                                        exploreView,
-                                                        "Unable to open this profile. Please try again.",
-                                                        "Profile Unavailable",
-                                                        JOptionPane.ERROR_MESSAGE
-                                                )
-                                        );
+                                    if (!coordinatorRef.get().receiveOpenResult(result)) {
                                         return;
                                     }
 
@@ -194,7 +194,10 @@ public class ExploreIntegration {
                                                                         UUID.randomUUID(),
                                                                         exposureId,
                                                                         state.nextSequence(),
-                                                                        detail.getExposureKeys()
+                                                                        detail.getExposureKeys().stream()
+                                                                                .filter(key -> key.startsWith("age:")
+                                                                                        || key.startsWith("interest:"))
+                                                                                .collect(java.util.stream.Collectors.toSet())
                                                                 )
                                                         );
                                                     },
