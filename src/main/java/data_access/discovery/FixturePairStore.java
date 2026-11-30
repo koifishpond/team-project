@@ -53,6 +53,10 @@ final class FixturePairStore {
 
     void like(ProfileId viewer, ProfileId candidate) { likes.add(directed(viewer, candidate)); }
 
+    boolean hasLiked(ProfileId viewer, ProfileId candidate) {
+        return likes.contains(directed(viewer, candidate));
+    }
+
     void match(ProfileId a, ProfileId b) { matches.add(unordered(a, b)); }
 
     static List<ProfileId> unordered(ProfileId a, ProfileId b) {
