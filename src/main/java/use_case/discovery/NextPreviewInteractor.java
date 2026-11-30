@@ -1,9 +1,21 @@
 package use_case.discovery;
 
-import entity.matchmaking.*;
-import java.time.*;
-import java.util.*;
-import static use_case.discovery.NextPreviewOutputData.Status.*;
+import entity.matchmaking.CandidateAttributeVector;
+import entity.matchmaking.MatchingProfile;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.OptionalInt;
+import static use_case.discovery.NextPreviewOutputData.Status.EMPTY;
+import static use_case.discovery.NextPreviewOutputData.Status.RETRYABLE_FAILURE;
+import static use_case.discovery.NextPreviewOutputData.Status.SELECTED;
+import static use_case.discovery.NextPreviewOutputData.Status.SESSION_EXPIRED;
+import static use_case.discovery.NextPreviewOutputData.Status.VIEWER_UNAVAILABLE;
 
 public final class NextPreviewInteractor implements NextPreviewInputBoundary {
     private final ViewerSessionDataAccessInterface sessions;
@@ -12,19 +24,28 @@ public final class NextPreviewInteractor implements NextPreviewInputBoundary {
     private final EligibilityPolicy eligibility;
     private final ViewerScorer scorer;
     private final Clock clock;
-    private final ExplorationPolicy exploration;
+    private final Optional<PreviewOfferDataAccessInterface> offers;
     public NextPreviewInteractor(ViewerSessionDataAccessInterface sessions, DiscoveryDataAccessInterface discovery,
                                  NextPreviewOutputBoundary output, EligibilityPolicy eligibility, ViewerScorer scorer, Clock clock) {
-        this(sessions, discovery, output, eligibility, scorer, clock, ExplorationPolicy.standard(new Random()));
+        this(sessions, discovery, output, eligibility, scorer, clock, Optional.empty());
     }
 
     public NextPreviewInteractor(ViewerSessionDataAccessInterface sessions, DiscoveryDataAccessInterface discovery,
                                  NextPreviewOutputBoundary output, EligibilityPolicy eligibility, ViewerScorer scorer,
-                                 Clock clock, ExplorationPolicy exploration) {
-        this.sessions = Objects.requireNonNull(sessions); this.discovery = Objects.requireNonNull(discovery);
-        this.output = Objects.requireNonNull(output); this.eligibility = Objects.requireNonNull(eligibility);
-        this.scorer = Objects.requireNonNull(scorer); this.clock = Objects.requireNonNull(clock).withZone(ZoneId.of("America/Toronto"));
-        this.exploration = Objects.requireNonNull(exploration);
+                                 Clock clock, PreviewOfferDataAccessInterface offers) {
+        this(sessions, discovery, output, eligibility, scorer, clock, Optional.of(offers));
+    }
+
+    private NextPreviewInteractor(ViewerSessionDataAccessInterface sessions, DiscoveryDataAccessInterface discovery,
+                                  NextPreviewOutputBoundary output, EligibilityPolicy eligibility, ViewerScorer scorer,
+                                  Clock clock, Optional<PreviewOfferDataAccessInterface> offers) {
+        this.sessions = Objects.requireNonNull(sessions);
+        this.discovery = Objects.requireNonNull(discovery);
+        this.output = Objects.requireNonNull(output);
+        this.eligibility = Objects.requireNonNull(eligibility);
+        this.scorer = Objects.requireNonNull(scorer);
+        this.clock = Objects.requireNonNull(clock).withZone(ZoneId.of("America/Toronto"));
+        this.offers = offers;
     }
     @Override public void execute(NextPreviewInputData input) {
         Objects.requireNonNull(input);
@@ -60,11 +81,15 @@ public final class NextPreviewInteractor implements NextPreviewInputBoundary {
         if (eligible.isEmpty()) return outcome(input, EMPTY);
         eligible.sort(Comparator.comparingDouble((RankedCandidate item) -> item.score).reversed()
                 .thenComparing(item -> item.candidate.getProfile().getProfileId()));
-        List<Double> scores = new ArrayList<>(eligible.size());
-        for (RankedCandidate item : eligible) scores.add(item.score);
-        RankedCandidate picked = eligible.get(exploration.chooseIndex(scores, snapshot.getExplorationEvidence(), input.getRequestId()));
-        return new NextPreviewOutputData(input.getRequestId(), SELECTED,
-                Optional.of(new SelectedCandidateData(picked.candidate.getPublicProfile(), snapshot.getFeedRevision(), date, picked.distance)));
+        RankedCandidate picked = eligible.get(0);
+        SelectedCandidateData selected = new SelectedCandidateData(picked.candidate.getPublicProfile(),
+                snapshot.getFeedRevision(), date, picked.distance);
+        if (offers.isEmpty()) {
+            return new NextPreviewOutputData(input.getRequestId(), SELECTED, Optional.of(selected));
+        }
+        return offers.orElseThrow().issueOrReuse(input.getSessionToken(), selected)
+                .map(offer -> NextPreviewOutputData.ready(input.getRequestId(), offer))
+                .orElseGet(() -> outcome(input, RETRYABLE_FAILURE));
     }
 
     private static final class RankedCandidate {

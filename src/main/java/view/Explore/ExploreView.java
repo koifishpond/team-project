@@ -5,6 +5,7 @@ import javax.swing.JOptionPane;
 import java.util.function.Consumer;
 
 import interface_adapter.discovery.DiscoveryViewModel;
+import use_case.discovery.NextPreviewOutputData;
 
 import interface_adapter.Explore.ExploreState;
 
@@ -51,6 +52,7 @@ public class ExploreView extends JPanel {
     private final JButton openButton;
     private final JButton passButton;
     private final JButton likeButton;
+    private final JButton retryButton;
 
     private Consumer<String> interactionListener;
 
@@ -90,12 +92,20 @@ public class ExploreView extends JPanel {
         openButton = new JButton("Open Profile");
         passButton = new JButton("Pass");
         likeButton = new JButton("Like");
+        retryButton = new JButton("Retry");
+        retryButton.setVisible(false);
+        retryButton.addActionListener(event -> {
+            if (interactionListener != null) {
+                interactionListener.accept("RETRY");
+            }
+        });
 
         JPanel buttonPanel = new JPanel(new GridLayout(1, 3));
 
         buttonPanel.add(openButton);
         buttonPanel.add(passButton);
         buttonPanel.add(likeButton);
+        buttonPanel.add(retryButton);
 
         add(buttonPanel, BorderLayout.SOUTH);
 
@@ -136,7 +146,11 @@ public class ExploreView extends JPanel {
                               String bioExcerpt, String interestText,
                               String distanceText) {
         externalCandidate = true;
+        picture.setText("Profile Picture");
+        retryButton.setVisible(false);
 
+        name.putClientProperty("html.disable", Boolean.TRUE);
+        bio.putClientProperty("html.disable", Boolean.TRUE);
         name.setText(displayName + ", " + age);
         bio.setText(bioExcerpt);
         interests.setText("<html><center>Interests: " + interestText
@@ -161,8 +175,10 @@ public class ExploreView extends JPanel {
                     String.join(", ", card.getInterestLabels()),
                     card.getDistanceLabel().orElse("Distance unavailable")
             );
-        } else {
+        } else if (model.getStatus() == NextPreviewOutputData.Status.EMPTY) {
             displayEmptyFeed();
+        } else {
+            displayError(model.getMessage());
         }
     }
 
@@ -200,6 +216,25 @@ public class ExploreView extends JPanel {
         openButton.setEnabled(false);
         passButton.setEnabled(false);
         likeButton.setEnabled(false);
+        retryButton.setVisible(false);
+    }
+
+    public void displayError(String message) {
+        displayEmptyFeed();
+        name.setText("");
+        bio.setText(message);
+        bio.putClientProperty("html.disable", Boolean.TRUE);
+    }
+
+    public void displayRetryableError(String message) {
+        displayError(message);
+        retryButton.setVisible(true);
+    }
+
+    public void setActionsEnabled(boolean enabled) {
+        openButton.setEnabled(enabled);
+        passButton.setEnabled(enabled);
+        likeButton.setEnabled(enabled);
     }
 
     private void toggleProfile() {
@@ -245,6 +280,16 @@ public class ExploreView extends JPanel {
                 "Full Profile",
                 JOptionPane.INFORMATION_MESSAGE
         );
+    }
+
+    public void showDetail(String publicText) {
+        Object[] lines = publicText.lines().map(line -> {
+            JLabel label = new JLabel();
+            label.putClientProperty("html.disable", Boolean.TRUE);
+            label.setText(line.isEmpty() ? " " : line);
+            return label;
+        }).toArray();
+        JOptionPane.showMessageDialog(this, lines, "Full Profile", JOptionPane.INFORMATION_MESSAGE);
     }
 
 }

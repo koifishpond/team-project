@@ -19,7 +19,7 @@ final class FeedbackHistoryTest {
     private final ProfileId candidate = new ProfileId(100000002);
     private final FeedbackHistory history = new FeedbackHistory(2);
 
-    @Test void engagementUsesOnlyValidatedCumulativeDwellAndDeliberateReactionReplacesIt() {
+    @Test void validatedDwellOnlyUpdatesMetricsAndPassReplacesFirstOpen() {
         UUID id = show(candidate, Set.of(HIKING));
         assertEquals(REJECTED, history.apply(viewer, FeedbackEvent.activeView(UUID.randomUUID(), id, 2, 0), START));
         assertTrue(history.authorizeDetail(viewer, id, Set.of(HIKING)));
@@ -29,11 +29,11 @@ final class FeedbackHistoryTest {
         assertEquals(0.05, affinity(HIKING), EPSILON);
         assertEquals(REJECTED, history.apply(viewer, FeedbackEvent.activeView(UUID.randomUUID(), id, 2, 0), START));
         assertEquals(APPLIED, history.apply(viewer, FeedbackEvent.activeView(UUID.randomUUID(), id, 4, 30_000), START.plusSeconds(30)));
-        assertEquals(0.10, affinity(HIKING), EPSILON);
+        assertEquals(0.05, affinity(HIKING), EPSILON);
         assertEquals(APPLIED, history.apply(viewer, FeedbackEvent.activeView(UUID.randomUUID(), id, 5, 5_000), START.plusSeconds(31)));
-        assertEquals(0.10, affinity(HIKING), EPSILON);
+        assertEquals(0.05, affinity(HIKING), EPSILON);
         assertEquals(APPLIED, history.apply(viewer, FeedbackEvent.activeView(UUID.randomUUID(), id, 6, 600_000), START.plusSeconds(600)));
-        assertEquals(0.15, affinity(HIKING), EPSILON);
+        assertEquals(0.05, affinity(HIKING), EPSILON);
         assertEquals(APPLIED, history.apply(viewer, FeedbackEvent.reaction(UUID.randomUUID(), id, 7, SWIPE), START.plusSeconds(600)));
         assertEquals(-0.20, affinity(HIKING), EPSILON);
         assertEquals(REJECTED, history.apply(viewer, FeedbackEvent.activeView(UUID.randomUUID(), id, 8, 700_000), START.plusSeconds(700)));
@@ -68,7 +68,7 @@ final class FeedbackHistoryTest {
         assertEquals(APPLIED, history.apply(viewer, FeedbackEvent.profileOpened(UUID.randomUUID(), id, 3, Set.of(SMOKING)), START));
         assertEquals(REJECTED, history.apply(viewer, FeedbackEvent.profileOpened(UUID.randomUUID(), id, 4, Set.of(BOOKS)), START));
         assertEquals(APPLIED, history.apply(viewer, FeedbackEvent.targetedDislike(UUID.randomUUID(), id, 5, SMOKING), START));
-        assertEquals(Map.of(SMOKING, -0.90), history.affinities());
+        assertTrue(history.affinities().isEmpty());
     }
 
     @Test void rollingWindowEvictsDistinctCandidatesAndLateMatchesDoNotReinsertThem() {
@@ -100,7 +100,6 @@ final class FeedbackHistoryTest {
         assertEquals(2, history.metrics(START).impressions());
         assertEquals(1, history.metrics(START).firstOpens());
         assertEquals(1, history.metrics(START).confirmations());
-        assertTrue(history.explorationEvidence(START.plus(FeedbackHistory.FOLLOW_UP)).isEmpty());
     }
 
     @Test void feedbackRequiresItsOriginalViewerAndBothSessions() {
@@ -117,6 +116,172 @@ final class FeedbackHistoryTest {
         act(show(candidate, Set.of()), DISLIKE);
         assertTrue(history.affinities().isEmpty());
         assertEquals(1,history.metrics(START).deliberateDislikes());
+    }
+
+    @Test
+    void missingRenderAndDuplicateLikesAreRejectedAcrossOffers() {
+        FeedbackHistory ledger = new FeedbackHistory();
+        UUID unshown = UUID.randomUUID();
+        assertTrue(
+                ledger.capture(
+                        viewer, new FeedbackExposure(unshown, candidate, 1, 1, DATE, Set.of(HIKING))));
+        FeedbackEvent tooEarly = FeedbackEvent.reaction(UUID.randomUUID(), unshown, 1, LIKE);
+        assertEquals(REJECTED, ledger.apply(viewer, tooEarly, START));
+        assertEquals(
+                APPLIED,
+                ledger.apply(
+                        viewer,
+                        FeedbackEvent.previewShown(UUID.randomUUID(), unshown, 1, Set.of(HIKING)),
+                        START));
+        FeedbackEvent accepted = FeedbackEvent.reaction(UUID.randomUUID(), unshown, 2, LIKE);
+        assertEquals(APPLIED, ledger.apply(viewer, accepted, START));
+        UUID duplicate = UUID.randomUUID();
+        assertTrue(
+                ledger.capture(
+                        viewer, new FeedbackExposure(duplicate, candidate, 1, 1, DATE, Set.of(HIKING))));
+        assertEquals(
+                APPLIED,
+                ledger.apply(
+                        viewer,
+                        FeedbackEvent.previewShown(UUID.randomUUID(), duplicate, 1, Set.of(HIKING)),
+                        START));
+        assertEquals(
+                REJECTED,
+                ledger.apply(viewer, FeedbackEvent.reaction(UUID.randomUUID(), duplicate, 2, LIKE), START));
+        assertEquals(1, ledger.metrics(START).likes());
+        assertEquals(1, ledger.metrics(START).observedSessions());
+    }
+
+    @Test
+    void authoritativeConfirmationRejectsUnshownExposureAndTimestampBeforeAcceptedReplay() {
+        UUID id = UUID.randomUUID();
+        UUID match = UUID.randomUUID();
+        assertTrue(
+                history.capture(viewer, new FeedbackExposure(id, candidate, 1, 1, DATE, Set.of(HIKING))));
+        FeedbackEvent like = FeedbackEvent.reaction(UUID.randomUUID(), id, 2, LIKE);
+        assertEquals(
+                REJECTED,
+                history.confirm(
+                        new BackendMatchConfirmation(
+                                match, viewer.getViewerId(), candidate, id, like.id(), START)));
+        assertEquals(
+                APPLIED,
+                history.apply(
+                        viewer, FeedbackEvent.previewShown(UUID.randomUUID(), id, 1, Set.of(HIKING)), START));
+        Instant acceptedAt = START.plusSeconds(5);
+        assertEquals(
+                APPLIED,
+                history.replayAcceptedLike(
+                        new BackendAcceptedLike(viewer.getViewerId(), candidate, like, acceptedAt)));
+        assertEquals(
+                REJECTED,
+                history.confirm(
+                        new BackendMatchConfirmation(
+                                match, viewer.getViewerId(), candidate, id, like.id(), START.plusSeconds(4))));
+        assertEquals(0.45, affinity(HIKING), EPSILON);
+        assertEquals(
+                APPLIED,
+                history.confirm(
+                        new BackendMatchConfirmation(
+                                match, viewer.getViewerId(), candidate, id, like.id(), acceptedAt)));
+        assertEquals(0.70, affinity(HIKING), EPSILON);
+        assertEquals(1, history.metrics(acceptedAt).confirmations());
+    }
+
+    @Test
+    void rejectsInvalidEventsAndOffersBeforeTheyCanReachAViewer() {
+        assertThrows(IllegalArgumentException.class, () -> new FeedbackHistory(0));
+        UUID id = UUID.randomUUID();
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> new FeedbackExposure(id, candidate, 0, 1, DATE, Set.of(HIKING)));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> FeedbackEvent.activeView(UUID.randomUUID(), id, 2, -1));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> FeedbackEvent.targetedDislike(UUID.randomUUID(), id, 2, "distance:999"));
+        assertThrows(
+                IllegalArgumentException.class,
+                () ->
+                        new BackendMatchConfirmation(
+                                UUID.randomUUID(), candidate, candidate, id, UUID.randomUUID(), START));
+        assertTrue(history.exposure(viewer, id).isEmpty());
+        assertThrows(IllegalArgumentException.class, () -> DiscoveryFeatures.indexOf("old-feature"));
+        assertThrows(
+                IllegalArgumentException.class,
+                () ->
+                        DiscoveryFeatures.preferences(
+                                new entity.matchmaking.PartnerPreferences(
+                                        entity.matchmaking.AudienceMode.ANY, Set.of(), Set.of(), null, null),
+                                Map.of(HIKING, Double.NaN)));
+
+        FeedbackExposure offer = new FeedbackExposure(id, candidate, 1, 1, DATE, Set.of(HIKING));
+        assertTrue(history.capture(viewer, offer));
+        assertFalse(history.capture(viewer, offer));
+    }
+
+    @Test
+    void authoritativeReplayAndConfirmationRejectTheSameReceiptWithConflictingPayloads() {
+        UUID exposure = show(candidate, Set.of(HIKING));
+        FeedbackEvent like = FeedbackEvent.reaction(UUID.randomUUID(), exposure, 2, LIKE);
+        Instant acceptedAt = START.plusSeconds(2);
+        assertEquals(
+                APPLIED,
+                history.replayAcceptedLike(
+                        new BackendAcceptedLike(viewer.getViewerId(), candidate, like, acceptedAt)));
+        assertEquals(
+                REJECTED,
+                history.replayAcceptedLike(
+                        new BackendAcceptedLike(
+                                viewer.getViewerId(), candidate, like, acceptedAt.plusSeconds(1))));
+        BackendMatchConfirmation first =
+                new BackendMatchConfirmation(
+                        UUID.randomUUID(), viewer.getViewerId(), candidate, exposure, like.id(), acceptedAt);
+        assertEquals(APPLIED, history.confirm(first));
+        assertEquals(
+                REJECTED,
+                history.confirm(
+                        new BackendMatchConfirmation(
+                                UUID.randomUUID(),
+                                viewer.getViewerId(),
+                                candidate,
+                                exposure,
+                                like.id(),
+                                acceptedAt)));
+        assertEquals(0.70, affinity(HIKING), EPSILON);
+    }
+
+    @Test
+    void delayedLikesPreserveReceiptsButDoNotReactivateEvictedOrResetLearning() {
+        UUID evicted = show(candidate, Set.of(HIKING));
+        assertTrue(history.authorizeDetail(viewer, evicted, Set.of(HIKING)));
+        assertEquals(
+                APPLIED,
+                history.apply(
+                        viewer,
+                        FeedbackEvent.profileOpened(UUID.randomUUID(), evicted, 2, Set.of(HIKING)),
+                        START));
+        history.invalidateOffer(viewer, evicted);
+        act(show(new ProfileId(100000003), Set.of(BOOKS)), SWIPE);
+        act(show(new ProfileId(100000004), Set.of("interest:ART")), SWIPE);
+        FeedbackEvent oldLike = FeedbackEvent.reaction(UUID.randomUUID(), evicted, 3, LIKE);
+        assertEquals(
+                APPLIED,
+                history.replayAcceptedLike(
+                        new BackendAcceptedLike(viewer.getViewerId(), candidate, oldLike, START)));
+        assertFalse(history.affinities().containsKey(HIKING));
+
+        ProfileId resetCandidate = new ProfileId(100000005);
+        UUID beforeEdit = show(resetCandidate, Set.of(HIKING));
+        FeedbackEvent resetLike = FeedbackEvent.reaction(UUID.randomUUID(), beforeEdit, 2, LIKE);
+        history.resetLearning();
+        assertEquals(
+                APPLIED,
+                history.replayAcceptedLike(
+                        new BackendAcceptedLike(viewer.getViewerId(), resetCandidate, resetLike, START)));
+        assertTrue(history.affinities().isEmpty());
+        assertEquals(2, history.metrics(START).likes());
     }
 
     private double affinity(String key) { return history.affinities().get(key); }

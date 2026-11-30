@@ -11,9 +11,12 @@ public final class ViewerScorer {
         double dot = 0;
         double[] budgets = new double[DiscoveryFeatures.Group.values().length];
         for (int i = 0; i < viewer.dimension(); i++) {
+            DiscoveryFeatures.Group group = DiscoveryFeatures.groupAt(i);
+            if (!group.scored()) {
+                continue;
+            }
             double affinity = viewer.affinityAt(i);
             if (candidate.isKnown(i)) dot += affinity * candidate.valueAt(i);
-            DiscoveryFeatures.Group group = DiscoveryFeatures.groupAt(i);
             int index = group.ordinal();
             // Interests can co-occur. Other groups activate at most one coordinate.
             if (group == DiscoveryFeatures.Group.INTEREST) budgets[index] += Math.abs(affinity);
