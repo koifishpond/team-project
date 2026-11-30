@@ -13,9 +13,11 @@ public final class DiscoveryPresenter implements NextPreviewOutputBoundary {
         Optional<DiscoveryViewModel.Card> card = data.getSelectedCandidate().map(c -> new DiscoveryViewModel.Card(
                 c.getProfileId(), c.getProfileRevision(), c.getDisplayName(), c.getAgeYears(), c.getPrimaryPhotoId(),
                 c.getDistanceMetres().isPresent() ? Optional.of(distanceLabel(c.getDistanceMetres().getAsInt())) : Optional.empty(),
-                c.getBioExcerpt(), c.getPreviewInterestTags().stream().map(InterestTag::getLabel).collect(Collectors.toList())));
+                c.getBioExcerpt(), c.getPreviewInterestTags().stream().map(InterestTag::getLabel).collect(Collectors.toList()),
+                data.getPreviewToken(), c.getExposureKeys()));
         String message;
         switch (data.getStatus()) {
+            case READY:
             case SELECTED: message = "Selected profile"; break;
             case EMPTY: message = "No more profiles available right now. Refresh or edit preferences."; break;
             case SESSION_EXPIRED: message = "Sign in again to continue."; break;

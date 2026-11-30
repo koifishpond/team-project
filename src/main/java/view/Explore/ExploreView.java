@@ -1,10 +1,6 @@
 package view.Explore;
 
-import java.util.function.BooleanSupplier;
-import java.util.function.LongPredicate;
-
-import java.awt.event.WindowAdapter;
-import java.awt.event.WindowEvent;
+import interface_adapter.discovery.DetailViewModel;
 
 import javax.swing.SwingUtilities;
 
@@ -224,40 +220,26 @@ public class ExploreView extends JPanel {
         retryButton.setVisible(true);
     }
 
+    public void setActionsEnabled(boolean enabled) {
+        openButton.setEnabled(enabled);
+        passButton.setEnabled(enabled);
+        likeButton.setEnabled(enabled);
+        recommendLessButton.setEnabled(enabled);
+        dislikeButton.setEnabled(enabled);
+        refreshButton.setEnabled(enabled);
+        retryButton.setEnabled(enabled);
+    }
+
     public void setInteractionListener(Consumer<String> listener) {
         this.interactionListener = listener;
     }
 
-    public void showFullProfile(
-            String displayName,
-            int age,
-            String bio,
-            String area,
-            String interests,
-            BooleanSupplier onOpened,
-            LongPredicate onActiveView) {
-
-        FullProfileDialog dialog = new FullProfileDialog(
+    public FullProfileDialog createDetailDialog(DetailViewModel model) {
+        return new FullProfileDialog(
                 SwingUtilities.getWindowAncestor(this),
-                displayName,
-                age,
-                bio,
-                area,
-                interests
+                model.getHeading(),
+                model.getLines()
         );
-
-        dialog.addWindowListener(new WindowAdapter() {
-            @Override
-            public void windowOpened(WindowEvent event) {
-                if (onOpened.getAsBoolean()) {
-                    dialog.startTracking(onActiveView);
-                } else {
-                    dialog.dispose();
-                }
-            }
-        });
-
-        dialog.setVisible(true);
     }
 
 }

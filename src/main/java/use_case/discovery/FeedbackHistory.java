@@ -9,7 +9,9 @@ import java.util.*;
 public final class FeedbackHistory {
     public static final int DEFAULT_WINDOW = 50;
     public static final Duration FOLLOW_UP = Duration.ofHours(24);
-    private static final long LEARNING_DWELL_CAP = 60_000;
+    private static final Map<FeedbackEvent.Type, Double> REACTION_BUDGET = Map.of(
+            FeedbackEvent.Type.SWIPE, -0.20, FeedbackEvent.Type.RECOMMEND_LESS, -0.35,
+            FeedbackEvent.Type.LIKE, 0.45, FeedbackEvent.Type.DISLIKE, -0.90);
     private final int window;
     private final Map<UUID, ExposureState> exposures = new LinkedHashMap<>();
     private final Map<UUID, FeedbackEvent> accepted = new HashMap<>();
@@ -107,14 +109,13 @@ public final class FeedbackHistory {
                 state.detailOffer = null;
                 break;
             case ACTIVE_VIEW:
-                changedLearning = event.cumulativeMillis > state.viewMillis;
                 break;
             case CLOSE:
                 state.acceptedClose = true;
                 state.closed = true;
                 break;
             default:
-                acceptReaction(state, event, now);
+                acceptReaction(state, event);
                 changedLearning = true;
                 break;
         }
@@ -137,7 +138,7 @@ public final class FeedbackHistory {
                 || acceptedLikes.containsKey(like.candidate()) || acceptedAt.isBefore(state.lastAt)
                 || !validViewTime(state, event, acceptedAt)) return FeedbackResult.REJECTED;
         state.backendAcceptedAt = acceptedAt;
-        acceptReaction(state, event, acceptedAt);
+        acceptReaction(state, event);
         remember(state, event, acceptedAt, true);
         return FeedbackResult.APPLIED;
     }
@@ -148,9 +149,8 @@ public final class FeedbackHistory {
                 && Duration.ofMillis(event.cumulativeMillis).compareTo(Duration.between(state.openedAt, at)) <= 0;
     }
 
-    private static void acceptReaction(ExposureState state, FeedbackEvent event, Instant at) {
+    private static void acceptReaction(ExposureState state, FeedbackEvent event) {
         state.reaction = event;
-        state.reactionAt = at;
         state.reactionEvidence = event.target == null ? state.evidence() : Set.of(event.target);
         state.closed = true;
     }
@@ -211,7 +211,8 @@ public final class FeedbackHistory {
     public Map<String, Double> affinities() {
         Map<String, Double> result = new HashMap<>();
         for (ExposureState state : new TreeMap<>(effective).values()) {
-            Set<String> features = state.reaction == null ? state.evidence() : state.reactionEvidence;
+            Set<String> features = new TreeSet<>(state.reaction == null ? state.evidence() : state.reactionEvidence);
+            features.removeIf(key -> !DiscoveryFeatures.learns(key));
             if (features.isEmpty()) continue;
             double share = state.magnitude() / features.size();
             for (String feature : features) result.merge(feature, share, Double::sum);
@@ -234,18 +235,13 @@ public final class FeedbackHistory {
             if (state.confirmation != null) matches++;
             if (state.mature(now)) {
                 mature++;
-                if (state.matureOutcome().matched()) matureMatches++;
+                if (state.confirmation != null
+                        && !state.confirmation.confirmedAt().isAfter(state.shownAt.plus(FOLLOW_UP))) {
+                    matureMatches++;
+                }
             }
         }
         return new EngagementMetrics(impressions, firstOpens, activeMillis, likes, dislikes, matches, mature, matureMatches, sessions.size());
-    }
-
-    public List<MatureImpression> explorationEvidence(Instant now) {
-        List<MatureImpression> sample = new ArrayList<>();
-        exposures.values().stream().filter(state -> state.epoch == epoch && state.mature(now))
-                .sorted(Comparator.comparing(state -> state.shownAt))
-                .forEach(state -> sample.add(state.matureOutcome()));
-        return List.copyOf(sample);
     }
 
     private static final class ExposureState {
@@ -254,7 +250,7 @@ public final class FeedbackHistory {
         private final long sequence;
         private final long epoch;
         private Set<String> preview = Set.of(), detail = Set.of(), detailOffer, reactionEvidence = Set.of();
-        private Instant shownAt, openedAt, lastAt, reactionAt, backendAcceptedAt;
+        private Instant shownAt, openedAt, lastAt, backendAcceptedAt;
         private long viewMillis, lastSequence;
         private FeedbackEvent reaction;
         private BackendMatchConfirmation confirmation;
@@ -279,23 +275,12 @@ public final class FeedbackHistory {
         }
 
         private double magnitude() {
-            if (reaction == null) return (openedAt == null ? 0 : 0.05) + 0.10 * Math.min(viewMillis, LEARNING_DWELL_CAP) / LEARNING_DWELL_CAP;
-            switch (reaction.type) {
-                case SWIPE: return -0.20;
-                case RECOMMEND_LESS: return -0.35;
-                case LIKE: return confirmation == null ? 0.45 : 0.70;
-                case DISLIKE: return -0.90;
-                default: throw new IllegalStateException("Not a deliberate reaction");
+            if (reaction == null) {
+                return 0.05;
             }
+            return confirmation == null ? REACTION_BUDGET.get(reaction.type) : 0.70;
         }
 
         private boolean mature(Instant now) { return shownAt != null && !shownAt.plus(FOLLOW_UP).isAfter(now); }
-
-        private MatureImpression matureOutcome() {
-            Instant cutoff = shownAt.plus(FOLLOW_UP);
-            return new MatureImpression(openedAt != null && !openedAt.isAfter(cutoff),
-                    confirmation != null && !confirmation.confirmedAt().isAfter(cutoff),
-                    reaction != null && reaction.type == FeedbackEvent.Type.DISLIKE && !reactionAt.isAfter(cutoff));
-        }
     }
 }

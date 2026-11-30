@@ -12,7 +12,10 @@ public final class DiscoveryViewModel {
     private final String message;
     public DiscoveryViewModel(UUID requestId, NextPreviewOutputData.Status status, Optional<Card> card, String message) {
         this.requestId = Objects.requireNonNull(requestId); this.status = Objects.requireNonNull(status);
-        if ((status == NextPreviewOutputData.Status.SELECTED) != card.isPresent()) throw new IllegalArgumentException("Card payload");
+        boolean hasCard = status == NextPreviewOutputData.Status.SELECTED || status == NextPreviewOutputData.Status.READY;
+        if (hasCard != card.isPresent()) {
+            throw new IllegalArgumentException("Card payload");
+        }
         this.card = card; this.message = Objects.requireNonNull(message);
     }
     public UUID getRequestId() { return requestId; }
@@ -28,11 +31,16 @@ public final class DiscoveryViewModel {
         private final Optional<UUID> primaryPhotoId;
         private final Optional<String> distanceLabel, bioExcerpt;
         private final List<String> interestLabels;
+        private final Optional<UUID> previewToken;
+        private final Set<String> renderedKeys;
         public Card(ProfileId id, long revision, String name, int age, Optional<UUID> photo,
-                    Optional<String> distance, Optional<String> bio, List<String> interests) {
+                    Optional<String> distance, Optional<String> bio, List<String> interests,
+                    Optional<UUID> previewToken, Set<String> renderedKeys) {
             profileId = Objects.requireNonNull(id); profileRevision = revision; displayName = Objects.requireNonNull(name); ageYears = age;
             primaryPhotoId = Objects.requireNonNull(photo); distanceLabel = Objects.requireNonNull(distance);
             bioExcerpt = Objects.requireNonNull(bio); interestLabels = List.copyOf(interests);
+            this.previewToken = previewToken;
+            this.renderedKeys = Set.copyOf(renderedKeys);
         }
         public ProfileId getProfileId() { return profileId; }
         public long getProfileRevision() { return profileRevision; }
@@ -41,6 +49,8 @@ public final class DiscoveryViewModel {
         public Optional<UUID> getPrimaryPhotoId() { return primaryPhotoId; }
         public Optional<String> getDistanceLabel() { return distanceLabel; }
         public Optional<String> getBioExcerpt() { return bioExcerpt; }
+        public Optional<UUID> getPreviewToken() { return previewToken; }
+        public Set<String> getRenderedKeys() { return renderedKeys; }
         public List<String> getInterestLabels() { return interestLabels; }
     }
 }

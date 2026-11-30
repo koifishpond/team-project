@@ -1,9 +1,11 @@
 package view.Explore;
 
+import java.util.List;
+
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 
-import java.util.function.LongPredicate;
+import java.util.function.LongConsumer;
 import java.util.concurrent.TimeUnit;
 
 import javax.swing.*;
@@ -18,15 +20,12 @@ public final class FullProfileDialog extends JDialog {
     private boolean previouslyFocused;
     private long lastReportedMillis = 0;
 
-    private LongPredicate activeViewHandler;
+    private LongConsumer activeViewHandler;
 
     public FullProfileDialog(
             Window owner,
-            String displayName,
-            int age,
-            String bio,
-            String area,
-            String interests) {
+            String profileHeading,
+            List<String> profileLines) {
 
         super(owner, "Full Profile",
                 Dialog.ModalityType.APPLICATION_MODAL);
@@ -57,16 +56,16 @@ public final class FullProfileDialog extends JDialog {
         setLayout(new BorderLayout(15, 15));
 
         JLabel heading = new JLabel(
-                displayName + ", " + age,
+                profileHeading,
                 SwingConstants.CENTER
         );
+
+        heading.putClientProperty("html.disable", Boolean.TRUE);
 
         heading.setFont(new Font("SansSerif", Font.BOLD, 26));
 
         JTextArea details = new JTextArea(
-                "Bio:\n" + bio
-                        + "\n\nLocation:\n" + area
-                        + "\n\nInterests:\n" + interests
+                String.join("\n\n", profileLines)
         );
 
         details.setEditable(false);
@@ -88,7 +87,7 @@ public final class FullProfileDialog extends JDialog {
         setLocationRelativeTo(owner);
     }
 
-    public void startTracking(LongPredicate onActiveView) {
+    public void startTracking(LongConsumer onActiveView) {
         if (viewingTimer != null) {
             return;
         }
@@ -114,10 +113,7 @@ public final class FullProfileDialog extends JDialog {
             if (activeViewMillis - lastReportedMillis >= 5000) {
                 lastReportedMillis = activeViewMillis;
 
-                if (!onActiveView.test(activeViewMillis)) {
-                    stopTracking();
-                    dispose();
-                }
+                onActiveView.accept(activeViewMillis);
             }
         });
 
@@ -133,7 +129,7 @@ public final class FullProfileDialog extends JDialog {
                     && activeViewMillis > lastReportedMillis) {
 
                 lastReportedMillis = activeViewMillis;
-                activeViewHandler.test(activeViewMillis);
+                activeViewHandler.accept(activeViewMillis);
             }
         }
     }

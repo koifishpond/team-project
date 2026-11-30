@@ -1,7 +1,6 @@
 package app;
 
 import data_access.discovery.InMemoryDiscoveryDataAccess;
-import data_access.discovery.HttpProfileAssessmentDataAccess;
 import entity.matchmaking.*;
 import interface_adapter.discovery.*;
 import use_case.discovery.*;
@@ -41,7 +40,7 @@ public final class DiscoveryDemo {
             result.getSelectedCandidate().ifPresent(shownCards::add);
         };
         DiscoveryController controller = new DiscoveryController(new NextPreviewInteractor(data, data, output,
-                new EligibilityPolicy(), new ViewerScorer(), clock, ExplorationPolicy.disabled()));
+                new EligibilityPolicy(), new ViewerScorer(), clock));
         List<InteractionViewModel> receipts = new ArrayList<>();
         List<OpenProfileOutputData> details = new ArrayList<>();
         DiscoveryInteractionController interactions = new DiscoveryInteractionController(
@@ -57,20 +56,15 @@ public final class DiscoveryDemo {
         interactions.open(UUID.randomUUID(), viewerToken, exposure);
         PublicProfileDetailData detail = details.get(0).getDetail().orElseThrow();
         interactions.interact(viewerToken, FeedbackEvent.profileOpened(UUID.randomUUID(), exposure, 2, detail.getExposureKeys()));
-        interactions.interact(viewerToken, FeedbackEvent.targetedDislike(UUID.randomUUID(), exposure, 3, "distance:0"));
+        interactions.interact(viewerToken, FeedbackEvent.reaction(UUID.randomUUID(), exposure, 3, FeedbackEvent.Type.SWIPE));
         if (receipts.size() != 3 || receipts.stream().anyMatch(r -> r.getStatus() != InteractionOutputData.Status.ACCEPTED)) {
             throw new IllegalStateException("Fixture feedback failed");
         }
-        System.out.println("After distance dislike (Taylor excluded, Morgan reranks above Casey):");
+        System.out.println("After Pass (Taylor suppressed, Morgan reranks above Casey):");
         controller.next(UUID.randomUUID(), viewerToken);
         if (!shownCards.get(1).getProfileId().equals(morganId)) throw new IllegalStateException("Expected feedback to rerank the pool");
         EngagementMetrics metrics = data.engagementMetrics(viewerId);
         System.out.println("Rendered impressions: " + metrics.impressions() + ", first opens: " + metrics.firstOpens());
-        if (Arrays.asList(args).contains("--assess-synthetic")) {
-            AssessmentResult assessment = new AssessProfileInteractor(HttpProfileAssessmentDataAccess.configured(System.getenv()))
-                    .execute(new AssessmentInput(AssessmentInput.Fixture.DETAILED, 1));
-            System.out.println("Synthetic assessment: " + assessment.status());
-        }
     }
     private static void seed(InMemoryDiscoveryDataAccess data, UUID token, ProfileId id, String name, String area,
                              List<String> interests, boolean isViewer) {
@@ -81,8 +75,6 @@ public final class DiscoveryDemo {
         input.interestTags = interests;
         if (isViewer) {
             input.preferredInterestTags = List.of("HIKING");
-            input.distanceMode = "SOFT";
-            input.maxKm = 10;
         }
         requireSuccess(data.commit(token, id, 1, InMemoryDiscoveryDataAccess.Operation.SAVE, input));
         requireSuccess(data.commit(token, id, 2, InMemoryDiscoveryDataAccess.Operation.PUBLISH, null));

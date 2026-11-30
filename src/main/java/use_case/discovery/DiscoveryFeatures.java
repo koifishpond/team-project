@@ -11,7 +11,13 @@ public final class DiscoveryFeatures {
     private static final int MAX_DISTANCE_KM = 500;
     private static final String OLDER = "age:over120";
     private static final String FARTHER = "distance:over500";
-    enum Group { INTEREST, AGE, DISTANCE, INTENT, SMOKING, DRINKING }
+    enum Group {
+        INTEREST, AGE, DISTANCE, INTENT, SMOKING, DRINKING;
+
+        boolean scored() {
+            return this == INTEREST || this == AGE || this == DISTANCE;
+        }
+    }
     private static final Map<String, Integer> INDEX;
     private static final List<Group> GROUPS;
 
@@ -44,6 +50,10 @@ public final class DiscoveryFeatures {
     public static boolean recognizes(String feature) { return INDEX.containsKey(feature); }
 
     static Group groupAt(int index) { return GROUPS.get(index); }
+
+    static boolean learns(String key) {
+        return groupAt(indexOf(key)).scored();
+    }
 
     public static void requireCurrent(int version, int dimension) {
         if (version != VERSION || dimension != dimension()) throw new IllegalArgumentException("Unsupported discovery vector schema");
@@ -129,7 +139,9 @@ public final class DiscoveryFeatures {
         learned.forEach((key, delta) -> {
             if (!Double.isFinite(delta)) throw new IllegalArgumentException("Nonfinite learned affinity");
             int index = indexOf(key);
-            values[index] = clamp(values[index] + clamp(delta));
+            if (learns(key)) {
+                values[index] = clamp(values[index] + clamp(delta));
+            }
         });
         return new ViewerPreferenceVector(VERSION, values);
     }

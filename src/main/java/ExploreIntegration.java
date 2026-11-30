@@ -1,47 +1,61 @@
-import interface_adapter.Explore.ExploreCoordinator;
-import interface_adapter.Explore.ExploreSessionState;
-
-import javax.swing.JOptionPane;
-
-import interface_adapter.discovery.InteractionPresenter;
-import use_case.discovery.RecordFeedbackInteractor;
-import use_case.discovery.OpenProfileInteractor;
-
-import interface_adapter.discovery.DiscoveryController;
-import use_case.discovery.NextPreviewInteractor;
-import use_case.discovery.EligibilityPolicy;
-import use_case.discovery.ViewerScorer;
-import use_case.discovery.ExplorationPolicy;
-
-import use_case.discovery.NextPreviewOutputBoundary;
-
-import interface_adapter.discovery.DiscoveryPresenter;
-import use_case.discovery.FeedbackEvent;
-import javax.swing.SwingUtilities;
+import view.Explore.FullProfileDialog;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 
 import data_access.discovery.InMemoryDiscoveryDataAccess;
-import java.time.Clock;
-
-import java.util.UUID;
-import java.util.concurrent.atomic.AtomicReference;
-
-import use_case.discovery.SelectedCandidateData;
+import interface_adapter.discovery.DetailPresenter;
+import interface_adapter.discovery.DetailViewModel;
+import interface_adapter.discovery.DiscoveryController;
 import interface_adapter.discovery.DiscoveryInteractionController;
-
+import interface_adapter.discovery.DiscoveryPresenter;
+import interface_adapter.discovery.DiscoveryViewModel;
+import interface_adapter.discovery.InteractionPresenter;
+import interface_adapter.discovery.InteractionViewModel;
+import java.awt.event.HierarchyEvent;
+import java.awt.event.HierarchyListener;
+import java.time.Clock;
+import java.util.UUID;
+import java.util.concurrent.ExecutionException;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+import javax.swing.JOptionPane;
+import javax.swing.SwingUtilities;
+import javax.swing.SwingWorker;
+import use_case.discovery.DiscoveryDataAccessInterface;
+import use_case.discovery.EligibilityPolicy;
+import use_case.discovery.FeedbackDataAccessInterface;
+import use_case.discovery.FeedbackEvent;
+import use_case.discovery.InteractionOutputData;
+import use_case.discovery.InteractionOutputData.Rejection;
+import use_case.discovery.NextPreviewInteractor;
+import use_case.discovery.NextPreviewOutputData.Status;
+import use_case.discovery.OpenProfileDataAccessInterface;
+import use_case.discovery.OpenProfileInteractor;
+import use_case.discovery.PreviewOfferDataAccessInterface;
+import use_case.discovery.RecordFeedbackInteractor;
+import use_case.discovery.ViewerScorer;
+import use_case.discovery.ViewerSessionDataAccessInterface;
 import view.Explore.ExploreView;
 
-public class ExploreIntegration {
-
-    /**
-     * Creates and initializes an Explore panel for an authenticated viewer.
-     *
-     * Call once per authenticated session on the Swing event dispatch thread.
-     * Reuse the returned panel when navigating between application pages
-     * to preserve the current candidate and any pending feedback event.
-     *
-     * The supplied data-access object and viewer token must belong
-     * to the active application session.
-     */
+/** Wires the Explore owner's panel to matchmaking. The caller retains navigation and login ownership. */
+public final class ExploreIntegration implements AutoCloseable {
+    private final ExploreView view;
+    private final Supplier<UUID> session;
+    private final DiscoveryController previews;
+    private final DiscoveryInteractionController interactions;
+    private final Runnable requestLogin;
+    private final Runnable requestSetup;
+    private final Runnable endSession;
+    private final HierarchyListener visibility = this::visibilityChanged;
+    private DiscoveryViewModel preview;
+    private UUID renderedToken;
+    private long sequence;
+    private boolean started;
+    private boolean exhausted;
+    private boolean busy;
+    private boolean closed;
+    private Runnable retry;
+    private Runnable whenVisible;
 
     public static ExploreView createView(
             UUID viewerToken,
@@ -53,224 +67,438 @@ public class ExploreIntegration {
         return exploreView;
     }
 
-    public static void connect(
-            ExploreView exploreView,
-            UUID viewerToken,
-            InMemoryDiscoveryDataAccess data,
-            Clock clock) {
+    public static ExploreIntegration connectSignedIn(
+            ExploreView view, SignedInDiscovery login, DiscoveryDataAccessInterface profiles,
+            PreviewOfferDataAccessInterface offers, OpenProfileDataAccessInterface details,
+            FeedbackDataAccessInterface feedback, EligibilityPolicy eligibility, Clock clock, Runnable requestLogin) {
+        return new ExploreIntegration(view, login::token, login.sessions(), profiles, offers, details, feedback,
+                eligibility, clock, requestLogin, login::requestSetup, login::close);
+    }
 
-        ExploreSessionState state = new ExploreSessionState();
+    /** Compatibility for the existing Explore fixture driver. */
+    public static void connect(ExploreView view, UUID token, InMemoryDiscoveryDataAccess data, Clock clock) {
+        new ExploreIntegration(view, () -> token, data, data, data, data, data, new EligibilityPolicy(), clock,
+                () -> view.displayError("Sign in again."), () -> view.displayError("Publish a profile to continue."),
+                () -> data.expireSession(token));
+    }
 
-        AtomicReference<ExploreCoordinator> coordinatorRef =
-                new AtomicReference<>();
+    private ExploreIntegration(
+            ExploreView view, Supplier<UUID> session, ViewerSessionDataAccessInterface sessions,
+            DiscoveryDataAccessInterface profiles, PreviewOfferDataAccessInterface offers,
+            OpenProfileDataAccessInterface details, FeedbackDataAccessInterface feedback,
+            EligibilityPolicy eligibility, Clock clock, Runnable requestLogin, Runnable requestSetup, Runnable endSession) {
+        this.view = view;
+        this.session = session;
+        this.requestLogin = requestLogin;
+        this.requestSetup = requestSetup;
+        this.endSession = endSession;
+        previews = new DiscoveryController(new NextPreviewInteractor(sessions, profiles,
+                new DiscoveryPresenter(present(this::showPreview)), eligibility, new ViewerScorer(), clock, offers));
+        interactions = new DiscoveryInteractionController(
+                new RecordFeedbackInteractor(feedback, new InteractionPresenter(present(this::showReceipt))),
+                new OpenProfileInteractor(details, new DetailPresenter(present(this::showDetails))));
+        view.setInteractionListener(this::action);
+        view.addHierarchyListener(visibility);
+        resumeIfVisible();
+    }
 
-        DiscoveryPresenter presenter = new DiscoveryPresenter(
-                model -> {
-                    System.out.println(model.getStatus() + ": " + model.getMessage());
+    private FeedbackEvent pendingEvent;
+    private FullProfileDialog activeDialog;
+    private long activeViewMillis;
+    private long acknowledgedViewMillis;
+    private long pendingViewMillis;
+    private long dialogBaseMillis;
 
-                    SwingUtilities.invokeLater(() -> {
-                        exploreView.displayDiscoveryResult(model);
-
-                        SelectedCandidateData candidate = state.getCurrentCandidate();
-                        UUID exposureId = state.getCurrentExposure();
-
-                        if (model.getCard().isPresent()
-                                && candidate != null
-                                && exposureId != null
-                                && coordinatorRef.get() != null) {
-
-                            boolean accepted = coordinatorRef.get().submitFeedback(
-                                    FeedbackEvent.previewShown(
-                                            UUID.randomUUID(),
-                                            exposureId,
-                                            state.nextSequence(),
-                                            candidate.getExposureKeys()
-                                    )
-                            );
-
-                            System.out.println("PREVIEW_SHOWN accepted: " + accepted);
-                        }
-                    });
-                }
-        );
-
-        NextPreviewOutputBoundary output = result -> {
-
-            coordinatorRef.get().receiveNextResult(result);
-
-            if (result.getStatus()
-                    == use_case.discovery.NextPreviewOutputData.Status.RETRYABLE_FAILURE) {
-                return;
-            }
-
-            SelectedCandidateData candidate =
-                    result.getSelectedCandidate().orElse(null);
-
-            state.clearCandidate();
-
-            if (candidate != null) {
-                UUID exposureId = UUID.randomUUID();
-
-                if (data.preparePreview(viewerToken, exposureId, candidate)) {
-                    state.setCandidate(candidate, exposureId);
-                    System.out.println("Preview prepared: " + exposureId);
-                } else {
-                    System.out.println("Could not prepare preview");
-
-                    SwingUtilities.invokeLater(() -> {
-                        exploreView.displayError("Please try again later.");
-
-                        JOptionPane.showMessageDialog(
-                                exploreView,
-                                "Unable to load this profile. Please try again later.",
-                                "Preview Unavailable",
-                                JOptionPane.ERROR_MESSAGE
-                        );
-                    });
-                    return;
-                }
-            }
-
-            presenter.present(result);
-        };
-
-        DiscoveryController controller = new DiscoveryController(
-                new NextPreviewInteractor(
-                        data,
-                        data,
-                        output,
-                        new EligibilityPolicy(),
-                        new ViewerScorer(),
-                        clock,
-                        ExplorationPolicy.disabled()
-                )
-        );
-
-        DiscoveryInteractionController interactions =
-                new DiscoveryInteractionController(
-                        new RecordFeedbackInteractor(data, new InteractionPresenter(result -> {
-
-                            if (coordinatorRef.get() != null) {
-                                coordinatorRef.get().receiveFeedback(result);
-                            }
-
-                            System.out.println("Feedback status: " + result.getStatus());
-                        })),
-                        new OpenProfileInteractor(
-                                data,
-                                result -> {
-                                    System.out.println(
-                                            "Open profile result: " + result.getStatus()
-                                    );
-
-                                    if (!coordinatorRef.get().receiveOpenResult(result)) {
-                                        return;
-                                    }
-
-                                    result.getDetail().ifPresent(detail -> {
-                                        SwingUtilities.invokeLater(() -> {
-
-                                            long initialViewMillis = state.getActiveViewMillis();
-
-                                            exploreView.showFullProfile(
-                                                    detail.getDisplayName(),
-                                                    detail.getAgeYears(),
-                                                    detail.getBio().orElse("No bio available"),
-                                                    detail.getAreaLabel().orElse("Unknown"),
-                                                    detail.getInterestTags().stream()
-                                                            .map(tag -> tag.getLabel())
-                                                            .collect(java.util.stream.Collectors.joining(", ")),
-
-                                                    () -> {
-                                                        UUID exposureId = state.getCurrentExposure();
-
-                                                        if (exposureId == null
-                                                                || !exposureId.equals(detail.getExposureId())) {
-                                                            return false;
-                                                        }
-
-                                                        return coordinatorRef.get().submitFeedback(
-                                                                FeedbackEvent.profileOpened(
-                                                                        UUID.randomUUID(),
-                                                                        exposureId,
-                                                                        state.nextSequence(),
-                                                                        detail.getExposureKeys().stream()
-                                                                                .filter(key -> key.startsWith("age:")
-                                                                                        || key.startsWith("interest:"))
-                                                                                .collect(java.util.stream.Collectors.toSet())
-                                                                )
-                                                        );
-                                                    },
-
-                                                    millis -> {
-                                                        if (state.getPendingFeedback() != null) {
-                                                            return false;
-                                                        }
-
-                                                        UUID exposureId = state.getCurrentExposure();
-
-                                                        if (exposureId == null
-                                                                || !exposureId.equals(detail.getExposureId())) {
-                                                            return false;
-                                                        }
-
-                                                        long cumulativeMillis = initialViewMillis + millis;
-                                                        state.setActiveViewMillis(cumulativeMillis);
-
-                                                        boolean accepted = coordinatorRef.get().submitFeedback(
-                                                                FeedbackEvent.activeView(
-                                                                        UUID.randomUUID(),
-                                                                        exposureId,
-                                                                        state.nextSequence(),
-                                                                        cumulativeMillis
-                                                                )
-                                                        );
-
-                                                        System.out.println("ACTIVE_VIEW: " + cumulativeMillis
-                                                                + " ms, accepted: " + accepted);
-
-                                                        return accepted;
-                                                    }
-                                            );
-                                        });
-                                    });
-                                }
-                        )
-                );
-
-        ExploreCoordinator coordinator = new ExploreCoordinator(
-                viewerToken,
-                state,
-                controller,
-                interactions
-        );
-
-        coordinatorRef.set(coordinator);
-
-        coordinator.setErrorHandler(exploreView::displayError);
-        coordinator.setRetryHandler(exploreView::displayRetryableError);
-
-        coordinator.setRestoreHandler(() -> {
-            SelectedCandidateData candidate = state.getCurrentCandidate();
-
-            if (candidate != null) {
-                exploreView.showCandidate(
-                        candidate.getDisplayName(),
-                        candidate.getAgeYears(),
-                        candidate.getBioExcerpt().orElse("No bio available"),
-                        candidate.getPreviewInterestTags().stream()
-                                .map(tag -> tag.getLabel())
-                                .collect(java.util.stream.Collectors.joining(", ")),
-                        candidate.getDistanceMetres().isPresent()
-                                ? DiscoveryPresenter.distanceLabel(
-                                candidate.getDistanceMetres().getAsInt())
-                                : "Distance unavailable"
-                );
+    private <T> Consumer<T> present(Consumer<T> render) {
+        return model -> SwingUtilities.invokeLater(() -> {
+            if (!closed) {
+                busy = false;
+                render.accept(model);
             }
         });
+    }
 
-        exploreView.setInteractionListener(coordinator::handleAction);
+    private void visibilityChanged(HierarchyEvent event) {
+        if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0) {
+            resumeIfVisible();
+        }
+    }
 
-        coordinator.requestNextCandidate();
+    private void resumeIfVisible() {
+        if (closed || !view.isShowing()) {
+            return;
+        }
+        if (!started) {
+            started = true;
+            next();
+        } else if (whenVisible != null) {
+            Runnable render = whenVisible;
+            whenVisible = null;
+            render.run();
+        } else if (exhausted && !busy && retry == null) {
+            next();
+        }
+    }
+
+    private void onVisible(Runnable result) {
+        if (view.isShowing()) {
+            result.run();
+        } else {
+            whenVisible = result;
+        }
+    }
+
+    private Runnable command;
+
+    private void next() {
+        exhausted = false;
+        preview = null;
+        view.displayError("Finding an eligible profile...");
+        UUID requestId = UUID.randomUUID();
+        submit(() -> previews.next(requestId, session.get()));
+    }
+
+    private void showPreview(DiscoveryViewModel model) {
+        exhausted = model.getStatus() == Status.EMPTY;
+        switch (model.getStatus()) {
+            case READY:
+                preview = model;
+                onVisible(() -> {
+                    view.displayDiscoveryResult(model);
+                    if (!token().equals(renderedToken)) {
+                        sequence = 0;
+                        activeViewMillis = 0;
+                        acknowledgedViewMillis = 0;
+                        pendingViewMillis = 0;
+                        dialogBaseMillis = 0;
+                        deliver(FeedbackEvent.previewShown(UUID.randomUUID(), token(), ++sequence,
+                                model.getCard().orElseThrow().getRenderedKeys()));
+                    }
+                });
+                break;
+            case SESSION_EXPIRED:
+                handleSessionExpired();
+                break;
+            case VIEWER_UNAVAILABLE:
+                onVisible(() -> {
+                    started = false;
+                    requestSetup.run();
+                });
+                break;
+            case RETRYABLE_FAILURE:
+                showRetry(model.getMessage());
+                break;
+            default:
+                view.displayDiscoveryResult(model);
+                break;
+        }
+    }
+
+    private UUID token() {
+        return preview.getCard().orElseThrow().getPreviewToken().orElseThrow();
+    }
+
+    private void action(String action) {
+        if (busy || closed || activeDialog != null) {
+            return;
+        }
+
+        if ("RETRY".equals(action) && retry != null) {
+            submit(retry);
+            return;
+        }
+
+        if (retry != null) {
+            return;
+        }
+
+        if ("REFRESH".equals(action) && preview == null) {
+            next();
+            return;
+        }
+
+        if (preview == null || !token().equals(renderedToken)) {
+            return;
+        }
+
+        UUID exposure = token();
+
+        if ("OPEN_PROFILE".equals(action)) {
+            UUID requestId = UUID.randomUUID();
+
+            submit(() -> interactions.open(
+                    requestId, session.get(), exposure
+            ));
+
+            return;
+        }
+
+        FeedbackEvent.Type type;
+
+        switch (action) {
+            case "LIKE":
+                type = FeedbackEvent.Type.LIKE;
+                break;
+            case "PASS":
+                type = FeedbackEvent.Type.SWIPE;
+                break;
+            case "RECOMMEND_LESS":
+                type = FeedbackEvent.Type.RECOMMEND_LESS;
+                break;
+            case "DISLIKE":
+                type = FeedbackEvent.Type.DISLIKE;
+                break;
+            case "REFRESH":
+                type = FeedbackEvent.Type.CLOSE;
+                break;
+            default:
+                return;
+        }
+
+        deliver(FeedbackEvent.reaction(
+                UUID.randomUUID(),
+                exposure,
+                ++sequence,
+                type
+        ));
+    }
+
+    private void showDetails(DetailViewModel model) {
+        switch (model.getStatus()) {
+            case READY:
+                onVisible(() -> {
+                    dialogBaseMillis = activeViewMillis;
+                    activeDialog = view.createDetailDialog(model);
+                    view.setActionsEnabled(false);
+
+                    activeDialog.addWindowListener(new WindowAdapter() {
+                        @Override
+                        public void windowOpened(WindowEvent event) {
+                            deliver(FeedbackEvent.profileOpened(
+                                    UUID.randomUUID(),
+                                    model.getPreviewToken(),
+                                    ++sequence,
+                                    model.getRenderedKeys()
+                            ));
+                        }
+                    });
+
+                    FullProfileDialog dialog = activeDialog;
+
+                    try {
+                        dialog.setVisible(true);
+                    } finally {
+                        dialog.stopTracking();
+                        activeDialog = null;
+
+                        flushActiveView();
+                        restorePreviewActions();
+                    }
+                });
+                break;
+
+            case PROFILE_UNAVAILABLE:
+                next();
+                break;
+
+            case SESSION_EXPIRED:
+                handleSessionExpired();
+                break;
+
+            default:
+                showRetry("Profile could not be loaded. Try again.");
+                break;
+        }
+    }
+
+    private void handleSessionExpired() {
+        preview = null;
+        renderedToken = null;
+        pendingEvent = null;
+        retry = null;
+
+        closeActiveDialog();
+
+        activeViewMillis = 0;
+        acknowledgedViewMillis = 0;
+        pendingViewMillis = 0;
+        dialogBaseMillis = 0;
+
+        view.displayError("Your session has expired.");
+        onVisible(requestLogin);
+    }
+
+    private void closeActiveDialog() {
+        if (activeDialog != null) {
+            activeDialog.stopTracking();
+            activeDialog.dispose();
+        }
+    }
+
+    private void restorePreviewActions() {
+        if (!closed
+                && !busy
+                && retry == null
+                && activeDialog == null
+                && preview != null
+                && token().equals(renderedToken)) {
+
+            view.displayDiscoveryResult(preview);
+        }
+    }
+
+    private void recordActiveView(long millis) {
+        activeViewMillis = Math.max(
+                activeViewMillis,
+                dialogBaseMillis + millis
+        );
+
+        flushActiveView();
+    }
+
+    private void flushActiveView() {
+        if (closed || busy || retry != null || preview == null) {
+            return;
+        }
+
+        if (activeViewMillis <= acknowledgedViewMillis) {
+            return;
+        }
+
+        pendingViewMillis = activeViewMillis;
+
+        deliver(FeedbackEvent.activeView(
+                UUID.randomUUID(),
+                token(),
+                ++sequence,
+                pendingViewMillis
+        ));
+    }
+
+    private void deliver(FeedbackEvent event) {
+        pendingEvent = event;
+        submit(() -> interactions.interact(session.get(), event));
+    }
+
+    private void showReceipt(InteractionViewModel receipt) {
+        FeedbackEvent event = pendingEvent;
+        if (event == null || !event.id().equals(receipt.getEventId())
+                || !event.exposureId().equals(receipt.getExposureId())) {
+            return;
+        }
+        if (receipt.getStatus() == InteractionOutputData.Status.RETRYABLE_FAILURE) {
+            showRetry(receipt.getMessage());
+            closeActiveDialog();
+            return;
+        }
+        pendingEvent = null;
+        switch (receipt.getStatus()) {
+            case ACCEPTED:
+            case ALREADY_APPLIED:
+
+                if (event.closesExposure()) {
+                    next();
+                    break;
+                }
+
+                switch (event.type()) {
+                    case PREVIEW_SHOWN:
+                        renderedToken = event.exposureId();
+                        break;
+
+                    case OPEN:
+                        if (activeDialog != null && activeDialog.isShowing()) {
+                            activeDialog.startTracking(this::recordActiveView);
+                        }
+                        break;
+
+                    case ACTIVE_VIEW:
+                        acknowledgedViewMillis = Math.max(
+                                acknowledgedViewMillis,
+                                pendingViewMillis
+                        );
+                        break;
+
+                    default:
+                        break;
+                }
+
+                flushActiveView();
+                restorePreviewActions();
+                break;
+            case SESSION_EXPIRED:
+                handleSessionExpired();
+                break;
+
+            case REJECTED:
+                busy = true;
+                closeActiveDialog();
+                activeViewMillis = acknowledgedViewMillis;
+                busy = false;
+
+                if (receipt.getRejection().orElseThrow()
+                        == Rejection.PREVIEW_UNAVAILABLE) {
+                    next();
+                } else if (event.type() == FeedbackEvent.Type.PREVIEW_SHOWN) {
+                    view.displayError(receipt.getMessage());
+                } else {
+                    restorePreviewActions();
+
+                    onVisible(() -> JOptionPane.showMessageDialog(
+                            view, receipt.getMessage()
+                    ));
+                }
+                break;
+            default:
+                throw new IllegalStateException("Unexpected interaction status");
+        }
+    }
+
+    private void showRetry(String message) {
+        retry = command;
+        view.displayRetryableError(message);
+    }
+
+    private void submit(Runnable task) {
+        command = task;
+        retry = null;
+        busy = true;
+        view.setActionsEnabled(false);
+        new SwingWorker<Void, Void>() {
+            @Override protected Void doInBackground() {
+                task.run();
+                return null;
+            }
+
+            @Override protected void done() {
+                try {
+                    get();
+                } catch (InterruptedException exception) {
+                    Thread.currentThread().interrupt();
+                } catch (ExecutionException exception) {
+                    if (!closed) {
+                        busy = false;
+                        showRetry("Explore could not complete the request.");
+                        closeActiveDialog();
+                    }
+                }
+            }
+        }.execute();
+    }
+
+    /** Disconnect the view on the event-dispatch thread when the owner ends the session. */
+    @Override
+    public void close() {
+        closed = true;
+        closeActiveDialog();
+        view.removeHierarchyListener(visibility);
+        view.setInteractionListener(null);
+        view.displayEmptyFeed();
+        new SwingWorker<Void, Void>() {
+            @Override protected Void doInBackground() {
+                endSession.run();
+                return null;
+            }
+        }.execute();
     }
 }
