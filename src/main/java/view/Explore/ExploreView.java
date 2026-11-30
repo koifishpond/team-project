@@ -51,7 +51,7 @@ public class ExploreView extends JPanel {
         // Profile information
         JPanel profilePanel = new JPanel(new GridLayout(1, 2, 20, 0));
 
-        picture = new JLabel("Profile Picture", SwingConstants.CENTER);
+        picture = new JLabel("No photo available", SwingConstants.CENTER);
         picture.setOpaque(true);
         picture.setBackground(Color.LIGHT_GRAY);
 
@@ -81,15 +81,21 @@ public class ExploreView extends JPanel {
         refreshButton = new JButton("Refresh");
         retryButton.setVisible(false);
 
-        JPanel buttonPanel = new JPanel(new GridLayout(1, 0));
+        JPanel buttonPanel = new JPanel(new GridLayout(2, 1, 0, 8));
 
-        buttonPanel.add(openButton);
-        buttonPanel.add(passButton);
-        buttonPanel.add(likeButton);
-        buttonPanel.add(recommendLessButton);
-        buttonPanel.add(dislikeButton);
-        buttonPanel.add(refreshButton);
-        buttonPanel.add(retryButton);
+        JPanel primaryActions = new JPanel(new GridLayout(1, 3, 8, 0));
+        primaryActions.add(passButton);
+        primaryActions.add(openButton);
+        primaryActions.add(likeButton);
+
+        JPanel secondaryActions = new JPanel(new GridLayout(1, 0, 8, 0));
+        secondaryActions.add(recommendLessButton);
+        secondaryActions.add(dislikeButton);
+        secondaryActions.add(refreshButton);
+        secondaryActions.add(retryButton);
+
+        buttonPanel.add(primaryActions);
+        buttonPanel.add(secondaryActions);
 
         add(buttonPanel, BorderLayout.SOUTH);
 
@@ -144,13 +150,14 @@ public class ExploreView extends JPanel {
                               String bioExcerpt, String interestText,
                               String distanceText) {
 
-        picture.setText("Profile Picture");
+        picture.setText("No photo available");
         name.setText(displayName + ", " + age);
         bio.setText(bioExcerpt);
         interests.setText("<html><center>Interests: " + interestText
                 + "<br>" + distanceText + "</center></html>");
 
         openButton.setText("Open Profile");
+        refreshButton.setText("Skip");
 
         openButton.setEnabled(true);
         passButton.setEnabled(true);
@@ -183,6 +190,7 @@ public class ExploreView extends JPanel {
 
     public void displayEmptyFeed() {
         openButton.setText("Open Profile");
+        refreshButton.setText("Refresh");
 
         name.setText("No more profiles available");
         bio.setText("");
