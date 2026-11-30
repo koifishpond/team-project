@@ -71,32 +71,32 @@ public class Main {
 
             CardLayout cardLayout = new CardLayout();
             JPanel pages = new JPanel(cardLayout);
+                JFrame window = new JFrame();
             LoginView loginView = new LoginView(
                     loginController,
                     loginViewModel,
-                    () -> cardLayout.show(pages, PROFILE_CARD),
-                    () -> cardLayout.show(pages, RESET_PASSWORD_CARD));
-                    ProfileHomeView profileHomeView = new ProfileHomeView(section -> { });
+                    () -> showCard(window, cardLayout, pages, PROFILE_CARD, "Create Profile"),
+                    () -> showCard(window, cardLayout, pages, RESET_PASSWORD_CARD, "Reset Password"));
+                ProfileHomeView profileHomeView = new ProfileHomeView(section -> { });
             ProfileView profileView = new ProfileView(
                     profileController,
-                    profileViewModel, () -> cardLayout.show(pages, LOGIN_CARD)
+                    profileViewModel, () -> showCard(window, cardLayout, pages, LOGIN_CARD, "Log in")
             );
             ResetPasswordView resetPasswordView = new ResetPasswordView(
                     resetPasswordController,
                     resetPasswordViewModel,
-                    () -> cardLayout.show(pages, LOGIN_CARD));
+                    () -> showCard(window, cardLayout, pages, LOGIN_CARD, "Log in"));
             pages.add(loginView, LOGIN_CARD);
             pages.add(profileHomeView, HOME_CARD);
             pages.add(profileView, PROFILE_CARD);
             pages.add(resetPasswordView, RESET_PASSWORD_CARD);
             loginViewModel.addPropertyChangeListener(event -> {
                 if (loginViewModel.getState().isSuccess()) {
-                    cardLayout.show(pages, HOME_CARD);
+                    showCard(window, cardLayout, pages, HOME_CARD, "Home");
                 }
             });
-            cardLayout.show(pages, LOGIN_CARD);
+            showCard(window, cardLayout, pages, LOGIN_CARD, "Log in");
 
-            JFrame window = new JFrame("Log in");
             window.setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
             window.setContentPane(pages);
             window.addWindowListener(new WindowAdapter() {
@@ -117,5 +117,11 @@ public class Main {
             window.setLocationRelativeTo(null);
             window.setVisible(true);
         });
+    }
+
+    private static void showCard(JFrame window, CardLayout cardLayout, JPanel pages,
+                                 String cardName, String windowTitle) {
+        cardLayout.show(pages, cardName);
+        window.setTitle(windowTitle);
     }
 }
