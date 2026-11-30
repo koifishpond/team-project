@@ -1,0 +1,187 @@
+package integration;
+
+import data_access.ManageMatches.MatchDataAccessObject;
+import entity.Match;
+
+import data_access.discovery.InMemoryDiscoveryDataAccess;
+import entity.matchmaking.GeoDistance.Coordinates;
+import entity.matchmaking.LocationArea;
+import entity.matchmaking.PairState;
+import entity.matchmaking.ProfileFields;
+import entity.matchmaking.ProfileId;
+import interface_adapter.discovery.DetailPresenter;
+import interface_adapter.discovery.DetailViewModel;
+import interface_adapter.discovery.DiscoveryPresenter;
+import interface_adapter.discovery.DiscoveryViewModel;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import use_case.discovery.BackendMatchConfirmation;
+import use_case.discovery.ConfirmMatchInteractor;
+import use_case.discovery.DiscoveryFeatures;
+import use_case.discovery.EligibilityPolicy;
+import use_case.discovery.FeedbackEvent;
+import use_case.discovery.FeedbackResult;
+import use_case.discovery.NextPreviewInputData;
+import use_case.discovery.NextPreviewInteractor;
+import use_case.discovery.NextPreviewOutputData;
+import use_case.discovery.OpenProfileInputData;
+import use_case.discovery.OpenProfileInteractor;
+import use_case.discovery.OpenProfileResult;
+import use_case.discovery.ProfileCommitResult;
+import use_case.discovery.ResolvedViewer;
+import use_case.discovery.ViewerScorer;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+final class MutualMatchIntegrationTest {
+    private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-11-29T19:00:00Z"), ZoneOffset.UTC);
+    private static final ProfileId ALEX = new ProfileId(100000001);
+    private static final ProfileId MORGAN = new ProfileId(100000002);
+    private static final double EPSILON = 1e-12;
+
+    @Test
+    void reciprocalLikesAutomaticallyCreateOneMatch() {
+        Fixture feed = new Fixture(new EligibilityPolicy(), null);
+
+        // Alex likes Morgan.
+        DiscoveryViewModel.Card preview = feed.card(feed.alex);
+        assertEquals(FeedbackResult.APPLIED, feed.show(feed.alex, preview));
+
+        FeedbackEvent like = action(preview, FeedbackEvent.Type.LIKE);
+        assertEquals(FeedbackResult.APPLIED,
+                feed.data.applyFeedback(feed.alex, like));
+
+        // A one-sided Like should not create a match.
+        assertTrue(feed.matchStore.getMatchesFor(ALEX.getValue()).isEmpty());
+        assertTrue(feed.matchStore.getMatchesFor(MORGAN.getValue()).isEmpty());
+
+        // Morgan likes Alex back.
+        DiscoveryViewModel.Card incoming = feed.card(feed.morgan);
+        assertEquals(FeedbackResult.APPLIED, feed.show(feed.morgan, incoming));
+
+        FeedbackEvent reciprocal = action(incoming, FeedbackEvent.Type.LIKE);
+        assertEquals(FeedbackResult.APPLIED,
+                feed.data.applyFeedback(feed.morgan, reciprocal));
+
+        // Both users should now have exactly one match.
+        List<Match> alexMatches = feed.matchStore.getMatchesFor(ALEX.getValue());
+        List<Match> morganMatches = feed.matchStore.getMatchesFor(MORGAN.getValue());
+
+        assertEquals(1, alexMatches.size());
+        assertEquals(1, morganMatches.size());
+
+        Match match = alexMatches.get(0);
+        assertTrue(match.isActive());
+        assertEquals(MORGAN.getValue(), match.getOtherUserId(ALEX.getValue()));
+        assertEquals(match, morganMatches.get(0));
+        assertEquals(CLOCK.instant(), match.getMatchedAt());
+
+        // Both matchmaking histories should register the match.
+        assertEquals(1, feed.data.engagementMetrics(ALEX).confirmations());
+        assertEquals(1, feed.data.engagementMetrics(MORGAN).confirmations());
+
+        // Retrying the Like should not create another match.
+        assertEquals(FeedbackResult.DUPLICATE,
+                feed.data.applyFeedback(feed.morgan, reciprocal));
+
+        assertEquals(1, feed.matchStore.getMatchesFor(ALEX.getValue()).size());
+        assertEquals(1, feed.matchStore.getMatchesFor(MORGAN.getValue()).size());
+
+        // Matched users should no longer appear in each other's feed.
+        assertEquals(NextPreviewOutputData.Status.EMPTY,
+                feed.next(feed.alex).getStatus());
+        assertEquals(NextPreviewOutputData.Status.EMPTY,
+                feed.next(feed.morgan).getStatus());
+
+        // End the match and retry the original Like.
+        match.end();
+
+        assertEquals(FeedbackResult.DUPLICATE,
+                feed.data.applyFeedback(feed.morgan, reciprocal));
+
+        // The original match must remain inactive.
+        assertEquals(1, feed.matchStore.getMatchesFor(ALEX.getValue()).size());
+        assertEquals(1, feed.matchStore.getMatchesFor(MORGAN.getValue()).size());
+        assertFalse(match.isActive());
+    }
+
+    private static FeedbackEvent action(DiscoveryViewModel.Card card, FeedbackEvent.Type type) {
+        return FeedbackEvent.reaction(UUID.randomUUID(), card.getPreviewToken().orElseThrow(), 2, type);
+    }
+
+    private static final class Fixture {
+        final InMemoryDiscoveryDataAccess data;
+        final MatchDataAccessObject matchStore;
+        final EligibilityPolicy policy;
+        final UUID alex;
+        final UUID morgan;
+
+        Fixture(EligibilityPolicy policy, Integer maxKm) {
+            this.policy = policy;
+            matchStore = new MatchDataAccessObject(null);
+            data = new InMemoryDiscoveryDataAccess(CLOCK, matchStore);
+            alex = publish(ALEX, "Alex", "TORONTO", maxKm);
+            morgan = publish(MORGAN, "Morgan", "MISSISSAUGA", null);
+            data.setPairState(viewer(alex), MORGAN, PairState.clear());
+        }
+
+        UUID publish(ProfileId user, String name, String area, Integer maxKm) {
+            UUID token = data.startSession(user);
+            ProfileFields.Input fields = new ProfileFields.Input();
+            fields.displayName = name;
+            fields.dateOfBirth = LocalDate.now(CLOCK).minusYears(28);
+            fields.audience = "ANY";
+            fields.locationArea = area;
+            fields.bio = "Public bio";
+            fields.interestTags = List.of("BOOKS");
+            fields.gender = "WOMAN";
+            fields.showGender = true;
+            fields.relationshipIntent = "LONG_TERM";
+            fields.smoking = "NEVER";
+            fields.drinking = "SOMETIMES";
+            fields.maxKm = maxKm;
+            fields.distanceMode = maxKm == null ? null : "HARD";
+            assertEquals(ProfileCommitResult.Status.SUCCESS, data.createDraft(token).getStatus());
+            assertEquals(ProfileCommitResult.Status.SUCCESS, data.commit(token, user, 1,
+                    InMemoryDiscoveryDataAccess.Operation.SAVE, fields).getStatus());
+            assertEquals(ProfileCommitResult.Status.SUCCESS, data.commit(token, user, 2,
+                    InMemoryDiscoveryDataAccess.Operation.PUBLISH, null).getStatus());
+            return token;
+        }
+
+        ResolvedViewer viewer(UUID token) {
+            return data.resolve(token).getViewer().orElseThrow();
+        }
+
+        double ageContribution(UUID token) {
+            var snapshot = data.load(viewer(token), LocalDate.now(CLOCK)).getSnapshot().orElseThrow();
+            assertEquals(1, snapshot.getSchemaVersion());
+            return 3 * snapshot.getViewerPreferences().affinityAt(DiscoveryFeatures.indexOf("age:28"));
+        }
+
+        DiscoveryViewModel next(UUID token) {
+            List<DiscoveryViewModel> results = new ArrayList<>();
+            new NextPreviewInteractor(data, data, new DiscoveryPresenter(results::add), policy,
+                    new ViewerScorer(), CLOCK, data).execute(new NextPreviewInputData(UUID.randomUUID(), token));
+            return results.get(0);
+        }
+
+        DiscoveryViewModel.Card card(UUID token) {
+            DiscoveryViewModel result = next(token);
+            assertEquals(NextPreviewOutputData.Status.READY, result.getStatus());
+            return result.getCard().orElseThrow();
+        }
+
+        FeedbackResult show(UUID token, DiscoveryViewModel.Card card) {
+            return data.applyFeedback(token, FeedbackEvent.previewShown(UUID.randomUUID(),
+                    card.getPreviewToken().orElseThrow(), 1, card.getRenderedKeys()));
+        }
+    }
+}

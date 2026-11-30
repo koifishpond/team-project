@@ -1,5 +1,7 @@
 package data_access.discovery;
 
+import data_access.ManageMatches.MatchDataAccessObject;
+
 import entity.matchmaking.*;
 import use_case.discovery.*;
 import java.time.*;
@@ -15,6 +17,8 @@ public final class InMemoryDiscoveryDataAccess implements ViewerSessionDataAcces
     private final Map<UUID, ResolvedViewer> sessions = new HashMap<>();
     private final Map<UUID, ProfileId> photoOwners = new HashMap<>();
     private final FixturePairStore pairs = new FixturePairStore();
+    private MatchDataAccessObject matchStore;
+    private final Set<UUID> savedMatchIds = new HashSet<>();
     private final Map<ProfileId, FeedbackHistory> feedback = new HashMap<>();
     private final Map<List<Object>, BackendMatchConfirmation> pendingMatches = new HashMap<>();
     private final Map<List<Object>, BackendMatchConfirmation> confirmedMatches = new HashMap<>();
@@ -28,6 +32,11 @@ public final class InMemoryDiscoveryDataAccess implements ViewerSessionDataAcces
 
     public InMemoryDiscoveryDataAccess(Clock clock) {
         this(clock, FeedbackHistory.DEFAULT_WINDOW);
+    }
+
+    public InMemoryDiscoveryDataAccess(Clock clock, MatchDataAccessObject matchStore) {
+        this(clock);
+        this.matchStore = Objects.requireNonNull(matchStore);
     }
 
     public InMemoryDiscoveryDataAccess(Clock clock, EligibilityPolicy eligibility) {
@@ -167,7 +176,16 @@ public final class InMemoryDiscoveryDataAccess implements ViewerSessionDataAcces
         FeedbackHistory history = feedback.get(viewer.getViewerId());
         if (history == null) return FeedbackResult.REJECTED;
         Optional<FeedbackResult> replay = history.replay(viewer, event);
-        if (replay.isPresent()) return replay.get();
+        if (replay.isPresent()) {
+            if (replay.get() == FeedbackResult.DUPLICATE
+                    && event.type() == FeedbackEvent.Type.LIKE) {
+                FeedbackExposure exposure =
+                        history.exposure(viewer, event.exposureId()).orElseThrow();
+
+                checkMutualMatch(viewer.getViewerId(), exposure.candidate());
+            }
+            return replay.get();
+        }
         FeedbackExposure exposure = history.exposure(viewer, event.exposureId()).orElseThrow();
         Instant now = clock.instant();
         if (event.type() != FeedbackEvent.Type.CLOSE && !current(viewer, exposure, LocalDate.ofInstant(now, clock.getZone()))) {
@@ -179,14 +197,15 @@ public final class InMemoryDiscoveryDataAccess implements ViewerSessionDataAcces
         long nextRevision = Math.incrementExact(feedRevision);
         FeedbackResult result = history.apply(viewer, event, now);
         if (result == FeedbackResult.APPLIED) {
+            feedRevision = nextRevision;
             if (history.wasShown(event.exposureId())) pairs.apply(viewer, exposure.candidate(), event.type());
             if (event.type() == FeedbackEvent.Type.LIKE) {
                 reconcileLike(viewer.getViewerId(), event, history);
+                checkMutualMatch(viewer.getViewerId(), exposure.candidate());
             }
             if (event.closesExposure() && event.type() != FeedbackEvent.Type.LIKE) {
                 discardPending(viewer.getViewerId(), event.exposureId());
             }
-            feedRevision = nextRevision;
         }
         return result;
     }
@@ -221,6 +240,70 @@ public final class InMemoryDiscoveryDataAccess implements ViewerSessionDataAcces
             if ((sameLike || sameExposure || sameCandidate) && !(sameLike && sameExposure && sameCandidate)) return false;
         }
         return true;
+    }
+
+    private void checkMutualMatch(ProfileId viewer, ProfileId candidate) {
+        if (matchStore == null || !pairs.hasLiked(candidate, viewer)) {
+            return;
+        }
+
+        FeedbackHistory viewerHistory = feedback.get(viewer);
+        FeedbackHistory candidateHistory = feedback.get(candidate);
+
+        if (viewerHistory == null || candidateHistory == null) {
+            return;
+        }
+
+        Optional<FeedbackEvent> viewerLike =
+                viewerHistory.getAcceptedLike(candidate);
+        Optional<FeedbackEvent> candidateLike =
+                candidateHistory.getAcceptedLike(viewer);
+
+        if (viewerLike.isEmpty() || candidateLike.isEmpty()) {
+            return;
+        }
+
+        List<ProfileId> pair = FixturePairStore.unordered(viewer, candidate);
+
+        UUID matchId = pairMatches.getOrDefault(pair, UUID.randomUUID());
+
+        if (savedMatchIds.contains(matchId)) {
+            return;
+        }
+
+        BackendMatchConfirmation existing =
+                confirmedMatches.get(List.of(matchId, viewer));
+
+        if (existing == null) {
+            existing = confirmedMatches.get(List.of(matchId, candidate));
+        }
+
+        Instant matchedAt = existing == null
+                ? clock.instant()
+                : existing.confirmedAt();
+
+        BackendMatchConfirmation first = new BackendMatchConfirmation(
+                matchId, viewer, candidate,
+                viewerLike.get().exposureId(),
+                viewerLike.get().id(), matchedAt);
+
+        BackendMatchConfirmation second = new BackendMatchConfirmation(
+                matchId, candidate, viewer,
+                candidateLike.get().exposureId(),
+                candidateLike.get().id(), matchedAt);
+
+        FeedbackResult firstResult = recordMatch(first);
+        FeedbackResult secondResult = recordMatch(second);
+
+        if ((firstResult == FeedbackResult.APPLIED
+                || firstResult == FeedbackResult.DUPLICATE)
+                && (secondResult == FeedbackResult.APPLIED
+                || secondResult == FeedbackResult.DUPLICATE)) {
+            matchStore.saveMatch(viewer.getValue(),
+                    candidate.getValue(), matchedAt);
+
+            savedMatchIds.add(matchId);
+        }
     }
 
     private void reconcileLike(ProfileId viewer, FeedbackEvent event, FeedbackHistory history) {
