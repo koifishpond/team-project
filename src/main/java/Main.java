@@ -9,9 +9,13 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 
+import data_access.ManageMatches.MatchDataAccessObject;
 import data_access.Profile.ProfileDataAccessObject;
 import data_access.Profile.ProfileDatabase;
 import data_access.Profile.ProfileJsonFileStorage;
+import interface_adapter.ManageMatches.MatchesController;
+import interface_adapter.ManageMatches.MatchesPresenter;
+import interface_adapter.ManageMatches.MatchesViewModel;
 import interface_adapter.Profile.CreateProfile.ProfileController;
 import interface_adapter.Profile.CreateProfile.ProfilePresenter;
 import interface_adapter.Profile.CreateProfile.ProfileViewModel;
@@ -22,9 +26,13 @@ import interface_adapter.Profile.Login.LoginViewModel;
 import interface_adapter.Profile.ResetPassword.ResetPasswordController;
 import interface_adapter.Profile.ResetPassword.ResetPasswordPresenter;
 import interface_adapter.Profile.ResetPassword.ResetPasswordViewModel;
+import use_case.ManageMatches.Block.BlockInteractor;
+import use_case.ManageMatches.ListMatches.ListMatchesInteractor;
+import use_case.ManageMatches.Unmatch.UnmatchInteractor;
 import use_case.Profile.CreateProfile.ProfileInteractor;
 import use_case.Profile.Login.LoginInteractor;
 import use_case.Profile.ResetPassword.ResetPasswordInteractor;
+import view.ManageMatches.MatchesView;
 import view.Profile.CreateProfile.ProfileView;
 import view.Profile.Home.ProfileHomeView;
 import view.Profile.Login.LoginView;
@@ -34,6 +42,7 @@ public class Main {
     private static final Path PROFILE_SAVE_FILE = Path.of("profiles.json");
     private static final String LOGIN_CARD = "login";
     private static final String HOME_CARD = "home";
+    private static final String MATCHES_CARD = "matches";
     private static final String PROFILE_CARD = "profile";
     private static final String RESET_PASSWORD_CARD = "reset-password";
 
@@ -69,6 +78,15 @@ public class Main {
                     profileDataAccess, resetPasswordPresenter);
             ResetPasswordController resetPasswordController = new ResetPasswordController(resetPasswordInteractor);
 
+                MatchDataAccessObject matchDataAccess = new MatchDataAccessObject(profileDataAccess);
+                MatchesViewModel matchesViewModel = new MatchesViewModel();
+                MatchesPresenter matchesPresenter = new MatchesPresenter(matchesViewModel);
+                MatchesController matchesController = new MatchesController(
+                    new ListMatchesInteractor(matchDataAccess, matchesPresenter),
+                    new UnmatchInteractor(matchDataAccess, matchesPresenter),
+                    new BlockInteractor(matchDataAccess, matchesPresenter),
+                    loginToken);
+
             CardLayout cardLayout = new CardLayout();
             JPanel pages = new JPanel(cardLayout);
                 JFrame window = new JFrame();
@@ -77,7 +95,12 @@ public class Main {
                     loginViewModel,
                     () -> showCard(window, cardLayout, pages, PROFILE_CARD, "Create Profile"),
                     () -> showCard(window, cardLayout, pages, RESET_PASSWORD_CARD, "Reset Password"));
-                ProfileHomeView profileHomeView = new ProfileHomeView(section -> { });
+            ProfileHomeView profileHomeView = new ProfileHomeView(section -> {
+                if (section == ProfileHomeView.Section.TEXTING) {
+                    matchesController.loadMatches();
+                    showCard(window, cardLayout, pages, MATCHES_CARD, "Matches");
+                }
+            });
             ProfileView profileView = new ProfileView(
                     profileController,
                     profileViewModel, () -> showCard(window, cardLayout, pages, LOGIN_CARD, "Log in")
@@ -86,10 +109,19 @@ public class Main {
                     resetPasswordController,
                     resetPasswordViewModel,
                     () -> showCard(window, cardLayout, pages, LOGIN_CARD, "Log in"));
+                MatchesView matchesView = new MatchesView(
+                    matchesController,
+                    matchesViewModel,
+                    otherUserId -> JOptionPane.showMessageDialog(window,
+                        "Chat with user " + otherUserId + " will be available here.",
+                        "Open chat",
+                        JOptionPane.INFORMATION_MESSAGE),
+                    () -> showCard(window, cardLayout, pages, HOME_CARD, "Home"));
             pages.add(loginView, LOGIN_CARD);
             pages.add(profileHomeView, HOME_CARD);
             pages.add(profileView, PROFILE_CARD);
             pages.add(resetPasswordView, RESET_PASSWORD_CARD);
+                pages.add(matchesView, MATCHES_CARD);
             loginViewModel.addPropertyChangeListener(event -> {
                 if (loginViewModel.getState().isSuccess()) {
                     showCard(window, cardLayout, pages, HOME_CARD, "Home");

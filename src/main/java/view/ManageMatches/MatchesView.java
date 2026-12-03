@@ -36,7 +36,8 @@ public class MatchesView extends JPanel {
     /**
      * @param onOpenChat called with the other user's ID when "Open chat" is clicked
      */
-    public MatchesView(MatchesController controller, MatchesViewModel viewModel, IntConsumer onOpenChat) {
+    public MatchesView(MatchesController controller, MatchesViewModel viewModel,
+                       IntConsumer onOpenChat, Runnable onReturnHome) {
         this.controller = controller;
         this.viewModel = viewModel;
         this.onOpenChat = onOpenChat;
@@ -52,8 +53,11 @@ public class MatchesView extends JPanel {
         blockButton.addActionListener(event -> confirmAndBlock());
         JButton refreshButton = new JButton("Refresh");
         refreshButton.addActionListener(event -> controller.loadMatches());
+        JButton backButton = new JButton("Back to Home");
+        backButton.addActionListener(event -> onReturnHome.run());
 
         JPanel buttonsPanel = new JPanel();
+        buttonsPanel.add(backButton);
         buttonsPanel.add(openChatButton);
         buttonsPanel.add(unmatchButton);
         buttonsPanel.add(blockButton);

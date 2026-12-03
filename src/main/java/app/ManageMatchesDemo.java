@@ -55,7 +55,8 @@ public final class ManageMatchesDemo {
             MatchesView view = new MatchesView(controller, viewModel, otherUserId ->
                     JOptionPane.showMessageDialog(window,
                             "This will open the chat with " + matchStore.getDisplayName(otherUserId) + ".",
-                            "Open chat", JOptionPane.INFORMATION_MESSAGE));
+                        "Open chat", JOptionPane.INFORMATION_MESSAGE),
+                    window::dispose);
 
             controller.loadMatches();
 
