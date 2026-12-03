@@ -67,4 +67,12 @@ class MatchDataAccessObjectTest {
         assertEquals("alice", store.getDisplayName(alice));
         assertNull(store.getDisplayName(999999999));
     }
+    @Test
+    void endedMatchIsNoLongerActive() {
+        store.saveMatch(alice, bob, NOV_1);
+        store.getActiveMatch(alice, bob).end();
+
+        assertNull(store.getActiveMatch(alice, bob));
+        assertEquals(1, store.getMatchesFor(alice).size());
+    }
 }
