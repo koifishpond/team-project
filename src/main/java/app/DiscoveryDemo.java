@@ -9,7 +9,7 @@ import java.time.*;
 import java.util.*;
 
 /** Headless fixture driver, separate from the team's Swing Main. */
-public final class  DiscoveryDemo {
+public final class DiscoveryDemo {
     private DiscoveryDemo() { }
     public static void main(String[] args) {
         Clock clock = Clock.system(ZoneId.of("America/Toronto"));
