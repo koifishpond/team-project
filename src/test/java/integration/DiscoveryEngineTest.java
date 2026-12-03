@@ -31,7 +31,7 @@ class DiscoveryEngineTest {
     private final List<OpenProfileOutputData> details=new ArrayList<>();
     private final DiscoveryPresenter presenter=new DiscoveryPresenter(models::add);
     private final DiscoveryController controller=new DiscoveryController(new NextPreviewInteractor(data,data,
-            output->{outputs.add(output);presenter.present(output);},new EligibilityPolicy(),new ViewerScorer(),clock,ExplorationPolicy.disabled()));
+            output->{outputs.add(output);presenter.present(output);},new EligibilityPolicy(),new ViewerScorer(),clock));
     private final DiscoveryInteractionController interactions=new DiscoveryInteractionController(
             new RecordFeedbackInteractor(data,new InteractionPresenter(receipts::add)),new OpenProfileInteractor(data,details::add));
 
@@ -454,7 +454,7 @@ class DiscoveryEngineTest {
         assertEquals(1,data.engagementMetrics(viewerId).firstOpens());
         assertEquals(InteractionOutputData.Status.ACCEPTED,send(viewerToken,
                 FeedbackEvent.targetedDislike(UUID.randomUUID(),exposure,6,"smoking:NEVER")).getStatus());
-        assertEquals(-0.9,affinity(data.load(viewer,date).getSnapshot().orElseThrow(),"smoking:NEVER"));
+        assertEquals(0,affinity(data.load(viewer,date).getSnapshot().orElseThrow(),"smoking:NEVER"));
         assertEquals(0,affinity(data.load(viewer,date).getSnapshot().orElseThrow(),"interest:MUSIC"));
         assertEquals(EMPTY,next(newSession(UUID.randomUUID())).getStatus());
     }
@@ -500,7 +500,6 @@ class DiscoveryEngineTest {
         assertEquals(1,metrics.impressions()); assertEquals(1,metrics.firstOpens()); assertEquals(30_000,metrics.activeMillis());
         assertEquals(1,metrics.likes()); assertEquals(1,metrics.confirmations()); assertEquals(1,metrics.matureImpressions());
         assertEquals(1,metrics.matureMatches()); assertEquals(1,metrics.openRate()); assertEquals(1,metrics.matureMatchRate());
-        assertTrue(data.load(viewer,date.plusDays(1)).getSnapshot().orElseThrow().getExplorationEvidence().isEmpty());
     }
 
     @Test void racingRetriesCommitOneReceiptOnePairChangeAndOneLearningContribution() throws Exception {
@@ -518,64 +517,6 @@ class DiscoveryEngineTest {
         assertEquals(revision+1,data.getFeedRevision());
         assertEquals(EMPTY,next(viewerToken).getStatus());
         assertEquals(-0.20,affinity(data.load(viewer,date).getSnapshot().orElseThrow(),"age:27"),1e-12);
-    }
-
-    @Test void seededExplorationNeverSelectsBlockedHardIneligibleOrOutOfBandCandidates() {
-        ProfileFields.Input person=minimum("Alex"); person.preferredInterestTags=List.of("HIKING");
-        person.minYears=25; person.maxYears=30; person.ageMode="SOFT";
-        publish(viewerToken,viewerId,person);
-        publish(candidateToken,candidateId,aged("Best",27)); data.setPairState(viewer,candidateId,PairState.clear());
-        ProfileId near=new ProfileId(100000003); addCandidate(near,aged("Eligible nearby score",32));
-        ProfileId low=new ProfileId(100000004); addCandidate(low,aged("Outside band",45));
-        ProfileId blocked=new ProfileId(100000005); addCandidate(blocked,aged("Blocked",31));
-        data.setPairState(viewer,blocked,new PairState(false,true,false,false,false,false,false));
-        ProfileId hard=new ProfileId(100000006); ProfileFields.Input hardProfile=aged("Rejects viewer",32);
-        hardProfile.minYears=35; hardProfile.maxYears=40; hardProfile.ageMode="HARD"; addCandidate(hard,hardProfile);
-        assertEquals(candidateId,next(viewerToken).getCard().orElseThrow().getProfileId());
-        ExplorationPolicy policy=new ExplorationPolicy(new Random(42),1,0.10,0.02,0.02,0.10,2);
-        assertEquals(near,explore(viewerToken,policy).getProfileId());
-        data.setPairState(viewer,near,new PairState(true,false,false,false,false,false,false));
-        assertEquals(candidateId,explore(viewerToken,policy).getProfileId());
-    }
-
-    @Test void realMatureCohortsNarrowTheExplorationBandAndPreferenceEditResetsIt() {
-        ProfileFields.Input person=minimum("Alex"); person.preferredInterestTags=List.of("HIKING");
-        person.minYears=25; person.maxYears=30; person.ageMode="SOFT";
-        publish(viewerToken,viewerId,person); publish(candidateToken,candidateId,aged("Best",27));
-        data.setPairState(viewer,candidateId,PairState.clear());
-        for (int i=0;i<4;i++) {
-            UUID session=newSession(UUID.randomUUID()); assertEquals(SELECTED,next(session).getStatus());
-            UUID id=show(session,Set.of());
-            if (i>=2) {
-                assertEquals(OpenProfileResult.Status.READY,open(session,id).getStatus());
-                assertEquals(InteractionOutputData.Status.ACCEPTED,
-                        send(session,FeedbackEvent.profileOpened(UUID.randomUUID(),id,2,Set.of())).getStatus());
-            }
-            assertEquals(InteractionOutputData.Status.ACCEPTED,
-                    send(session,FeedbackEvent.reaction(UUID.randomUUID(),id,3,FeedbackEvent.Type.CLOSE)).getStatus());
-            clock.advance(Duration.ofSeconds(1));
-        }
-        ProfileId alt=new ProfileId(100000003); addCandidate(alt,aged("Alternative",36));
-        ExplorationPolicy policy=new ExplorationPolicy(new Random(22),1,0.20,0.05,0.10,0.10,2);
-        assertEquals(alt,explore(viewerToken,policy).getProfileId());
-        clock.advance(Duration.ofHours(24));
-        assertEquals(candidateId,explore(viewerToken,policy).getProfileId());
-        person.maxYears=31; success(data.commit(viewerToken,viewerId,3,SAVE,person));
-        assertEquals(alt,explore(viewerToken,policy).getProfileId());
-        assertEquals(4,data.engagementMetrics(viewerId).matureImpressions());
-    }
-
-    private ProfileFields.Input aged(String name,int age) {
-        ProfileFields.Input input=minimum(name); input.dateOfBirth=date.minusYears(age); input.interestTags=List.of("HIKING"); return input;
-    }
-
-    private SelectedCandidateData explore(UUID token,ExplorationPolicy policy) {
-        List<NextPreviewOutputData> results=new ArrayList<>();
-        DiscoveryController engine=new DiscoveryController(new NextPreviewInteractor(data,data,results::add,
-                new EligibilityPolicy(),new ViewerScorer(),clock,policy));
-        UUID request=UUID.randomUUID(); engine.next(request,token);
-        assertEquals(1,results.size()); assertEquals(request,results.get(0).getRequestId());
-        return results.get(0).getSelectedCandidate().orElseThrow();
     }
 
     private OpenProfileOutputData open(UUID token, UUID exposure) {

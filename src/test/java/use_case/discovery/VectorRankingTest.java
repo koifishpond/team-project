@@ -31,8 +31,10 @@ final class VectorRankingTest {
         known.set(books);
         known.set(age28);
         known.set(age29);
-        // Dot = 0.6 - 0.2 + 0.4. Viewer budget = 0.8 interests + 0.8 age + 0.4 drinking.
-        assertEquals(0.70, scorer.score(new ViewerPreferenceVector(1, preference),
+        known.set(drinking);
+        attributes[drinking] = 1;
+        // Only interests and age contribute to this dot product and budget.
+        assertEquals(0.75, scorer.score(new ViewerPreferenceVector(1, preference),
                 new CandidateAttributeVector(1, attributes, known)), TOLERANCE);
     }
 
@@ -126,22 +128,22 @@ final class VectorRankingTest {
                 scorer.score(preferences(alex), attributes(taylor, OptionalInt.empty())));
     }
 
-    @Test void learnedIntentAndLifestyleCanRankOtherwiseIdenticalProfilesAndAffinitiesStayBounded() {
+    @Test void intentAndLifestyleLeaveScoresUnchangedAndAffinitiesStayBounded() {
         ProfileFields.Input viewer = profileInput("Alex");
         viewer.preferredInterestTags = List.of("HIKING");
         MatchingProfile alex = profile(viewer);
         ViewerPreferenceVector learned = DiscoveryFeatures.preferences(alex.getPreferences(),
                 Map.of("interest:HIKING", 2.0, "intent:LONG_TERM", 0.6, "smoking:REGULARLY", -2.0));
         assertEquals(1, learned.affinityAt(index("interest:HIKING")));
-        assertEquals(-1, learned.affinityAt(index("smoking:REGULARLY")));
+        assertEquals(0, learned.affinityAt(index("smoking:REGULARLY")));
         assertEquals(0.5, preferences(viewer).affinityAt(index("interest:HIKING")));
         ProfileFields.Input candidate = profileInput("Taylor");
         candidate.interestTags = List.of("HIKING");
         double baseline = scorer.score(learned, attributes(candidate, OptionalInt.empty()));
         candidate.relationshipIntent = "LONG_TERM";
-        assertTrue(scorer.score(learned, attributes(candidate, OptionalInt.empty())) > baseline);
+        assertEquals(baseline, scorer.score(learned, attributes(candidate, OptionalInt.empty())));
         candidate.smoking = "REGULARLY";
-        assertTrue(scorer.score(learned, attributes(candidate, OptionalInt.empty())) < baseline);
+        assertEquals(baseline, scorer.score(learned, attributes(candidate, OptionalInt.empty())));
     }
 
     private static int index(String key) { return DiscoveryFeatures.indexOf(key); }

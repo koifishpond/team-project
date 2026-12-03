@@ -9,7 +9,7 @@ import static use_case.discovery.ProfileCommitResult.Status.*;
 /** Local fixtures only. One monitor protects profiles, photo ownership, pair facts and feed revision. */
 public final class InMemoryDiscoveryDataAccess implements ViewerSessionDataAccessInterface, DiscoveryDataAccessInterface,
         FeedbackDataAccessInterface, OpenProfileDataAccessInterface, MatchConfirmationDataAccessInterface,
-        AcceptedLikeDataAccessInterface {
+        AcceptedLikeDataAccessInterface, PreviewOfferDataAccessInterface, DiscoverySessionDataAccessInterface {
     public enum Operation { SAVE, PUBLISH, PAUSE, RESUME }
     private final Map<ProfileId, DiscoveryProfile> profiles = new LinkedHashMap<>();
     private final Map<UUID, ResolvedViewer> sessions = new HashMap<>();
@@ -20,7 +20,7 @@ public final class InMemoryDiscoveryDataAccess implements ViewerSessionDataAcces
     private final Map<List<Object>, BackendMatchConfirmation> confirmedMatches = new HashMap<>();
     private final Map<UUID, List<ProfileId>> matchPairs = new HashMap<>();
     private final Map<List<ProfileId>, UUID> pairMatches = new HashMap<>();
-    private final EligibilityPolicy eligibility = new EligibilityPolicy();
+    private final EligibilityPolicy eligibility;
     private final Clock clock;
     private final int learningWindow;
     private long feedRevision = 1;
@@ -30,11 +30,32 @@ public final class InMemoryDiscoveryDataAccess implements ViewerSessionDataAcces
         this(clock, FeedbackHistory.DEFAULT_WINDOW);
     }
 
+    public InMemoryDiscoveryDataAccess(Clock clock, EligibilityPolicy eligibility) {
+        this(clock, FeedbackHistory.DEFAULT_WINDOW, eligibility);
+    }
+
     public InMemoryDiscoveryDataAccess(Clock clock, int learningWindow) {
+        this(clock, learningWindow, new EligibilityPolicy());
+    }
+
+    private InMemoryDiscoveryDataAccess(Clock clock, int learningWindow, EligibilityPolicy eligibility) {
+        this.eligibility = Objects.requireNonNull(eligibility);
         if (learningWindow < 1) throw new IllegalArgumentException("Learning window must be positive");
         this.clock = Objects.requireNonNull(clock).withZone(ZoneId.of("America/Toronto"));
         this.learningWindow = learningWindow;
     }
+    @Override
+    public synchronized UUID startSession(ProfileId accountId) {
+        UUID token = UUID.randomUUID();
+        addSession(token, new ResolvedViewer(accountId, UUID.randomUUID(), UUID.randomUUID()));
+        return token;
+    }
+
+    @Override
+    public void endSession(UUID token) {
+        expireSession(token);
+    }
+
     public synchronized void addSession(UUID token, ResolvedViewer viewer) {
         if (sessions.putIfAbsent(Objects.requireNonNull(token), Objects.requireNonNull(viewer)) != null)
             throw new IllegalArgumentException("Duplicate session token");
@@ -54,6 +75,32 @@ public final class InMemoryDiscoveryDataAccess implements ViewerSessionDataAcces
     public synchronized EngagementMetrics engagementMetrics(ProfileId viewer) {
         FeedbackHistory ledger = feedback.get(viewer);
         return (ledger == null ? new FeedbackHistory(learningWindow) : ledger).metrics(clock.instant());
+    }
+
+    @Override
+    public synchronized Optional<PreviewOffer> issueOrReuse(UUID token, SelectedCandidateData selected) {
+        ResolvedViewer viewer = sessions.get(token);
+        if (!available || viewer == null || selected.getFeedRevision() != feedRevision) {
+            return Optional.empty();
+        }
+        LocalDate date = LocalDate.now(clock);
+        Optional<FeedbackExposure> outstanding = history(viewer.getViewerId()).activeOffer(viewer)
+                .filter(offer -> current(viewer, offer, date));
+        if (outstanding.isPresent()) {
+            FeedbackExposure exposure = outstanding.orElseThrow();
+            return Optional.of(new PreviewOffer(exposure.id(), selection(viewer, exposure.candidate(), date)));
+        }
+        UUID exposureId = UUID.randomUUID();
+        return preparePreview(token, exposureId, selected)
+                ? Optional.of(new PreviewOffer(exposureId, selection(viewer, selected.getProfileId(), date)))
+                : Optional.empty();
+    }
+
+    private SelectedCandidateData selection(ResolvedViewer viewer, ProfileId candidateId, LocalDate date) {
+        DiscoveryProfile actor = profiles.get(viewer.getViewerId());
+        DiscoveryProfile candidate = profiles.get(candidateId);
+        OptionalInt distance = eligibility.distance(actor.matchingOn(date), candidate.matchingOn(date));
+        return new SelectedCandidateData(candidate.publicOn(date), feedRevision, date, distance);
     }
 
     /** Trusted fixture bridge from selection to an offer. Preparation alone is not an impression. */
@@ -324,7 +371,6 @@ public final class InMemoryDiscoveryDataAccess implements ViewerSessionDataAcces
         FeedbackHistory history = feedback.get(viewer.getViewerId());
         ViewerPreferenceVector preferences = DiscoveryFeatures.preferences(matchingViewer.getPreferences(),
                 history == null ? Map.of() : history.affinities());
-        return new DiscoverySnapshot(feedRevision, 1, effectiveDate, matchingViewer, candidates, preferences,
-                history == null ? List.of() : history.explorationEvidence(clock.instant()));
+        return new DiscoverySnapshot(feedRevision, 1, effectiveDate, matchingViewer, candidates, preferences);
     }
 }
