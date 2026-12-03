@@ -1,0 +1,87 @@
+package data_access.ManageMatches;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+import entity.Match;
+import entity.Profile;
+import use_case.ManageMatches.Block.BlockDataAccessInterface;
+import use_case.ManageMatches.ListMatches.ListMatchesDataAccessInterface;
+import use_case.ManageMatches.Unmatch.UnmatchDataAccessInterface;
+import use_case.Profile.ProfileDataAccessInterface;
+
+/**
+ * Stores every match and block in the app (in memory for now).
+ * Display names come from the profile store.
+ */
+public class MatchDataAccessObject implements ListMatchesDataAccessInterface,
+        UnmatchDataAccessInterface, BlockDataAccessInterface {
+    private final ProfileDataAccessInterface profiles;
+    private final List<Match> matches = new ArrayList<>();
+    private final Set<String> blocks = new HashSet<>();
+
+    public MatchDataAccessObject(ProfileDataAccessInterface profiles) {
+        this.profiles = profiles;
+    }
+
+    /** Records a new match. Does nothing if the two users already have an active match. */
+    public void saveMatch(int firstUserId, int secondUserId, Instant matchedAt) {
+        if (getActiveMatch(firstUserId, secondUserId) != null) {
+            return;
+        }
+        matches.add(new Match(firstUserId, secondUserId, matchedAt));
+    }
+
+    @Override
+    public void addBlock(int blockerId, int blockedId) {
+        blocks.add(blockKey(blockerId, blockedId));
+    }
+
+    @Override
+    public List<Match> getMatchesFor(int userId) {
+        List<Match> result = new ArrayList<>();
+        for (Match match : matches) {
+            if (match.involves(userId)) {
+                result.add(match);
+            }
+        }
+        return result;
+    }
+
+    @Override
+    public boolean hasBlocked(int blockerId, int blockedId) {
+        return blocks.contains(blockKey(blockerId, blockedId));
+    }
+
+    @Override
+    public String getDisplayName(int userId) {
+        Profile profile = profiles.getProfileByUserId(userId);
+        if (profile == null) {
+            return null;
+        }
+        return profile.getUsername();
+    }
+
+    @Override
+    public Match getActiveMatch(int userId, int otherUserId) {
+        for (Match match : matches) {
+            if (match.isActive() && match.involves(userId) && match.involves(otherUserId)) {
+                return match;
+            }
+        }
+        return null;
+    }
+
+    @Override
+    public void updateMatch(Match match) {
+        // Matches are kept in memory, so the change is already stored.
+        // When matches are saved to a file, this is where the file gets rewritten.
+    }
+
+    private static String blockKey(int blockerId, int blockedId) {
+        return blockerId + ">" + blockedId;
+    }
+}
