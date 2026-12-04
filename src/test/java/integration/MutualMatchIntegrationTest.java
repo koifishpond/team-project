@@ -1,5 +1,9 @@
 package integration;
 
+import entity.Preference;
+import data_access.discovery.PreferenceDiscoveryBridge;
+import java.util.Set;
+
 import use_case.ManageMatches.ListMatches.ListMatchesInteractor;
 import use_case.ManageMatches.ListMatches.ListMatchesInputData;
 import use_case.ManageMatches.ListMatches.ListMatchesOutputBoundary;
@@ -306,6 +310,106 @@ final class MutualMatchIntegrationTest {
 
         assertEquals(NextPreviewOutputData.Status.READY,
                 feed.next(feed.morgan).getStatus());
+    }
+
+    @Test
+    void usersCreatedThroughPreferenceBridgeCanDiscoverEachOther() {
+        ProfileDataAccessObject profiles =
+                new ProfileDataAccessObject(new ProfileDatabase());
+
+        profiles.saveProfile(Profile.restore(
+                "Alex", "password", "alex@example.com",
+                "4165550001", ALEX.getValue()));
+
+        profiles.saveProfile(Profile.restore(
+                "Morgan", "password", "morgan@example.com",
+                "4165550002", MORGAN.getValue()));
+
+        MatchDataAccessObject matchStore =
+                new MatchDataAccessObject(profiles);
+
+        InMemoryDiscoveryDataAccess data =
+                new InMemoryDiscoveryDataAccess(CLOCK, matchStore);
+
+        PreferenceDiscoveryBridge bridge =
+                new PreferenceDiscoveryBridge(data);
+
+        Preference alexPreference = new Preference(ALEX.getValue());
+        alexPreference.firstName = "Alex";
+        alexPreference.dateOfBirth = LocalDate.of(2000, 5, 12);
+        alexPreference.gender = "Male";
+        alexPreference.attractedTo = Set.of("Female");
+
+        Preference morganPreference = new Preference(MORGAN.getValue());
+        morganPreference.firstName = "Morgan";
+        morganPreference.dateOfBirth = LocalDate.of(2000, 6, 15);
+        morganPreference.gender = "Female";
+        morganPreference.attractedTo = Set.of("Male");
+
+        UUID alexToken = data.startSession(ALEX);
+        UUID morganToken = data.startSession(MORGAN);
+
+        ProfileCommitResult alexDraft =
+                bridge.initializeProfile(alexToken, alexPreference);
+
+        ProfileCommitResult morganDraft =
+                bridge.initializeProfile(morganToken, morganPreference);
+
+        assertEquals(ProfileCommitResult.Status.SUCCESS,
+                alexDraft.getStatus());
+
+        assertEquals(ProfileCommitResult.Status.SUCCESS,
+                morganDraft.getStatus());
+
+        assertEquals(ProfileCommitResult.Status.SUCCESS,
+                data.commit(
+                        alexToken,
+                        ALEX,
+                        alexDraft.getProfile().orElseThrow().getProfileRevision(),
+                        InMemoryDiscoveryDataAccess.Operation.PUBLISH,
+                        null
+                ).getStatus());
+
+        assertEquals(ProfileCommitResult.Status.SUCCESS,
+                data.commit(
+                        morganToken,
+                        MORGAN,
+                        morganDraft.getProfile().orElseThrow().getProfileRevision(),
+                        InMemoryDiscoveryDataAccess.Operation.PUBLISH,
+                        null
+                ).getStatus());
+
+        List<DiscoveryViewModel> results = new ArrayList<>();
+
+        NextPreviewInteractor interactor = new NextPreviewInteractor(
+                data,
+                data,
+                new DiscoveryPresenter(results::add),
+                new EligibilityPolicy(),
+                new ViewerScorer(),
+                CLOCK,
+                data
+        );
+
+        interactor.execute(
+                new NextPreviewInputData(UUID.randomUUID(), alexToken));
+
+        interactor.execute(
+                new NextPreviewInputData(UUID.randomUUID(), morganToken));
+
+        assertEquals(2, results.size());
+
+        assertEquals(NextPreviewOutputData.Status.READY,
+                results.get(0).getStatus());
+
+        assertEquals(NextPreviewOutputData.Status.READY,
+                results.get(1).getStatus());
+
+        assertEquals(MORGAN,
+                results.get(0).getCard().orElseThrow().getProfileId());
+
+        assertEquals(ALEX,
+                results.get(1).getCard().orElseThrow().getProfileId());
     }
 
     private static FeedbackEvent action(DiscoveryViewModel.Card card, FeedbackEvent.Type type) {

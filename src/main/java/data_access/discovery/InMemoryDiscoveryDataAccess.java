@@ -384,6 +384,11 @@ public final class InMemoryDiscoveryDataAccess implements ViewerSessionDataAcces
         ResolvedViewer viewer = sessions.get(token);
         return available && viewer != null && viewer.getViewerId().equals(id) ? Optional.ofNullable(profiles.get(id)) : Optional.empty();
     }
+
+    public synchronized void validateDraftFields(ProfileFields.Input input) {
+        ProfileFields.from(input, LocalDate.now(clock));
+    }
+
     public synchronized ProfileCommitResult createDraft(UUID token) {
         if (!available) return ProfileCommitResult.failure(RETRYABLE_FAILURE);
         ResolvedViewer viewer = sessions.get(token);
