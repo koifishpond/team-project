@@ -283,6 +283,22 @@ public final class InMemoryDiscoveryDataAccess implements ViewerSessionDataAcces
             return;
         }
 
+        int viewerId = viewer.getValue();
+        int candidateId = candidate.getValue();
+
+        if (matchStore.hasBlocked(viewerId, candidateId)
+                || matchStore.hasBlocked(candidateId, viewerId)) {
+            return;
+        }
+
+        boolean previouslyMatched = matchStore.getMatchesFor(viewerId)
+                .stream()
+                .anyMatch(match -> match.involves(candidateId));
+
+        if (previouslyMatched) {
+            return;
+        }
+
         BackendMatchConfirmation existing =
                 confirmedMatches.get(List.of(matchId, viewer));
 

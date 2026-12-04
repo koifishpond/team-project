@@ -412,6 +412,45 @@ final class MutualMatchIntegrationTest {
                 results.get(1).getCard().orElseThrow().getProfileId());
     }
 
+    @Test
+    void replayedLikeCannotCreateMatchAfterBlock() {
+        Fixture feed = new Fixture(new EligibilityPolicy(), null);
+
+        // Alex likes Morgan.
+        DiscoveryViewModel.Card preview = feed.card(feed.alex);
+
+        assertEquals(FeedbackResult.APPLIED,
+                feed.show(feed.alex, preview));
+
+        assertEquals(FeedbackResult.APPLIED,
+                feed.data.applyFeedback(feed.alex,
+                        action(preview, FeedbackEvent.Type.LIKE)));
+
+        // Morgan sees Alex.
+        DiscoveryViewModel.Card incoming = feed.card(feed.morgan);
+
+        assertEquals(FeedbackResult.APPLIED,
+                feed.show(feed.morgan, incoming));
+
+        FeedbackEvent reciprocal =
+                action(incoming, FeedbackEvent.Type.LIKE);
+
+        // Alex blocks Morgan before the reciprocal Like is replayed.
+        feed.matchStore.addBlock(ALEX.getValue(), MORGAN.getValue());
+
+        BackendAcceptedLike replay = new BackendAcceptedLike(
+                MORGAN, ALEX, reciprocal, CLOCK.instant());
+
+        feed.data.replayAcceptedLike(replay);
+
+        // Neither user should receive a match.
+        assertTrue(feed.matchStore.getMatchesFor(ALEX.getValue()).isEmpty());
+        assertTrue(feed.matchStore.getMatchesFor(MORGAN.getValue()).isEmpty());
+
+        assertEquals(0, feed.data.engagementMetrics(ALEX).confirmations());
+        assertEquals(0, feed.data.engagementMetrics(MORGAN).confirmations());
+    }
+
     private static FeedbackEvent action(DiscoveryViewModel.Card card, FeedbackEvent.Type type) {
         return FeedbackEvent.reaction(UUID.randomUUID(), card.getPreviewToken().orElseThrow(), 2, type);
     }
