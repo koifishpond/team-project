@@ -16,7 +16,6 @@ import data_access.ManageMatches.MatchDataAccessObject;
 import entity.Match;
 
 import data_access.discovery.InMemoryDiscoveryDataAccess;
-import entity.matchmaking.PairState;
 import entity.matchmaking.ProfileFields;
 import entity.matchmaking.ProfileId;
 import interface_adapter.discovery.DiscoveryPresenter;
@@ -194,6 +193,79 @@ final class MutualMatchIntegrationTest {
         assertEquals("Alex", morganMatch.getDisplayName());
     }
 
+    @Test
+    void usersCanDiscoverWithoutSeededPairStates() {
+        Fixture feed = new Fixture(new EligibilityPolicy(), null);
+
+        assertEquals(NextPreviewOutputData.Status.READY,
+                feed.next(feed.alex).getStatus());
+
+        assertEquals(NextPreviewOutputData.Status.READY,
+                feed.next(feed.morgan).getStatus());
+    }
+
+    @Test
+    void outgoingBlockExcludesCandidate() {
+        Fixture feed = new Fixture(new EligibilityPolicy(), null);
+
+        feed.matchStore.addBlock(ALEX.getValue(), MORGAN.getValue());
+
+        assertEquals(NextPreviewOutputData.Status.EMPTY,
+                feed.next(feed.alex).getStatus());
+    }
+
+    @Test
+    void incomingBlockExcludesCandidate() {
+        Fixture feed = new Fixture(new EligibilityPolicy(), null);
+
+        feed.matchStore.addBlock(MORGAN.getValue(), ALEX.getValue());
+
+        assertEquals(NextPreviewOutputData.Status.EMPTY,
+                feed.next(feed.alex).getStatus());
+    }
+
+    @Test
+    void previouslyUnmatchedUsersRemainExcluded() {
+        Fixture feed = new Fixture(new EligibilityPolicy(), null);
+
+        feed.matchStore.saveMatch(
+                ALEX.getValue(), MORGAN.getValue(), CLOCK.instant());
+
+        Match match = feed.matchStore.getActiveMatch(
+                ALEX.getValue(), MORGAN.getValue());
+
+        assertNotNull(match);
+        match.end();
+        feed.matchStore.updateMatch(match);
+
+        assertEquals(NextPreviewOutputData.Status.EMPTY,
+                feed.next(feed.alex).getStatus());
+
+        assertEquals(NextPreviewOutputData.Status.EMPTY,
+                feed.next(feed.morgan).getStatus());
+    }
+
+    @Test
+    void blockPreventsLikeOnPreviouslyShownCandidate() {
+        Fixture feed = new Fixture(new EligibilityPolicy(), null);
+
+        DiscoveryViewModel.Card preview = feed.card(feed.alex);
+
+        assertEquals(FeedbackResult.APPLIED,
+                feed.show(feed.alex, preview));
+
+        feed.matchStore.addBlock(MORGAN.getValue(), ALEX.getValue());
+
+        assertEquals(FeedbackResult.PREVIEW_UNAVAILABLE,
+                feed.data.applyFeedback(feed.alex,
+                        action(preview, FeedbackEvent.Type.LIKE)));
+
+        assertTrue(feed.matchStore.getMatchesFor(ALEX.getValue()).isEmpty());
+
+        assertEquals(NextPreviewOutputData.Status.EMPTY,
+                feed.next(feed.alex).getStatus());
+    }
+
     private static FeedbackEvent action(DiscoveryViewModel.Card card, FeedbackEvent.Type type) {
         return FeedbackEvent.reaction(UUID.randomUUID(), card.getPreviewToken().orElseThrow(), 2, type);
     }
@@ -222,7 +294,6 @@ final class MutualMatchIntegrationTest {
             data = new InMemoryDiscoveryDataAccess(CLOCK, matchStore);
             alex = publish(ALEX, "Alex", "TORONTO", maxKm);
             morgan = publish(MORGAN, "Morgan", "MISSISSAUGA", null);
-            data.setPairState(viewer(alex), MORGAN, PairState.clear());
         }
 
         UUID publish(ProfileId user, String name, String area, Integer maxKm) {

@@ -121,7 +121,7 @@ public final class InMemoryDiscoveryDataAccess implements ViewerSessionDataAcces
         DiscoveryProfile owner = profiles.get(viewer.getViewerId());
         if (selected.getFeedRevision() != feedRevision || !selected.getEffectiveDate().equals(date) || owner == null
                 || candidate == null || candidate.getProfileRevision() != selected.getProfileRevision()) return false;
-        Optional<PairState> pair = pairs.read(viewer, candidate.getProfileId());
+        Optional<PairState> pair = readPairState(viewer, candidate.getProfileId());
         MatchingProfile profile = candidate.matchingOn(date), viewerProfile = owner.matchingOn(date);
         OptionalInt distance = eligibility.distance(viewerProfile, profile);
         if (pair.isEmpty() || !eligibility.eligible(viewerProfile, profile, pair.get(), distance)) return false;
@@ -165,7 +165,7 @@ public final class InMemoryDiscoveryDataAccess implements ViewerSessionDataAcces
         if (actor == null || candidate == null || !exposure.date().equals(date)
                 || actor.getProfileRevision() != exposure.viewerRevision()
                 || candidate.getProfileRevision() != exposure.candidateRevision()) return false;
-        return pairs.read(viewer, exposure.candidate()).map(pair -> eligibility.eligible(actor.matchingOn(date),
+        return readPairState(viewer, exposure.candidate()).map(pair -> eligibility.eligible(actor.matchingOn(date),
                 candidate.matchingOn(date), pair)).orElse(false);
     }
 
@@ -441,6 +441,37 @@ public final class InMemoryDiscoveryDataAccess implements ViewerSessionDataAcces
         feedRevision = nextRevision;
     }
 
+    private Optional<PairState> readPairState(
+            ResolvedViewer viewer, ProfileId candidate) {
+
+        Optional<PairState> stored = pairs.read(viewer, candidate);
+
+        if (matchStore == null) {
+            return stored;
+        }
+
+        PairState state = stored.orElseGet(PairState::clear);
+
+        int viewerId = viewer.getViewerId().getValue();
+        int candidateId = candidate.getValue();
+
+        boolean previouslyMatched = matchStore.getMatchesFor(viewerId)
+                .stream()
+                .anyMatch(match -> match.involves(candidateId));
+
+        return Optional.of(new PairState(
+                state.viewerBlockedCandidate()
+                        || matchStore.hasBlocked(viewerId, candidateId),
+                state.candidateBlockedViewer()
+                        || matchStore.hasBlocked(candidateId, viewerId),
+                state.viewerLikedCandidate(),
+                state.matched() || previouslyMatched,
+                state.viewerDislikedCandidate(),
+                state.viewerReportedCandidate(),
+                state.suppressedInCurrentSession()
+        ));
+    }
+
     @Override public synchronized DiscoveryReadResult load(ResolvedViewer viewer, LocalDate effectiveDate) {
         Objects.requireNonNull(viewer); Objects.requireNonNull(effectiveDate);
         if (!available) return DiscoveryReadResult.failure(DiscoveryReadResult.Status.UNAVAILABLE);
@@ -450,7 +481,7 @@ public final class InMemoryDiscoveryDataAccess implements ViewerSessionDataAcces
             return DiscoveryReadResult.failure(DiscoveryReadResult.Status.VIEWER_UNAVAILABLE);
         for (DiscoveryProfile profile : profiles.values()) {
             if (!profile.getProfileId().equals(viewer.getViewerId()) && profile.getFields().publicationErrors(effectiveDate).isEmpty()
-                    && pairs.read(viewer, profile.getProfileId()).isEmpty())
+                    && readPairState(viewer, profile.getProfileId()).isEmpty())
                 return DiscoveryReadResult.failure(DiscoveryReadResult.Status.UNAVAILABLE);
         }
         return DiscoveryReadResult.validated(() -> snapshot(viewer, effectiveDate, storedViewer));
@@ -459,7 +490,7 @@ public final class InMemoryDiscoveryDataAccess implements ViewerSessionDataAcces
         List<CandidateSnapshot> candidates = new ArrayList<>();
         for (DiscoveryProfile profile : profiles.values()) {
             if (profile.getProfileId().equals(viewer.getViewerId()) || !profile.getFields().publicationErrors(effectiveDate).isEmpty()) continue;
-            PairState pair = pairs.read(viewer, profile.getProfileId()).orElseThrow();
+            PairState pair = readPairState(viewer, profile.getProfileId()).orElseThrow();
             candidates.add(new CandidateSnapshot(profile.matchingOn(effectiveDate), profile.publicOn(effectiveDate), pair));
         }
         MatchingProfile matchingViewer = storedViewer.matchingOn(effectiveDate);
