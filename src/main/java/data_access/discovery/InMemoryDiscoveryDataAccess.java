@@ -444,7 +444,7 @@ public final class InMemoryDiscoveryDataAccess implements ViewerSessionDataAcces
     private Optional<PairState> readPairState(
             ResolvedViewer viewer, ProfileId candidate) {
 
-        Optional<PairState> stored = pairs.read(viewer, candidate);
+        Optional<PairState> stored = pairs.read(viewer, candidate, matchStore != null);
 
         if (matchStore == null) {
             return stored;

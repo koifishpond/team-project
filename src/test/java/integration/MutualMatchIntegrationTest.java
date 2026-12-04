@@ -266,6 +266,48 @@ final class MutualMatchIntegrationTest {
                 feed.next(feed.alex).getStatus());
     }
 
+    @Test
+    void oneSidedLikeExcludesCandidateWithoutSeededPairState() {
+        Fixture feed = new Fixture(new EligibilityPolicy(), null);
+
+        DiscoveryViewModel.Card preview = feed.card(feed.alex);
+
+        assertEquals(FeedbackResult.APPLIED,
+                feed.show(feed.alex, preview));
+
+        assertEquals(FeedbackResult.APPLIED,
+                feed.data.applyFeedback(feed.alex,
+                        action(preview, FeedbackEvent.Type.LIKE)));
+
+        assertEquals(NextPreviewOutputData.Status.EMPTY,
+                feed.next(feed.alex).getStatus());
+
+        assertEquals(NextPreviewOutputData.Status.READY,
+                feed.next(feed.morgan).getStatus());
+
+        assertTrue(feed.matchStore.getMatchesFor(ALEX.getValue()).isEmpty());
+    }
+
+    @Test
+    void passExcludesCandidateWithoutSeededPairState() {
+        Fixture feed = new Fixture(new EligibilityPolicy(), null);
+
+        DiscoveryViewModel.Card preview = feed.card(feed.alex);
+
+        assertEquals(FeedbackResult.APPLIED,
+                feed.show(feed.alex, preview));
+
+        assertEquals(FeedbackResult.APPLIED,
+                feed.data.applyFeedback(feed.alex,
+                        action(preview, FeedbackEvent.Type.SWIPE)));
+
+        assertEquals(NextPreviewOutputData.Status.EMPTY,
+                feed.next(feed.alex).getStatus());
+
+        assertEquals(NextPreviewOutputData.Status.READY,
+                feed.next(feed.morgan).getStatus());
+    }
+
     private static FeedbackEvent action(DiscoveryViewModel.Card card, FeedbackEvent.Type type) {
         return FeedbackEvent.reaction(UUID.randomUUID(), card.getPreviewToken().orElseThrow(), 2, type);
     }
