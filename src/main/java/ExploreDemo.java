@@ -22,9 +22,6 @@ public class ExploreDemo {
             JFrame window = new JFrame("Explore Demo");
             window.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
-            ExploreView exploreView = new ExploreView();
-            window.setContentPane(exploreView);
-
             Clock clock = Clock.system(ZoneId.of("America/Toronto"));
             InMemoryDiscoveryDataAccess data =
                     new InMemoryDiscoveryDataAccess(clock);
@@ -70,7 +67,10 @@ public class ExploreDemo {
             data.setPairState(viewer, morganId, PairState.clear());
             data.setPairState(viewer, caseyId, PairState.clear());
 
-            ExploreIntegration.connect(exploreView, viewerToken, data, clock);
+            ExploreView exploreView =
+                    ExploreIntegration.createView(viewerToken, data, clock);
+
+            window.setContentPane(exploreView);
 
             window.setSize(900, 600);
             window.setLocationRelativeTo(null);

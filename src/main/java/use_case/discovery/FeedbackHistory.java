@@ -164,6 +164,14 @@ public final class FeedbackHistory {
         if (changedLearning) updateEffective(state);
     }
 
+    public Optional<FeedbackEvent> getAcceptedLike(ProfileId candidate) {
+        UUID likeId = acceptedLikes.get(candidate);
+        if (likeId == null) {
+            return Optional.empty();
+        }
+        return Optional.ofNullable(accepted.get(likeId));
+    }
+
     public FeedbackResult confirm(BackendMatchConfirmation confirmation) {
         ExposureState state = exposures.get(confirmation.exposureId());
         if (!matchesShownExposure(state, confirmation.viewer(), confirmation.candidate(), confirmation.confirmedAt())) {
