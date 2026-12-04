@@ -12,7 +12,13 @@ public final class PreferenceProfileMapper {
     private PreferenceProfileMapper() {
     }
 
-    public static ProfileFields.Input map(Preference preference) {
+    /**
+     * Converts existing user preferences into discovery profile fields.
+     *
+     * @param preference the user's existing preferences
+     * @return the mapped discovery profile input
+     */
+    public static ProfileFields.Input map(final Preference preference) {
         Objects.requireNonNull(preference);
 
         ProfileFields.Input input = new ProfileFields.Input();
@@ -54,7 +60,7 @@ public final class PreferenceProfileMapper {
         return input;
     }
 
-    private static String mapGender(String gender) {
+    private static String mapGender(final String gender) {
         if ("Male".equalsIgnoreCase(gender)) {
             return "MAN";
         }

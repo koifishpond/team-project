@@ -11,16 +11,33 @@ import use_case.discovery.SessionReadResult;
 import java.util.Objects;
 import java.util.UUID;
 
+/**
+ * Connects existing user preferences to discovery profile creation.
+ */
 public final class PreferenceDiscoveryBridge {
 
+    /** The discovery data access object. */
     private final InMemoryDiscoveryDataAccess discovery;
 
-    public PreferenceDiscoveryBridge(InMemoryDiscoveryDataAccess discovery) {
-        this.discovery = Objects.requireNonNull(discovery);
+    /**
+     * Creates a bridge for initializing discovery profiles.
+     *
+     * @param discoveryData the discovery data access object
+     */
+    public PreferenceDiscoveryBridge(
+            final InMemoryDiscoveryDataAccess discoveryData) {
+        this.discovery = Objects.requireNonNull(discoveryData);
     }
 
+    /**
+     * Initializes a discovery draft from existing user preferences.
+     *
+     * @param sessionToken the authenticated discovery session
+     * @param preference the user's existing preferences
+     * @return the result of initializing the discovery profile
+     */
     public ProfileCommitResult initializeProfile(
-            UUID sessionToken, Preference preference) {
+            final UUID sessionToken, final Preference preference) {
 
         Objects.requireNonNull(sessionToken);
         Objects.requireNonNull(preference);
@@ -33,7 +50,8 @@ public final class PreferenceDiscoveryBridge {
                         ProfileCommitResult.Status.RETRYABLE_FAILURE);
             }
 
-            if (session.getStatus() == SessionReadResult.Status.SESSION_EXPIRED) {
+            if (session.getStatus()
+                    == SessionReadResult.Status.SESSION_EXPIRED) {
                 return ProfileCommitResult.failure(
                         ProfileCommitResult.Status.SESSION_EXPIRED);
             }
