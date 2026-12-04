@@ -15,15 +15,23 @@ import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 
-public class ExploreDemo {
+/**
+ * Demonstrates the Explore feed using sample profiles.
+ */
+public final class ExploreDemo {
 
-    public static void main(String[] args) {
+    private ExploreDemo() {
+    }
+
+    /**
+     * Launches the Explore demonstration.
+     *
+     * @param args command-line arguments
+     */
+    public static void main(final String[] args) {
         SwingUtilities.invokeLater(() -> {
             JFrame window = new JFrame("Explore Demo");
             window.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-
-            ExploreView exploreView = new ExploreView();
-            window.setContentPane(exploreView);
 
             Clock clock = Clock.system(ZoneId.of("America/Toronto"));
             InMemoryDiscoveryDataAccess data =
@@ -70,7 +78,10 @@ public class ExploreDemo {
             data.setPairState(viewer, morganId, PairState.clear());
             data.setPairState(viewer, caseyId, PairState.clear());
 
-            ExploreIntegration.connect(exploreView, viewerToken, data, clock);
+            ExploreView exploreView =
+                    ExploreIntegration.createView(viewerToken, data, clock);
+
+            window.setContentPane(exploreView);
 
             window.setSize(900, 600);
             window.setLocationRelativeTo(null);
@@ -78,10 +89,14 @@ public class ExploreDemo {
         });
     }
 
-    private static void seed(InMemoryDiscoveryDataAccess data,
-                             UUID token, ProfileId id, String name,
-                             String area, List<String> interests,
-                             boolean isViewer) {
+    private static void seed(
+            final InMemoryDiscoveryDataAccess data,
+            final UUID token,
+            final ProfileId id,
+            final String name,
+            final String area,
+            final List<String> interests,
+            final boolean isViewer) {
 
         requireSuccess(data.createDraft(token));
 
@@ -105,7 +120,7 @@ public class ExploreDemo {
                 InMemoryDiscoveryDataAccess.Operation.PUBLISH, null));
     }
 
-    private static void requireSuccess(ProfileCommitResult result) {
+    private static void requireSuccess(final ProfileCommitResult result) {
         if (result.getStatus() != ProfileCommitResult.Status.SUCCESS) {
             throw new IllegalStateException(
                     "Fixture setup: " + result.getStatus());

@@ -1,3 +1,7 @@
+import view.Explore.FullProfileDialog;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
+
 import data_access.discovery.InMemoryDiscoveryDataAccess;
 import interface_adapter.discovery.DetailPresenter;
 import interface_adapter.discovery.DetailViewModel;
@@ -33,46 +37,94 @@ import use_case.discovery.ViewerScorer;
 import use_case.discovery.ViewerSessionDataAccessInterface;
 import view.Explore.ExploreView;
 
-/** Wires the Explore owner's panel to matchmaking. The caller retains navigation and login ownership. */
+/**
+ * Wires the Explore panel to matchmaking.
+ * The caller retains navigation and login ownership.
+ */
 public final class ExploreIntegration implements AutoCloseable {
+    /** The Explore view. */
     private final ExploreView view;
+    /** Supplies the current discovery session token. */
     private final Supplier<UUID> session;
+    /** Controller for requesting candidate previews. */
     private final DiscoveryController previews;
+    /** Controller for profile interactions. */
     private final DiscoveryInteractionController interactions;
+    /** Callback for requesting authentication. */
     private final Runnable requestLogin;
+    /** Callback for requesting profile setup. */
     private final Runnable requestSetup;
+    /** Callback for ending the discovery session. */
     private final Runnable endSession;
+    /** Listener for view visibility changes. */
     private final HierarchyListener visibility = this::visibilityChanged;
+    /** The current candidate preview. */
     private DiscoveryViewModel preview;
+    /** Token of the acknowledged preview. */
     private UUID renderedToken;
+    /** Sequence number for feedback events. */
     private long sequence;
+    /** Whether discovery has started. */
     private boolean started;
+    /** Whether the candidate feed is empty. */
     private boolean exhausted;
+    /** Whether a request is in progress. */
     private boolean busy;
+    /** Whether the integration has been disconnected. */
     private boolean closed;
+    /** The command available for retry. */
     private Runnable retry;
+    /** Deferred rendering action. */
     private Runnable whenVisible;
 
+    public static ExploreView createView(
+            final UUID viewerToken,
+            final InMemoryDiscoveryDataAccess data,
+            final Clock clock) {
+
+        ExploreView exploreView = new ExploreView();
+        connect(exploreView, viewerToken, data, clock);
+        return exploreView;
+    }
+
     public static ExploreIntegration connectSignedIn(
-            ExploreView view, SignedInDiscovery login, DiscoveryDataAccessInterface profiles,
-            PreviewOfferDataAccessInterface offers, OpenProfileDataAccessInterface details,
-            FeedbackDataAccessInterface feedback, EligibilityPolicy eligibility, Clock clock, Runnable requestLogin) {
+            final ExploreView view,
+            final SignedInDiscovery login,
+            final DiscoveryDataAccessInterface profiles,
+            final PreviewOfferDataAccessInterface offers,
+            final OpenProfileDataAccessInterface details,
+            final FeedbackDataAccessInterface feedback,
+            final EligibilityPolicy eligibility,
+            final Clock clock,
+            final Runnable requestLogin) {
         return new ExploreIntegration(view, login::token, login.sessions(), profiles, offers, details, feedback,
                 eligibility, clock, requestLogin, login::requestSetup, login::close);
     }
 
     /** Compatibility for the existing Explore fixture driver. */
-    public static void connect(ExploreView view, UUID token, InMemoryDiscoveryDataAccess data, Clock clock) {
+    public static void connect(
+            final ExploreView view,
+            final UUID token,
+            final InMemoryDiscoveryDataAccess data,
+            final Clock clock) {
         new ExploreIntegration(view, () -> token, data, data, data, data, data, new EligibilityPolicy(), clock,
                 () -> view.displayError("Sign in again."), () -> view.displayError("Publish a profile to continue."),
                 () -> data.expireSession(token));
     }
 
     private ExploreIntegration(
-            ExploreView view, Supplier<UUID> session, ViewerSessionDataAccessInterface sessions,
-            DiscoveryDataAccessInterface profiles, PreviewOfferDataAccessInterface offers,
-            OpenProfileDataAccessInterface details, FeedbackDataAccessInterface feedback,
-            EligibilityPolicy eligibility, Clock clock, Runnable requestLogin, Runnable requestSetup, Runnable endSession) {
+            final ExploreView view,
+            final Supplier<UUID> session,
+            final ViewerSessionDataAccessInterface sessions,
+            final DiscoveryDataAccessInterface profiles,
+            final PreviewOfferDataAccessInterface offers,
+            final OpenProfileDataAccessInterface details,
+            final FeedbackDataAccessInterface feedback,
+            final EligibilityPolicy eligibility,
+            final Clock clock,
+            final Runnable requestLogin,
+            final Runnable requestSetup,
+            final Runnable endSession) {
         this.view = view;
         this.session = session;
         this.requestLogin = requestLogin;
@@ -88,9 +140,20 @@ public final class ExploreIntegration implements AutoCloseable {
         resumeIfVisible();
     }
 
+    /** Feedback event awaiting acknowledgement. */
     private FeedbackEvent pendingEvent;
+    /** The currently open profile dialog. */
+    private FullProfileDialog activeDialog;
+    /** Cumulative active viewing duration. */
+    private long activeViewMillis;
+    /** Acknowledged active viewing duration. */
+    private long acknowledgedViewMillis;
+    /** Viewing duration awaiting acknowledgement. */
+    private long pendingViewMillis;
+    /** Viewing duration before opening the dialog. */
+    private long dialogBaseMillis;
 
-    private <T> Consumer<T> present(Consumer<T> render) {
+    private <T> Consumer<T> present(final Consumer<T> render) {
         return model -> SwingUtilities.invokeLater(() -> {
             if (!closed) {
                 busy = false;
@@ -99,7 +162,7 @@ public final class ExploreIntegration implements AutoCloseable {
         });
     }
 
-    private void visibilityChanged(HierarchyEvent event) {
+    private void visibilityChanged(final HierarchyEvent event) {
         if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0) {
             resumeIfVisible();
         }
@@ -121,7 +184,7 @@ public final class ExploreIntegration implements AutoCloseable {
         }
     }
 
-    private void onVisible(Runnable result) {
+    private void onVisible(final Runnable result) {
         if (view.isShowing()) {
             result.run();
         } else {
@@ -129,6 +192,7 @@ public final class ExploreIntegration implements AutoCloseable {
         }
     }
 
+    /** The most recently submitted command. */
     private Runnable command;
 
     private void next() {
@@ -139,7 +203,7 @@ public final class ExploreIntegration implements AutoCloseable {
         submit(() -> previews.next(requestId, session.get()));
     }
 
-    private void showPreview(DiscoveryViewModel model) {
+    private void showPreview(final DiscoveryViewModel model) {
         exhausted = model.getStatus() == Status.EMPTY;
         switch (model.getStatus()) {
             case READY:
@@ -148,13 +212,17 @@ public final class ExploreIntegration implements AutoCloseable {
                     view.displayDiscoveryResult(model);
                     if (!token().equals(renderedToken)) {
                         sequence = 0;
+                        activeViewMillis = 0;
+                        acknowledgedViewMillis = 0;
+                        pendingViewMillis = 0;
+                        dialogBaseMillis = 0;
                         deliver(FeedbackEvent.previewShown(UUID.randomUUID(), token(), ++sequence,
                                 model.getCard().orElseThrow().getRenderedKeys()));
                     }
                 });
                 break;
             case SESSION_EXPIRED:
-                onVisible(requestLogin);
+                handleSessionExpired();
                 break;
             case VIEWER_UNAVAILABLE:
                 onVisible(() -> {
@@ -175,56 +243,189 @@ public final class ExploreIntegration implements AutoCloseable {
         return preview.getCard().orElseThrow().getPreviewToken().orElseThrow();
     }
 
-    private void action(String action) {
-        if (busy || closed) {
+    private void action(final String action) {
+        if (busy || closed || activeDialog != null) {
             return;
         }
+
         if ("RETRY".equals(action) && retry != null) {
             submit(retry);
             return;
         }
-        if (preview == null || retry != null || !token().equals(renderedToken)) {
+
+        if (retry != null) {
             return;
         }
+
+        if ("REFRESH".equals(action) && preview == null) {
+            next();
+            return;
+        }
+
+        if (preview == null || !token().equals(renderedToken)) {
+            return;
+        }
+
         UUID exposure = token();
+
         if ("OPEN_PROFILE".equals(action)) {
             UUID requestId = UUID.randomUUID();
-            submit(() -> interactions.open(requestId, session.get(), exposure));
-        } else if ("LIKE".equals(action) || "PASS".equals(action)) {
-            FeedbackEvent.Type type = "LIKE".equals(action) ? FeedbackEvent.Type.LIKE : FeedbackEvent.Type.SWIPE;
-            deliver(FeedbackEvent.reaction(UUID.randomUUID(), exposure, ++sequence, type));
+
+            submit(() -> interactions.open(
+                    requestId, session.get(), exposure
+            ));
+
+            return;
         }
+
+        FeedbackEvent.Type type;
+
+        switch (action) {
+            case "LIKE":
+                type = FeedbackEvent.Type.LIKE;
+                break;
+            case "PASS":
+                type = FeedbackEvent.Type.SWIPE;
+                break;
+            case "RECOMMEND_LESS":
+                type = FeedbackEvent.Type.RECOMMEND_LESS;
+                break;
+            case "DISLIKE":
+                type = FeedbackEvent.Type.DISLIKE;
+                break;
+            case "REFRESH":
+                type = FeedbackEvent.Type.CLOSE;
+                break;
+            default:
+                return;
+        }
+
+        deliver(FeedbackEvent.reaction(
+                UUID.randomUUID(),
+                exposure,
+                ++sequence,
+                type
+        ));
     }
 
-    private void showDetails(DetailViewModel model) {
+    private void showDetails(final DetailViewModel model) {
         switch (model.getStatus()) {
             case READY:
                 onVisible(() -> {
-                    view.showDetail(model.getHeading() + "\n\n" + String.join("\n", model.getLines()));
-                    if (!closed) {
-                        deliver(FeedbackEvent.profileOpened(UUID.randomUUID(), model.getPreviewToken(), ++sequence,
-                                model.getRenderedKeys()));
+                    dialogBaseMillis = activeViewMillis;
+                    activeDialog = view.createDetailDialog(model);
+                    view.setActionsEnabled(false);
+
+                    activeDialog.addWindowListener(new WindowAdapter() {
+                        @Override
+                        public void windowOpened(final WindowEvent event) {
+                            deliver(FeedbackEvent.profileOpened(
+                                    UUID.randomUUID(),
+                                    model.getPreviewToken(),
+                                    ++sequence,
+                                    model.getRenderedKeys()
+                            ));
+                        }
+                    });
+
+                    FullProfileDialog dialog = activeDialog;
+
+                    try {
+                        dialog.setVisible(true);
+                    } finally {
+                        dialog.stopTracking();
+                        activeDialog = null;
+
+                        flushActiveView();
+                        restorePreviewActions();
                     }
                 });
                 break;
+
             case PROFILE_UNAVAILABLE:
                 next();
                 break;
+
             case SESSION_EXPIRED:
-                onVisible(requestLogin);
+                handleSessionExpired();
                 break;
+
             default:
                 showRetry("Profile could not be loaded. Try again.");
                 break;
         }
     }
 
-    private void deliver(FeedbackEvent event) {
+    private void handleSessionExpired() {
+        preview = null;
+        renderedToken = null;
+        pendingEvent = null;
+        retry = null;
+
+        closeActiveDialog();
+
+        activeViewMillis = 0;
+        acknowledgedViewMillis = 0;
+        pendingViewMillis = 0;
+        dialogBaseMillis = 0;
+
+        view.displayError("Your session has expired.");
+        onVisible(requestLogin);
+    }
+
+    private void closeActiveDialog() {
+        if (activeDialog != null) {
+            activeDialog.stopTracking();
+            activeDialog.dispose();
+        }
+    }
+
+    private void restorePreviewActions() {
+        if (!closed
+                && !busy
+                && retry == null
+                && activeDialog == null
+                && preview != null
+                && token().equals(renderedToken)) {
+
+            view.displayDiscoveryResult(preview);
+        }
+    }
+
+    private void recordActiveView(final long millis) {
+        activeViewMillis = Math.max(
+                activeViewMillis,
+                dialogBaseMillis + millis
+        );
+
+        flushActiveView();
+    }
+
+    private void flushActiveView() {
+        if (closed || busy || retry != null || preview == null) {
+            return;
+        }
+
+        if (activeViewMillis <= acknowledgedViewMillis) {
+            return;
+        }
+
+        pendingViewMillis = activeViewMillis;
+
+        deliver(FeedbackEvent.activeView(
+                UUID.randomUUID(),
+                token(),
+                ++sequence,
+                pendingViewMillis
+        ));
+    }
+
+    private void deliver(final FeedbackEvent event) {
         pendingEvent = event;
         submit(() -> interactions.interact(session.get(), event));
     }
 
-    private void showReceipt(InteractionViewModel receipt) {
+    private void showReceipt(final InteractionViewModel receipt) {
         FeedbackEvent event = pendingEvent;
         if (event == null || !event.id().equals(receipt.getEventId())
                 || !event.exposureId().equals(receipt.getExposureId())) {
@@ -232,30 +433,65 @@ public final class ExploreIntegration implements AutoCloseable {
         }
         if (receipt.getStatus() == InteractionOutputData.Status.RETRYABLE_FAILURE) {
             showRetry(receipt.getMessage());
+            closeActiveDialog();
             return;
         }
         pendingEvent = null;
         switch (receipt.getStatus()) {
             case ACCEPTED:
             case ALREADY_APPLIED:
+
                 if (event.closesExposure()) {
                     next();
-                } else {
-                    renderedToken = event.exposureId();
-                    view.displayDiscoveryResult(preview);
+                    break;
                 }
+
+                switch (event.type()) {
+                    case PREVIEW_SHOWN:
+                        renderedToken = event.exposureId();
+                        break;
+
+                    case OPEN:
+                        if (activeDialog != null && activeDialog.isShowing()) {
+                            activeDialog.startTracking(this::recordActiveView);
+                        }
+                        break;
+
+                    case ACTIVE_VIEW:
+                        acknowledgedViewMillis = Math.max(
+                                acknowledgedViewMillis,
+                                pendingViewMillis
+                        );
+                        break;
+
+                    default:
+                        break;
+                }
+
+                flushActiveView();
+                restorePreviewActions();
                 break;
             case SESSION_EXPIRED:
-                onVisible(requestLogin);
+                handleSessionExpired();
                 break;
+
             case REJECTED:
-                if (receipt.getRejection().orElseThrow() == Rejection.PREVIEW_UNAVAILABLE) {
+                busy = true;
+                closeActiveDialog();
+                activeViewMillis = acknowledgedViewMillis;
+                busy = false;
+
+                if (receipt.getRejection().orElseThrow()
+                        == Rejection.PREVIEW_UNAVAILABLE) {
                     next();
                 } else if (event.type() == FeedbackEvent.Type.PREVIEW_SHOWN) {
                     view.displayError(receipt.getMessage());
                 } else {
-                    view.displayDiscoveryResult(preview);
-                    onVisible(() -> JOptionPane.showMessageDialog(view, receipt.getMessage()));
+                    restorePreviewActions();
+
+                    onVisible(() -> JOptionPane.showMessageDialog(
+                            view, receipt.getMessage()
+                    ));
                 }
                 break;
             default:
@@ -263,12 +499,12 @@ public final class ExploreIntegration implements AutoCloseable {
         }
     }
 
-    private void showRetry(String message) {
+    private void showRetry(final String message) {
         retry = command;
         view.displayRetryableError(message);
     }
 
-    private void submit(Runnable task) {
+    private void submit(final Runnable task) {
         command = task;
         retry = null;
         busy = true;
@@ -288,6 +524,7 @@ public final class ExploreIntegration implements AutoCloseable {
                     if (!closed) {
                         busy = false;
                         showRetry("Explore could not complete the request.");
+                        closeActiveDialog();
                     }
                 }
             }
@@ -298,6 +535,7 @@ public final class ExploreIntegration implements AutoCloseable {
     @Override
     public void close() {
         closed = true;
+        closeActiveDialog();
         view.removeHierarchyListener(visibility);
         view.setInteractionListener(null);
         view.displayEmptyFeed();
