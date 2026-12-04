@@ -1,3 +1,12 @@
+import java.time.Clock;
+import data_access.discovery.InMemoryDiscoveryDataAccess;
+import java.awt.BorderLayout;
+import javax.swing.JButton;
+import view.Explore.ExploreView;
+import use_case.discovery.EligibilityPolicy;
+import java.util.Objects;
+import java.util.concurrent.atomic.AtomicReference;
+
 import java.awt.CardLayout;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
@@ -45,6 +54,7 @@ public class Main {
     private static final String MATCHES_CARD = "matches";
     private static final String PROFILE_CARD = "profile";
     private static final String RESET_PASSWORD_CARD = "reset-password";
+    private static final String EXPLORE_CARD = "explore";
 
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
@@ -79,6 +89,11 @@ public class Main {
             ResetPasswordController resetPasswordController = new ResetPasswordController(resetPasswordInteractor);
 
                 MatchDataAccessObject matchDataAccess = new MatchDataAccessObject(profileDataAccess);
+
+                Clock discoveryClock = Clock.systemUTC();
+                InMemoryDiscoveryDataAccess discoveryDataAccess =
+                        new InMemoryDiscoveryDataAccess(discoveryClock, matchDataAccess);
+
                 MatchesViewModel matchesViewModel = new MatchesViewModel();
                 MatchesPresenter matchesPresenter = new MatchesPresenter(matchesViewModel);
                 MatchesController matchesController = new MatchesController(
@@ -90,6 +105,22 @@ public class Main {
             CardLayout cardLayout = new CardLayout();
             JPanel pages = new JPanel(cardLayout);
                 JFrame window = new JFrame();
+            ExploreView exploreView = new ExploreView();
+
+            AtomicReference<ExploreIntegration> exploreBinding =
+                    new AtomicReference<>();
+
+            AtomicReference<Integer> exploreUserId =
+                    new AtomicReference<>();
+
+            JPanel explorePage = new JPanel(new BorderLayout());
+            JButton backToHomeButton = new JButton("Back to Home");
+
+            backToHomeButton.addActionListener(event ->
+                    showCard(window, cardLayout, pages, HOME_CARD, "Home"));
+
+            explorePage.add(backToHomeButton, BorderLayout.NORTH);
+            explorePage.add(exploreView, BorderLayout.CENTER);
             LoginView loginView = new LoginView(
                     loginController,
                     loginViewModel,
@@ -99,6 +130,55 @@ public class Main {
                 if (section == ProfileHomeView.Section.TEXTING) {
                     matchesController.loadMatches();
                     showCard(window, cardLayout, pages, MATCHES_CARD, "Matches");
+                } else if (section == ProfileHomeView.Section.MATCHING) {
+                    Integer userId = loginToken.getUserId();
+
+                    if (userId == null) {
+                        showCard(window, cardLayout, pages, LOGIN_CARD, "Log in");
+                        return;
+                    }
+
+                    if (exploreBinding.get() == null
+                            || !Objects.equals(exploreUserId.get(), userId)) {
+
+                        if (exploreBinding.get() != null) {
+                            exploreBinding.get().close();
+                        }
+
+                        SignedInDiscovery signedInDiscovery = new SignedInDiscovery(
+                                loginToken,
+                                discoveryDataAccess,
+                                () -> JOptionPane.showMessageDialog(window,
+                                        "Complete your preferences before exploring.")
+                        );
+
+                        exploreBinding.set(ExploreIntegration.connectSignedIn(
+                                exploreView,
+                                signedInDiscovery,
+                                discoveryDataAccess,
+                                discoveryDataAccess,
+                                discoveryDataAccess,
+                                discoveryDataAccess,
+                                new EligibilityPolicy(),
+                                discoveryClock,
+                                () -> {
+                                    ExploreIntegration previous = exploreBinding.getAndSet(null);
+
+                                    if (previous != null) {
+                                        previous.close();
+                                    }
+
+                                    exploreUserId.set(null);
+                                    loginToken.clear();
+
+                                    showCard(window, cardLayout, pages, LOGIN_CARD, "Log in");
+                                }
+                        ));
+
+                        exploreUserId.set(userId);
+                    }
+
+                    showCard(window, cardLayout, pages, EXPLORE_CARD, "Explore");
                 }
             });
             ProfileView profileView = new ProfileView(
@@ -122,6 +202,7 @@ public class Main {
             pages.add(profileView, PROFILE_CARD);
             pages.add(resetPasswordView, RESET_PASSWORD_CARD);
                 pages.add(matchesView, MATCHES_CARD);
+            pages.add(explorePage, EXPLORE_CARD);
             loginViewModel.addPropertyChangeListener(event -> {
                 if (loginViewModel.getState().isSuccess()) {
                     showCard(window, cardLayout, pages, HOME_CARD, "Home");
@@ -136,6 +217,13 @@ public class Main {
                 public void windowClosing(WindowEvent event) {
                     try {
                         profileJsonFileStorage.saveAllProfilesToJson(PROFILE_SAVE_FILE);
+
+                        ExploreIntegration previous = exploreBinding.getAndSet(null);
+
+                        if (previous != null) {
+                            previous.close();
+                        }
+
                         window.dispose();
                     } catch (IOException exception) {
                         JOptionPane.showMessageDialog(window,
