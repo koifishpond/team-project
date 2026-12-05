@@ -121,7 +121,7 @@ The readme should include information such as:
 
 | ID | User story | Scope | Lead |
 | --- | --- | --- | --- |
-| MM-1 | As a user, I want to receive and view messages from someone I've matched with, so that I can read our conversation. | MVP: open an active match's conversation and view saved messages in chronological order from the temporary seeded demo fixture. | Raymond |
+| MM-1 | As a user, I want to receive and view messages from someone I've matched with, so that I can read our conversation. | MVP: open an active match's conversation and view saved messages in chronological order. | Raymond |
 | MM-2 | As a user, I want to send text messages to someone I've matched with, so that we can communicate through text. | MVP: send non-empty text in an active match's conversation and save it locally for reload; no networking or real-time messaging. | Raymond |
 
 ### Use case: Chat with a matched user
@@ -132,7 +132,7 @@ The readme should include information such as:
 
 **Lead:** Raymond
 
-**Preconditions:** The user is signed in and has an active match in the temporary seeded demo fixture.
+**Preconditions:** The user is signed in, both participants have profiles, and their match is active and neither has blocked the other.
 
 **Trigger:** The user opens the conversation for a matched user.
 
@@ -149,9 +149,19 @@ The readme should include information such as:
 
 **MVP acceptance criteria**
 
-- The conversation is available only for active matches from the temporary seeded demo fixture; inactive and unknown matches cannot be opened.
+- The conversation is available only for active, unblocked matches; inactive and unknown matches cannot be opened.
 - Saved messages are displayed in chronological order after save and reload.
 - Empty and whitespace-only messages are rejected without being saved.
 - Sent messages are saved locally and remain available after the application is reloaded.
 - Invalid match access and message-save failures produce meaningful errors.
 - The feature does not claim to provide networking or real-time messaging.
+
+The Matches and Chat screens share the in-memory match store, so unmatching or blocking
+prevents further access. The main app saves chat history to `chats.json`, but the match
+store is not yet persisted or connected to discovery's match confirmations. Consequently,
+the main app has no matches to show until another integration populates that store.
+
+To try the connected screens with temporary sample matches on Windows, run
+`mvn -q -DskipTests package` and then `java -cp target\classes app.ManageMatchesDemo`.
+Select a match, choose **Open chat**, and send a message. The demo keeps both matches and
+messages in memory and resets them when it closes.

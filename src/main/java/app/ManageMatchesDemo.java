@@ -1,22 +1,30 @@
 package app;
 
+import java.awt.CardLayout;
 import java.time.Instant;
 
 import javax.swing.JFrame;
-import javax.swing.JOptionPane;
+import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 
+import data_access.Chat.ChatDataAccessObject;
+import data_access.Chat.ChatDatabase;
 import data_access.ManageMatches.MatchDataAccessObject;
 import data_access.Profile.ProfileDataAccessObject;
 import data_access.Profile.ProfileDatabase;
 import entity.Profile;
+import interface_adapter.Chat.ChatController;
+import interface_adapter.Chat.ChatPresenter;
+import interface_adapter.Chat.ChatViewModel;
 import interface_adapter.ManageMatches.MatchesController;
 import interface_adapter.ManageMatches.MatchesPresenter;
 import interface_adapter.ManageMatches.MatchesViewModel;
 import interface_adapter.Profile.Login.LoginToken;
+import use_case.Chat.ChatInteractor;
 import use_case.ManageMatches.Block.BlockInteractor;
 import use_case.ManageMatches.ListMatches.ListMatchesInteractor;
 import use_case.ManageMatches.Unmatch.UnmatchInteractor;
+import view.Chat.ChatView;
 import view.ManageMatches.MatchesView;
 
 /**
@@ -52,15 +60,29 @@ public final class ManageMatchesDemo {
                     loginToken);
 
             JFrame window = new JFrame("Matches");
+            ChatViewModel chatViewModel = new ChatViewModel();
+            ChatController chatController = new ChatController(
+                    new ChatInteractor(profiles, new ChatDataAccessObject(new ChatDatabase()),
+                            matchStore, matchStore, new ChatPresenter(chatViewModel)),
+                    loginToken);
+            CardLayout layout = new CardLayout();
+            JPanel pages = new JPanel(layout);
             MatchesView view = new MatchesView(controller, viewModel, otherUserId ->
-                    JOptionPane.showMessageDialog(window,
-                            "This will open the chat with " + matchStore.getDisplayName(otherUserId) + ".",
-                            "Open chat", JOptionPane.INFORMATION_MESSAGE));
+            {
+                chatController.openConversation(otherUserId);
+                layout.show(pages, "chat");
+            });
+            ChatView chatView = new ChatView(chatController, chatViewModel, () -> {
+                controller.loadMatches();
+                layout.show(pages, "matches");
+            });
+            pages.add(view, "matches");
+            pages.add(chatView, "chat");
 
             controller.loadMatches();
 
             window.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-            window.setContentPane(view);
+            window.setContentPane(pages);
             window.setSize(520, 360);
             window.setLocationRelativeTo(null);
             window.setVisible(true);
