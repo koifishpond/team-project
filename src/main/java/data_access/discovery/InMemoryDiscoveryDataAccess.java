@@ -1,6 +1,7 @@
 package data_access.discovery;
 
 import data_access.ManageMatches.MatchDataAccessObject;
+import use_case.ManageMatches.MatchStorageException;
 
 import entity.matchmaking.*;
 import use_case.discovery.*;
@@ -182,7 +183,11 @@ public final class InMemoryDiscoveryDataAccess implements ViewerSessionDataAcces
                 FeedbackExposure exposure =
                         history.exposure(viewer, event.exposureId()).orElseThrow();
 
-                checkMutualMatch(viewer.getViewerId(), exposure.candidate());
+                try {
+                    checkMutualMatch(viewer.getViewerId(), exposure.candidate());
+                } catch (MatchStorageException exception) {
+                    return FeedbackResult.RETRYABLE_FAILURE;
+                }
             }
             return replay.get();
         }
@@ -201,7 +206,11 @@ public final class InMemoryDiscoveryDataAccess implements ViewerSessionDataAcces
             if (history.wasShown(event.exposureId())) pairs.apply(viewer, exposure.candidate(), event.type());
             if (event.type() == FeedbackEvent.Type.LIKE) {
                 reconcileLike(viewer.getViewerId(), event, history);
-                checkMutualMatch(viewer.getViewerId(), exposure.candidate());
+                try {
+                    checkMutualMatch(viewer.getViewerId(), exposure.candidate());
+                } catch (MatchStorageException exception) {
+                    return FeedbackResult.RETRYABLE_FAILURE;
+                }
             }
             if (event.closesExposure() && event.type() != FeedbackEvent.Type.LIKE) {
                 discardPending(viewer.getViewerId(), event.exposureId());
@@ -237,7 +246,11 @@ public final class InMemoryDiscoveryDataAccess implements ViewerSessionDataAcces
 
         if (result == FeedbackResult.APPLIED
                 || result == FeedbackResult.DUPLICATE) {
-            checkMutualMatch(viewer, accepted.candidate());
+            try {
+                checkMutualMatch(viewer, accepted.candidate());
+            } catch (MatchStorageException exception) {
+                return FeedbackResult.RETRYABLE_FAILURE;
+            }
         }
 
         return result;
@@ -254,7 +267,8 @@ public final class InMemoryDiscoveryDataAccess implements ViewerSessionDataAcces
         return true;
     }
 
-    private void checkMutualMatch(ProfileId viewer, ProfileId candidate) {
+    private void checkMutualMatch(ProfileId viewer, ProfileId candidate)
+            throws MatchStorageException {
         if (matchStore == null || !pairs.hasLiked(candidate, viewer)) {
             return;
         }
@@ -327,7 +341,7 @@ public final class InMemoryDiscoveryDataAccess implements ViewerSessionDataAcces
                 || firstResult == FeedbackResult.DUPLICATE)
                 && (secondResult == FeedbackResult.APPLIED
                 || secondResult == FeedbackResult.DUPLICATE)) {
-            matchStore.saveMatch(viewer.getValue(),
+            matchStore.saveMatchSafely(viewer.getValue(),
                     candidate.getValue(), matchedAt);
 
             savedMatchIds.add(matchId);

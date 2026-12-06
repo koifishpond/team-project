@@ -92,4 +92,50 @@ class PersistentMatchDataAccessTest {
         assertFalse(store.hasBlocked(1, 2));
         assertTrue(match.isActive());
     }
+
+    @Test
+    void failedMatchSaveCanBeRetried(@TempDir Path temp)
+            throws IOException, MatchStorageException {
+
+        Path folder = temp.resolve("storage");
+        Files.writeString(folder, "Prevent saving");
+
+        Path file = folder.resolve("matches.json");
+
+        PersistentMatchDataAccess store =
+                new PersistentMatchDataAccess(
+                        new ProfileDataAccessObject(new ProfileDatabase()),
+                        file);
+
+        Instant matchedAt = Instant.parse("2026-12-01T10:00:00Z");
+
+        // Saving should fail without creating an in-memory match.
+        assertThrows(MatchStorageException.class,
+                () -> store.saveMatchSafely(1, 2, matchedAt));
+
+        assertNull(store.getActiveMatch(1, 2));
+        assertTrue(store.getMatchesFor(1).isEmpty());
+
+        // Restore access to storage.
+        Files.delete(folder);
+        Files.createDirectory(folder);
+
+        // Retry the save.
+        store.saveMatchSafely(1, 2, matchedAt);
+
+        assertNotNull(store.getActiveMatch(1, 2));
+        assertEquals(1, store.getMatchesFor(1).size());
+
+        // Another retry must not create a duplicate.
+        store.saveMatchSafely(1, 2, matchedAt);
+        assertEquals(1, store.getMatchesFor(1).size());
+
+        // Confirm the match survives a restart.
+        PersistentMatchDataAccess reloaded = open(file);
+
+        assertNotNull(reloaded.getActiveMatch(1, 2));
+        assertEquals(1, reloaded.getMatchesFor(1).size());
+        assertEquals(matchedAt,
+                reloaded.getActiveMatch(1, 2).getMatchedAt());
+    }
 }

@@ -71,6 +71,29 @@ public class PersistentMatchDataAccess extends MatchDataAccessObject {
     }
 
     @Override
+    public void saveMatchSafely(int firstUserId, int secondUserId,
+                                Instant matchedAt) throws MatchStorageException {
+        if (getActiveMatch(firstUserId, secondUserId) != null) {
+            return;
+        }
+
+        Match newMatch = new Match(firstUserId, secondUserId, matchedAt);
+        history.add(newMatch);
+
+        try {
+            writeOrThrow(blockKeys, null);
+        } catch (MatchStorageException exception) {
+            history.remove(newMatch);
+            throw exception;
+        }
+
+        super.saveMatch(firstUserId, secondUserId, matchedAt);
+
+        history.set(history.size() - 1,
+                getActiveMatch(firstUserId, secondUserId));
+    }
+
+    @Override
     public void saveMatch(int firstUserId, int secondUserId, Instant matchedAt) {
         super.saveMatch(firstUserId, secondUserId, matchedAt);
         Match saved = getActiveMatch(firstUserId, secondUserId);

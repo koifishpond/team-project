@@ -1,5 +1,11 @@
 package integration;
 
+import data_access.ManageMatches.PersistentMatchDataAccess;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import org.junit.jupiter.api.io.TempDir;
+
 import entity.Preference;
 import data_access.discovery.PreferenceDiscoveryBridge;
 import java.util.Set;
@@ -451,6 +457,69 @@ final class MutualMatchIntegrationTest {
         assertEquals(0, feed.data.engagementMetrics(MORGAN).confirmations());
     }
 
+    @Test
+    void mutualMatchSaveFailureCanBeRetried(@TempDir Path temp)
+            throws IOException {
+
+        Path folder = temp.resolve("storage");
+        Files.writeString(folder, "Prevent saving");
+        Path file = folder.resolve("matches.json");
+
+        Fixture feed = new Fixture(new EligibilityPolicy(), null, file);
+
+        // Alex likes Morgan.
+        DiscoveryViewModel.Card preview = feed.card(feed.alex);
+        assertEquals(FeedbackResult.APPLIED,
+                feed.show(feed.alex, preview));
+
+        assertEquals(FeedbackResult.APPLIED,
+                feed.data.applyFeedback(feed.alex,
+                        action(preview, FeedbackEvent.Type.LIKE)));
+
+        // Morgan likes Alex back, but storage is unavailable.
+        DiscoveryViewModel.Card incoming = feed.card(feed.morgan);
+        assertEquals(FeedbackResult.APPLIED,
+                feed.show(feed.morgan, incoming));
+
+        FeedbackEvent reciprocal =
+                action(incoming, FeedbackEvent.Type.LIKE);
+
+        assertEquals(FeedbackResult.RETRYABLE_FAILURE,
+                feed.data.applyFeedback(feed.morgan, reciprocal));
+
+        assertTrue(feed.matchStore.getMatchesFor(ALEX.getValue()).isEmpty());
+        assertTrue(feed.matchStore.getMatchesFor(MORGAN.getValue()).isEmpty());
+
+        // Restore storage and retry the original Like.
+        Files.delete(folder);
+        Files.createDirectory(folder);
+
+        assertEquals(FeedbackResult.DUPLICATE,
+                feed.data.applyFeedback(feed.morgan, reciprocal));
+
+        assertEquals(1, feed.matchStore.getMatchesFor(ALEX.getValue()).size());
+        assertEquals(1, feed.matchStore.getMatchesFor(MORGAN.getValue()).size());
+
+        // Retry again to ensure no duplicate match is created.
+        assertEquals(FeedbackResult.DUPLICATE,
+                feed.data.applyFeedback(feed.morgan, reciprocal));
+
+        assertEquals(1, feed.matchStore.getMatchesFor(ALEX.getValue()).size());
+
+        // Verify persistence after restarting.
+        PersistentMatchDataAccess reloaded =
+                new PersistentMatchDataAccess(
+                        new ProfileDataAccessObject(new ProfileDatabase()),
+                        file);
+
+        reloaded.load();
+
+        assertNotNull(reloaded.getActiveMatch(
+                ALEX.getValue(), MORGAN.getValue()));
+
+        assertEquals(1, reloaded.getMatchesFor(ALEX.getValue()).size());
+    }
+
     private static FeedbackEvent action(DiscoveryViewModel.Card card, FeedbackEvent.Type type) {
         return FeedbackEvent.reaction(UUID.randomUUID(), card.getPreviewToken().orElseThrow(), 2, type);
     }
@@ -463,6 +532,10 @@ final class MutualMatchIntegrationTest {
         final UUID morgan;
 
         Fixture(EligibilityPolicy policy, Integer maxKm) {
+            this(policy, maxKm, null);
+        }
+
+        Fixture(EligibilityPolicy policy, Integer maxKm, Path saveFile) {
             this.policy = policy;
             ProfileDataAccessObject profiles =
                     new ProfileDataAccessObject(new ProfileDatabase());
@@ -475,7 +548,9 @@ final class MutualMatchIntegrationTest {
                     "Morgan", "password", "morgan@example.com",
                     "4165550002", MORGAN.getValue()));
 
-            matchStore = new MatchDataAccessObject(profiles);
+            matchStore = saveFile == null
+                    ? new MatchDataAccessObject(profiles)
+                    : new PersistentMatchDataAccess(profiles, saveFile);
             data = new InMemoryDiscoveryDataAccess(CLOCK, matchStore);
             alex = publish(ALEX, "Alex", "TORONTO", maxKm);
             morgan = publish(MORGAN, "Morgan", "MISSISSAUGA", null);
