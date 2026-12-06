@@ -79,6 +79,25 @@ class ListMatchesInteractorTest {
     }
 
     @Test
+    void messagedMatchesComeFirstNewestMessageFirst() {
+        dataAccess.matches.add(new Match(ALICE, BOB, Instant.parse("2026-11-01T10:00:00Z")));
+        dataAccess.matches.add(new Match(ALICE, CARA, Instant.parse("2026-11-02T10:00:00Z")));
+        dataAccess.matches.add(new Match(ALICE, DAN, Instant.parse("2026-11-03T10:00:00Z")));
+        Map<Integer, Instant> lastMessages = new HashMap<>();
+        lastMessages.put(BOB, Instant.parse("2026-11-10T10:00:00Z"));
+        lastMessages.put(CARA, Instant.parse("2026-11-12T10:00:00Z"));
+        interactor = new ListMatchesInteractor(dataAccess,
+                (userId, otherUserId) -> lastMessages.get(otherUserId), presenter);
+
+        interactor.execute(new ListMatchesInputData(ALICE));
+
+        List<MatchSummary> result = presenter.output.getMatches();
+        assertEquals(CARA, result.get(0).getOtherUserId());
+        assertEquals(BOB, result.get(1).getOtherUserId());
+        assertEquals(DAN, result.get(2).getOtherUserId());
+    }
+
+    @Test
     void noMatchesGivesAnEmptyList() {
         interactor.execute(new ListMatchesInputData(ALICE));
 
