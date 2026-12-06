@@ -5,6 +5,7 @@ import entity.matchmaking.DiscoveryProfile;
 import entity.matchmaking.ProfileId;
 import entity.matchmaking.ProfileFields;
 import entity.matchmaking.ProfileValidationException;
+import entity.matchmaking.DiscoveryStatus;
 import use_case.discovery.ProfileCommitResult;
 import use_case.discovery.SessionReadResult;
 
@@ -95,6 +96,76 @@ public final class PreferenceDiscoveryBridge {
                     InMemoryDiscoveryDataAccess.Operation.SAVE,
                     input
             );
+        }
+    }
+
+    /**
+     * Saves and publishes a user's discovery profile.
+     *
+     * @param sessionToken the authenticated discovery session
+     * @param preference the user's preferences
+     * @return the result of saving and publishing
+     */
+    public ProfileCommitResult saveAndPublish(
+            final UUID sessionToken, final Preference preference) {
+
+        Objects.requireNonNull(sessionToken);
+        Objects.requireNonNull(preference);
+
+        synchronized (discovery) {
+            SessionReadResult session = discovery.resolve(sessionToken);
+
+            if (session.getStatus() == SessionReadResult.Status.UNAVAILABLE) {
+                return ProfileCommitResult.failure(
+                        ProfileCommitResult.Status.RETRYABLE_FAILURE);
+            }
+
+            if (session.getStatus() == SessionReadResult.Status.SESSION_EXPIRED) {
+                return ProfileCommitResult.failure(
+                        ProfileCommitResult.Status.SESSION_EXPIRED);
+            }
+
+            ProfileId id = session.getViewer().orElseThrow().getViewerId();
+
+            if (id.getValue() != preference.getUserId()) {
+                return ProfileCommitResult.failure(
+                        ProfileCommitResult.Status.PROFILE_UNAVAILABLE);
+            }
+
+            DiscoveryProfile existing =
+                    discovery.getOwnedProfile(sessionToken, id).orElse(null);
+
+            ProfileCommitResult saved;
+
+            if (existing == null) {
+                saved = initializeProfile(sessionToken, preference);
+            } else {
+                saved = discovery.commit(
+                        sessionToken,
+                        id,
+                        existing.getProfileRevision(),
+                        InMemoryDiscoveryDataAccess.Operation.SAVE,
+                        PreferenceProfileMapper.map(preference)
+                );
+            }
+
+            if (saved.getStatus() != ProfileCommitResult.Status.SUCCESS) {
+                return saved;
+            }
+
+            DiscoveryProfile profile = saved.getProfile().orElseThrow();
+
+            if (profile.getDiscoveryStatus() == DiscoveryStatus.DRAFT) {
+                return discovery.commit(
+                        sessionToken,
+                        id,
+                        profile.getProfileRevision(),
+                        InMemoryDiscoveryDataAccess.Operation.PUBLISH,
+                        null
+                );
+            }
+
+            return saved;
         }
     }
 }

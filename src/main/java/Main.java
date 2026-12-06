@@ -25,6 +25,9 @@ import data_access.ManageMatches.PersistentMatchDataAccess;
 import data_access.Profile.ProfileDataAccessObject;
 import data_access.Profile.ProfileDatabase;
 import data_access.Profile.ProfileJsonFileStorage;
+import data_access.PreferenceDataAccessObject;
+import data_access.PreferenceDatabase;
+import data_access.discovery.EditPreferenceDataAccess;
 import interface_adapter.Chat.ChatController;
 import interface_adapter.Chat.ChatPresenter;
 import interface_adapter.Chat.ChatViewModel;
@@ -41,6 +44,7 @@ import interface_adapter.Profile.Login.LoginViewModel;
 import interface_adapter.Profile.ResetPassword.ResetPasswordController;
 import interface_adapter.Profile.ResetPassword.ResetPasswordPresenter;
 import interface_adapter.Profile.ResetPassword.ResetPasswordViewModel;
+import interface_adapter.Profile.EditPreference.EditPreferenceController;
 import use_case.Chat.ChatInteractor;
 import use_case.ManageMatches.Block.BlockInteractor;
 import use_case.ManageMatches.ListMatches.ListMatchesInteractor;
@@ -48,12 +52,14 @@ import use_case.ManageMatches.Unmatch.UnmatchInteractor;
 import use_case.Profile.CreateProfile.ProfileInteractor;
 import use_case.Profile.Login.LoginInteractor;
 import use_case.Profile.ResetPassword.ResetPasswordInteractor;
+import use_case.Profile.EditPreference.EditPreferenceInteractor;
 import view.Chat.ChatView;
 import view.ManageMatches.MatchesView;
 import view.Profile.CreateProfile.ProfileView;
 import view.Profile.Home.ProfileHomeView;
 import view.Profile.Login.LoginView;
 import view.Profile.ResetPassword.ResetPasswordView;
+import view.Profile.EditPreference.EditPreferenceView;
 
 public class Main {
     private static final Path PROFILE_SAVE_FILE = Path.of("profiles.json");
@@ -66,6 +72,7 @@ public class Main {
     private static final String MATCHES_CARD = "matches";
     private static final String CHAT_CARD = "chat";
     private static final String EXPLORE_CARD = "explore";
+    private static final String PREFERENCE_CARD = "preferences";
 
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
@@ -97,6 +104,19 @@ public class Main {
 
             LoginViewModel loginViewModel = new LoginViewModel();
             LoginToken loginToken = new LoginToken();
+            PreferenceDataAccessObject preferenceDataAccess =
+                    new PreferenceDataAccessObject(new PreferenceDatabase());
+
+            EditPreferenceController editPreferenceController =
+                    new EditPreferenceController(
+                            new EditPreferenceInteractor(
+                                    new EditPreferenceDataAccess(
+                                            preferenceDataAccess,
+                                            discoveryDataAccess,
+                                            loginToken::getUserId
+                                    )
+                            )
+                    );
             LoginPresenter loginPresenter = new LoginPresenter(loginViewModel, loginToken);
             LoginInteractor loginInteractor = new LoginInteractor(profileDataAccess, loginPresenter);
             LoginController loginController = new LoginController(loginInteractor);
@@ -146,6 +166,33 @@ public class Main {
             LoginView loginView = new LoginView(loginController, loginViewModel,
                     () -> showCard(window, cardLayout, pages, PROFILE_CARD, "Create Profile"),
                     () -> showCard(window, cardLayout, pages, RESET_PASSWORD_CARD, "Reset Password"));
+            EditPreferenceView editPreferenceView = new EditPreferenceView(
+                    preference -> {
+                        var result = editPreferenceController.execute(preference);
+
+                        if (result.getStatus()
+                                == use_case.discovery.ProfileCommitResult.Status.SUCCESS) {
+
+                            JOptionPane.showMessageDialog(
+                                    window,
+                                    "Preferences saved successfully."
+                            );
+
+                            showCard(window, cardLayout, pages, HOME_CARD, "Home");
+
+                        } else {
+                            JOptionPane.showMessageDialog(
+                                    window,
+                                    "Unable to save preferences: "
+                                            + result.getStatus()
+                                            + "\n" + result.getFieldErrors(),
+                                    "Preference Error",
+                                    JOptionPane.ERROR_MESSAGE
+                            );
+                        }
+                    },
+                    () -> showCard(window, cardLayout, pages, HOME_CARD, "Home")
+            );
             ProfileHomeView profileHomeView = new ProfileHomeView(section -> {
                 if (section == ProfileHomeView.Section.LOGOUT) {
                     ExploreIntegration previous = exploreBinding.getAndSet(null);
@@ -161,6 +208,22 @@ public class Main {
 
                 } else if (section == ProfileHomeView.Section.TEXTING) {
                     showMatches.run();
+
+                } else if (section == ProfileHomeView.Section.EDIT_PREFERENCE) {
+                    Integer userId = loginToken.getUserId();
+
+                    if (userId == null) {
+                        showCard(window, cardLayout, pages, LOGIN_CARD, "Log in");
+                        return;
+                    }
+
+                    editPreferenceView.loadPreference(
+                            userId,
+                            preferenceDataAccess.getPreference(userId)
+                    );
+
+                    showCard(window, cardLayout, pages,
+                            PREFERENCE_CARD, "Edit Preferences");
 
                 } else if (section == ProfileHomeView.Section.MATCHING) {
                     Integer userId = loginToken.getUserId();
@@ -235,6 +298,7 @@ public class Main {
             pages.add(matchesPage, MATCHES_CARD);
             pages.add(chatView, CHAT_CARD);
             pages.add(explorePage, EXPLORE_CARD);
+            pages.add(editPreferenceView, PREFERENCE_CARD);
             loginViewModel.addPropertyChangeListener(event -> {
                 if (loginViewModel.getState().isSuccess()) {
                     showCard(window, cardLayout, pages, HOME_CARD, "Home");
