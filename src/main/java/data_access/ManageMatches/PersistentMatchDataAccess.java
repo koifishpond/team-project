@@ -16,6 +16,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import entity.Match;
 import use_case.Profile.ProfileDataAccessInterface;
+import use_case.ManageMatches.MatchStorageException;
 
 /**
  * The match store, saved to a JSON file so matches and blocks survive restarts.
@@ -92,19 +93,43 @@ public class PersistentMatchDataAccess extends MatchDataAccessObject {
         super.updateMatch(match);
         save();
     }
+    @Override
+    public void endMatch(Match match) throws MatchStorageException {
+        writeOrThrow(blockKeys, match);
+        super.endMatch(match);
+    }
+
+    @Override
+    public void saveBlock(int blockerId, int blockedId, Match matchToEnd) throws MatchStorageException {
+        String key = blockerId + ">" + blockedId;
+        Set<String> blocksAfter = new LinkedHashSet<>(blockKeys);
+        blocksAfter.add(key);
+        writeOrThrow(blocksAfter, matchToEnd);
+        blockKeys.add(key);
+        super.saveBlock(blockerId, blockedId, matchToEnd);
+    }
+
+    /** Writes the given state to the file, or throws if that fails. */
+    private void writeOrThrow(Set<String> blocks, Match endedMatch) throws MatchStorageException {
+        try {
+            write(blocks, endedMatch);
+        } catch (IOException exception) {
+            throw new MatchStorageException("Could not save matches to " + saveFile, exception);
+        }
+    }
 
     private void save() {
         if (loading) {
             return;
         }
         try {
-            write();
+            write(blockKeys, null);
         } catch (IOException exception) {
             System.err.println("Could not save matches to " + saveFile + ": " + exception.getMessage());
         }
     }
 
-    private void write() throws IOException {
+    private void write(Set<String> blocks, Match endedMatch) throws IOException {
         ObjectNode root = objectMapper.createObjectNode();
         ArrayNode matches = root.putArray("matches");
         for (Match match : history) {
@@ -112,12 +137,12 @@ public class PersistentMatchDataAccess extends MatchDataAccessObject {
             node.put("firstUserId", match.getFirstUserId());
             node.put("secondUserId", match.getSecondUserId());
             node.put("matchedAt", match.getMatchedAt().toString());
-            node.put("active", match.isActive());
+            node.put("active", match.isActive() && match != endedMatch);
         }
-        ArrayNode blocks = root.putArray("blocks");
-        for (String key : blockKeys) {
+        ArrayNode blockArray = root.putArray("blocks");
+        for (String key : blocks) {
             String[] ids = key.split(">");
-            ObjectNode node = blocks.addObject();
+            ObjectNode node = blockArray.addObject();
             node.put("blockerId", Integer.parseInt(ids[0]));
             node.put("blockedId", Integer.parseInt(ids[1]));
         }

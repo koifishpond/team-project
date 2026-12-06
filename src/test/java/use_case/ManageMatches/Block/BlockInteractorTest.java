@@ -15,6 +15,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import entity.Match;
+import use_case.ManageMatches.MatchStorageException;
 
 class BlockInteractorTest {
     private static final int ALICE = 100000001;
@@ -33,7 +34,7 @@ class BlockInteractorTest {
     }
 
     @Test
-    void blockingAMatchRecordsTheBlockAndEndsTheMatch() {
+    void blockingAMatchRecordsTheBlockAndEndsTheMatchInOneSave() {
         Match match = new Match(ALICE, BOB, Instant.parse("2026-11-01T10:00:00Z"));
         dataAccess.matches.add(match);
 
@@ -41,7 +42,7 @@ class BlockInteractorTest {
 
         assertTrue(dataAccess.hasBlocked(ALICE, BOB));
         assertFalse(match.isActive());
-        assertEquals(1, dataAccess.updateCount);
+        assertEquals(1, dataAccess.saveCount);
         assertEquals(BOB, presenter.output.getBlockedUserId());
         assertNull(presenter.error);
     }
@@ -51,7 +52,7 @@ class BlockInteractorTest {
         interactor.execute(new BlockInputData(ALICE, CARA));
 
         assertTrue(dataAccess.hasBlocked(ALICE, CARA));
-        assertEquals(0, dataAccess.updateCount);
+        assertEquals(1, dataAccess.saveCount);
         assertEquals(CARA, presenter.output.getBlockedUserId());
     }
 
@@ -78,19 +79,44 @@ class BlockInteractorTest {
         assertEquals("You have already blocked this user.", presenter.error);
     }
 
+    @Test
+    void failedSaveChangesNothingAndShowsAnError() {
+        Match match = new Match(ALICE, BOB, Instant.parse("2026-11-01T10:00:00Z"));
+        dataAccess.matches.add(match);
+        dataAccess.failSaves = true;
+
+        interactor.execute(new BlockInputData(ALICE, BOB));
+
+        assertFalse(dataAccess.hasBlocked(ALICE, BOB));
+        assertTrue(match.isActive());
+        assertNull(presenter.output);
+        assertEquals("Couldn't save your change. Please try again.", presenter.error);
+    }
+
+    @Test
+    void canRetryAfterAFailedSave() {
+        Match match = new Match(ALICE, BOB, Instant.parse("2026-11-01T10:00:00Z"));
+        dataAccess.matches.add(match);
+        dataAccess.failSaves = true;
+        interactor.execute(new BlockInputData(ALICE, BOB));
+
+        dataAccess.failSaves = false;
+        interactor.execute(new BlockInputData(ALICE, BOB));
+
+        assertTrue(dataAccess.hasBlocked(ALICE, BOB));
+        assertFalse(match.isActive());
+        assertEquals(BOB, presenter.output.getBlockedUserId());
+    }
+
     private static final class FakeDataAccess implements BlockDataAccessInterface {
         private final List<Match> matches = new ArrayList<>();
         private final Set<String> blocks = new HashSet<>();
-        private int updateCount;
+        private int saveCount;
+        private boolean failSaves;
 
         @Override
         public boolean hasBlocked(int blockerId, int blockedId) {
             return blocks.contains(blockerId + ">" + blockedId);
-        }
-
-        @Override
-        public void addBlock(int blockerId, int blockedId) {
-            blocks.add(blockerId + ">" + blockedId);
         }
 
         @Override
@@ -104,8 +130,15 @@ class BlockInteractorTest {
         }
 
         @Override
-        public void updateMatch(Match match) {
-            updateCount++;
+        public void saveBlock(int blockerId, int blockedId, Match matchToEnd) throws MatchStorageException {
+            if (failSaves) {
+                throw new MatchStorageException("disk full", null);
+            }
+            blocks.add(blockerId + ">" + blockedId);
+            if (matchToEnd != null) {
+                matchToEnd.end();
+            }
+            saveCount++;
         }
     }
 

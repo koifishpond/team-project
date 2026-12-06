@@ -1,6 +1,7 @@
 package use_case.ManageMatches.Unmatch;
 
 import entity.Match;
+import use_case.ManageMatches.MatchStorageException;
 
 public class UnmatchInteractor implements UnmatchInputBoundary {
     private final UnmatchDataAccessInterface dataAccess;
@@ -22,9 +23,12 @@ public class UnmatchInteractor implements UnmatchInputBoundary {
             presenter.prepareFailView("This match has already ended.");
             return;
         }
-
-        match.end();
-        dataAccess.updateMatch(match);
+        try {
+            dataAccess.endMatch(match);
+        } catch (MatchStorageException exception) {
+            presenter.prepareFailView("Couldn't save your change. Please try again.");
+            return;
+        }
         presenter.prepareSuccessView(new UnmatchOutputData(otherUserId));
     }
 }

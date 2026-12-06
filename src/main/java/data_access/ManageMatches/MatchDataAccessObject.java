@@ -12,6 +12,7 @@ import use_case.ManageMatches.Block.BlockDataAccessInterface;
 import use_case.ManageMatches.ListMatches.ListMatchesDataAccessInterface;
 import use_case.ManageMatches.Unmatch.UnmatchDataAccessInterface;
 import use_case.Profile.ProfileDataAccessInterface;
+import use_case.ManageMatches.MatchStorageException;
 
 /**
  * Stores every match and block in the app (in memory for now).
@@ -34,8 +35,6 @@ public class MatchDataAccessObject implements ListMatchesDataAccessInterface,
         }
         matches.add(new Match(firstUserId, secondUserId, matchedAt));
     }
-
-    @Override
     public void addBlock(int blockerId, int blockedId) {
         blocks.add(blockKey(blockerId, blockedId));
     }
@@ -75,7 +74,7 @@ public class MatchDataAccessObject implements ListMatchesDataAccessInterface,
         return null;
     }
 
-    @Override
+
     public void updateMatch(Match match) {
         // Matches are kept in memory, so the change is already stored.
         // When matches are saved to a file, this is where the file gets rewritten.
@@ -83,5 +82,17 @@ public class MatchDataAccessObject implements ListMatchesDataAccessInterface,
 
     private static String blockKey(int blockerId, int blockedId) {
         return blockerId + ">" + blockedId;
+    }
+    @Override
+    public void endMatch(Match match) throws MatchStorageException {
+        match.end();
+    }
+
+    @Override
+    public void saveBlock(int blockerId, int blockedId, Match matchToEnd) throws MatchStorageException {
+        addBlock(blockerId, blockedId);
+        if (matchToEnd != null) {
+            matchToEnd.end();
+        }
     }
 }
