@@ -26,11 +26,18 @@ final class FixturePairStore {
     }
 
     Optional<PairState> read(ResolvedViewer viewer, ProfileId candidate) {
+        return read(viewer, candidate, false);
+    }
+
+    Optional<PairState> read(ResolvedViewer viewer, ProfileId candidate,
+                             boolean allowMissingBaseline) {
         List<ProfileId> key = directed(viewer.getViewerId(), candidate);
         List<ProfileId> reverse = directed(candidate, viewer.getViewerId());
         PairState local = baseline.get(key);
         PairState remote = baseline.get(reverse);
-        if (local == null && remote == null) return Optional.empty();
+        if (local == null && remote == null && !allowMissingBaseline) {
+            return Optional.empty();
+        }
         if (local == null) local = PairState.clear();
         if (remote == null) remote = PairState.clear();
         List<Object> session = sessionPair(viewer, candidate);
@@ -52,6 +59,10 @@ final class FixturePairStore {
     }
 
     void like(ProfileId viewer, ProfileId candidate) { likes.add(directed(viewer, candidate)); }
+
+    boolean hasLiked(ProfileId viewer, ProfileId candidate) {
+        return likes.contains(directed(viewer, candidate));
+    }
 
     void match(ProfileId a, ProfileId b) { matches.add(unordered(a, b)); }
 
