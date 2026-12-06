@@ -17,6 +17,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import data_access.Profile.ProfileDataAccessObject;
 import data_access.Profile.ProfileDatabase;
+import use_case.ManageMatches.MatchStorageException;
 import entity.Match;
 
 class PersistentMatchDataAccessTest {
@@ -75,5 +76,20 @@ class PersistentMatchDataAccessTest {
         Path bad = temp.resolve("bad.json");
         Files.writeString(bad, "[1]");
         assertThrows(IOException.class, () -> open(bad));
+    }
+    @Test
+    void failedSaveThrowsAndChangesNothing(@TempDir Path temp) throws IOException {
+        Path notAFolder = temp.resolve("not-a-folder");
+        Files.writeString(notAFolder, "this is a file, so nothing can be saved inside it");
+        PersistentMatchDataAccess store = new PersistentMatchDataAccess(
+                new ProfileDataAccessObject(new ProfileDatabase()), notAFolder.resolve("matches.json"));
+        store.saveMatch(1, 2, Instant.parse("2026-12-01T10:00:00Z"));
+        Match match = store.getActiveMatch(1, 2);
+
+        assertThrows(MatchStorageException.class, () -> store.saveBlock(1, 2, match));
+        assertThrows(MatchStorageException.class, () -> store.endMatch(match));
+
+        assertFalse(store.hasBlocked(1, 2));
+        assertTrue(match.isActive());
     }
 }

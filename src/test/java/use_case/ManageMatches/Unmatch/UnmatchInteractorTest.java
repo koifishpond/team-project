@@ -3,6 +3,7 @@ package use_case.ManageMatches.Unmatch;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -12,6 +13,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import entity.Match;
+import use_case.ManageMatches.MatchStorageException;
 
 class UnmatchInteractorTest {
     private static final int ALICE = 100000001;
@@ -37,7 +39,7 @@ class UnmatchInteractorTest {
         interactor.execute(new UnmatchInputData(ALICE, BOB));
 
         assertFalse(match.isActive());
-        assertEquals(1, dataAccess.updateCount);
+        assertEquals(1, dataAccess.saveCount);
         assertEquals(BOB, presenter.output.getUnmatchedUserId());
         assertNull(presenter.error);
     }
@@ -58,7 +60,7 @@ class UnmatchInteractorTest {
 
         assertNull(presenter.output);
         assertEquals("This match has already ended.", presenter.error);
-        assertEquals(0, dataAccess.updateCount);
+        assertEquals(0, dataAccess.saveCount);
     }
 
     @Test
@@ -71,9 +73,23 @@ class UnmatchInteractorTest {
         assertEquals("This match has already ended.", presenter.error);
     }
 
+    @Test
+    void failedSaveKeepsTheMatchAndShowsAnError() {
+        Match match = new Match(ALICE, BOB, Instant.parse("2026-11-01T10:00:00Z"));
+        dataAccess.matches.add(match);
+        dataAccess.failSaves = true;
+
+        interactor.execute(new UnmatchInputData(ALICE, BOB));
+
+        assertTrue(match.isActive());
+        assertNull(presenter.output);
+        assertEquals("Couldn't save your change. Please try again.", presenter.error);
+    }
+
     private static final class FakeDataAccess implements UnmatchDataAccessInterface {
         private final List<Match> matches = new ArrayList<>();
-        private int updateCount;
+        private int saveCount;
+        private boolean failSaves;
 
         @Override
         public Match getActiveMatch(int userId, int otherUserId) {
@@ -86,8 +102,12 @@ class UnmatchInteractorTest {
         }
 
         @Override
-        public void updateMatch(Match match) {
-            updateCount++;
+        public void endMatch(Match match) throws MatchStorageException {
+            if (failSaves) {
+                throw new MatchStorageException("disk full", null);
+            }
+            match.end();
+            saveCount++;
         }
     }
 
