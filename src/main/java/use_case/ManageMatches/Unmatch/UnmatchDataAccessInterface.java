@@ -1,11 +1,9 @@
 package use_case.ManageMatches.Unmatch;
 
 import entity.Match;
+import use_case.ManageMatches.ActiveMatchDataAccessInterface;
 
-public interface UnmatchDataAccessInterface {
-    /** Returns the active match between the two users, or null if there isn't one. */
-    Match getActiveMatch(int userId, int otherUserId);
-
+public interface UnmatchDataAccessInterface extends ActiveMatchDataAccessInterface {
     /** Saves changes to a match (for example, after it has been ended). */
     void updateMatch(Match match);
 }

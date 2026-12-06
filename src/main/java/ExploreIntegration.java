@@ -107,8 +107,19 @@ public final class ExploreIntegration implements AutoCloseable {
             final UUID token,
             final InMemoryDiscoveryDataAccess data,
             final Clock clock) {
-        new ExploreIntegration(view, () -> token, data, data, data, data, data, new EligibilityPolicy(), clock,
-                () -> view.displayError("Sign in again."), () -> view.displayError("Publish a profile to continue."),
+        connect(view, token, data, clock, new EligibilityPolicy());
+    }
+
+    public static void connect(
+            final ExploreView view,
+            final UUID token,
+            final InMemoryDiscoveryDataAccess data,
+            final Clock clock,
+            final EligibilityPolicy eligibility) {
+        new ExploreIntegration(view, () -> token, data, data, data,
+                data, data, eligibility, clock,
+                () -> view.displayError("Sign in again."),
+                () -> view.displayError("Publish a profile to continue."),
                 () -> data.expireSession(token));
     }
 
