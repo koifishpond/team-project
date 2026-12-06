@@ -147,8 +147,21 @@ public class Main {
                     () -> showCard(window, cardLayout, pages, PROFILE_CARD, "Create Profile"),
                     () -> showCard(window, cardLayout, pages, RESET_PASSWORD_CARD, "Reset Password"));
             ProfileHomeView profileHomeView = new ProfileHomeView(section -> {
-                if (section == ProfileHomeView.Section.TEXTING) {
+                if (section == ProfileHomeView.Section.LOGOUT) {
+                    ExploreIntegration previous = exploreBinding.getAndSet(null);
+
+                    if (previous != null) {
+                        previous.close();
+                    }
+
+                    exploreUserId.set(null);
+                    loginToken.clear();
+
+                    showCard(window, cardLayout, pages, LOGIN_CARD, "Log in");
+
+                } else if (section == ProfileHomeView.Section.TEXTING) {
                     showMatches.run();
+
                 } else if (section == ProfileHomeView.Section.MATCHING) {
                     Integer userId = loginToken.getUserId();
 
