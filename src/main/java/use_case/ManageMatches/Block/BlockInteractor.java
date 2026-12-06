@@ -1,6 +1,7 @@
 package use_case.ManageMatches.Block;
 
 import entity.Match;
+import use_case.ManageMatches.MatchStorageException;
 
 public class BlockInteractor implements BlockInputBoundary {
     private final BlockDataAccessInterface dataAccess;
@@ -20,18 +21,18 @@ public class BlockInteractor implements BlockInputBoundary {
             presenter.prepareFailView("You cannot block yourself.");
             return;
         }
-        if(dataAccess.hasBlocked(userId, otherUserId)) {
+        if (dataAccess.hasBlocked(userId, otherUserId)) {
             presenter.prepareFailView("You have already blocked this user.");
             return;
         }
-        dataAccess.addBlock(userId,otherUserId);
 
         Match match = dataAccess.getActiveMatch(userId, otherUserId);
-        if (match != null) {
-            match.end();
-            dataAccess.updateMatch(match);
+        try {
+            dataAccess.saveBlock(userId, otherUserId, match);
+        } catch (MatchStorageException exception) {
+            presenter.prepareFailView("Couldn't save your change. Please try again.");
+            return;
         }
-
         presenter.prepareSuccessView(new BlockOutputData(otherUserId));
     }
 }
