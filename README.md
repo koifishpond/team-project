@@ -1,12 +1,13 @@
-# Team Project
+# Group 13 Dating App
 
-The readme should include information such as:
-- a summary of what your application is all about
-- a list of the user stories, along with who is responsible for each one
-- information about the API(s) that your project uses 
-- screenshots or animations demonstrating current functionality
+**Domain:** Local dating and matchmaking.
+
+Group 13's Java Swing app lets people create an account, browse recommended profiles, manage matches, and chat with people they have matched with. Explore shows one profile at a time and respects both people's deal-breakers. The main app saves accounts, match and block records, and messages in local JSON files. Explore has a separate demo with sample profiles.
+
+## Account and profile
 
 ### User stories
+
 | ID | User story | Scope | Lead |
 | --- | --- | --- | --- |
 | PC-1 |As a user, I want to be able to register and create a new account Using my own username, password, email, and phone number, so that I can use the dating app with a private account| MVP a Create Account screen that takes in username, password, email, and phone as input and stores it in a database| Simba Zhou| 
@@ -40,14 +41,18 @@ The readme should include information such as:
 - Profiles can be created and the user can login with their username and password
 - if invalid fields are passed, they are all caught by exceptions or statements in the code
 
+## Matchmaking
+
+### User stories
+
 | ID | User story | Scope | Lead |
 | --- | --- | --- | --- |
 | MM-1 | As a user, I want to receive a recommended profile that satisfies both mine and a potential partner's preferences and deal-breakers, so that I can find a potential match without browsing unsuitable profiles. | MVP: deterministic candidate selection and a displayed preview. | Mike Chen |
-| MM-2 | As a user, I want future recommendations to reflect the profiles I like, pass or explicitly dislike so that the feed becomes more relevant to me. | Later: feedback-based personalization, including stronger positive feedback from confirmed matches. | Mike Chen |
+| MM-2 | As a user, I want future recommendations to reflect the profiles I like, pass or explicitly dislike so that the feed becomes more relevant to me. | The Explore demo accepts Pass and Like and uses them to update recommendations. Explicit Dislike and stronger feedback from a confirmed match are implemented in the use-case layer and need app wiring on this branch. | Mike Chen |
 
 ### Use case: Receive a potential-match recommendation
 
-**Related story:** MM-1
+**Related stories:** MM-1, MM-2
 
 **Primary actor:** Signed-in user
 
@@ -55,17 +60,23 @@ The readme should include information such as:
 
 **Preconditions:** The user has an active, published profile and an authenticated session.
 
-**Trigger:** The user enters their explore page.
+**Trigger:** The user opens Explore.
 
 **Success outcome:** The user sees one eligible candidate's preview.
 
 **Main success scenario**
 
-1. The user requests a recommendation.
-2. The system verifies that the user's session and profile are still available for discovery.
-3. The system identifies candidates who satisfy both people's hard preferences, excluding the user, unavailable profiles, blocks in either direction and candidates suppressed by interaction history.
-4. The system ranks the eligible candidates using the viewer's stated preferences for interests, distance and age, then selects the highest-ranked candidate.
-5. The system confirms that the selection is still available and displays its preview: public display name, age, photo or placeholder, and available distance, bio excerpt and interest tags.
+1. The user opens Explore.
+2. The app checks that the viewer's session and profile are available.
+3. The app filters out unavailable profiles, profiles blocked in either direction, and profiles that fail either person's deal-breakers.
+4. The viewer sees one eligible recommendation, chosen using their stated preferences for interests, distance and age, along with accepted feedback.
+5. The viewer can open the profile to see more public details, pass on it, or like it. Explore asks for the next recommendation after it accepts a Pass or Like.
+
+**Extensions**
+
+- If nobody qualifies, Explore shows an empty-feed message.
+- If a profile becomes unavailable after it appears, Explore rejects an attempt to open or like that card.
+- If a Pass or Like fails temporarily, the viewer can retry it from the same card.
 
 **MVP acceptance criteria**
 
@@ -73,9 +84,13 @@ The readme should include information such as:
 - Ranking is viewer-oriented and deterministic; equal scores use a stable profile-ID tie-breaker. Missing optional fields have defined fallbacks.
 - The request produces one preview, an empty-feed result or an actionable error. The Swing interface remains responsive.
 
+## Manage matches
+
+### User stories
+
 | ID | User story | Scope | Lead |
 | --- | --- | --- | --- |
-| RM-1 | As a user, I want to see the list of the people I have matched with, so that I can choose who to talk to. | MVP: a Matches screen listing active matches (display name, photo or placeholder, and match date), with an empty state when there are no matches | Sarah Aslam |
+| RM-1 | As a user, I want to see the list of the people I have matched with, so that I can choose who to talk to. | MVP: a Matches screen listing each active match's display name and match date, with an empty state when there are no matches | Sarah Aslam |
 | RM-2 | As a user, I want to open a conversation with one of my matches, so that I can start or continue talking. | MVP: selecting a match opens the chat log | Sarah Aslam |
 | RM-3 | As a user, I want to unmatch someone, so that they no longer appear in my matches. | MVP: an unmatch control with a confirmation step; the match is removed for both users | Sarah Aslam |
 | RM-4 | As a user, I want to block someone, so that they can never contact me again. | MVP: a block control with a confirmation step; the block is stored and respected | Sarah Aslam |
@@ -97,7 +112,7 @@ The readme should include information such as:
 **Main Success Scenario**
 1. The user opens the Matches screen.
 2. The system loads the user's active matches, not including anyone that is unmatched or blocked (by either user).
-3. The system displays each match's display name, profile photo and match date, newest first.
+3. The system displays each match's name and match date. Matches with messages appear first, ordered by most recent message. The remaining matches appear newest first by match date.
 4. The user selects a match and chooses to open the conversation.
 5. The system opens their chat log which shows previous message history.
 
@@ -108,7 +123,7 @@ The readme should include information such as:
   - system ends match for both users and removes from both match lists
 - 4b. The user chooses Block
     - system asks user to confirm.
-    - system records block for both users and removes from both match lists
+    - system records who blocked whom and removes the match from both lists
     - neither users can send new messages in that conversation.
 - 4c. The match was ended by another user while the list was open: the system shows a message and list is refreshed.
 
@@ -119,14 +134,18 @@ The readme should include information such as:
 - Blocks are stored.
 - The list shows an empty state when there are no matches, Swing interface remains responsive.
 
+## Chat
+
+### User stories
+
 | ID | User story | Scope | Lead |
 | --- | --- | --- | --- |
-| MM-1 | As a user, I want to receive and view messages from someone I've matched with, so that I can read our conversation. | MVP: open an active match's conversation and view saved messages in chronological order. | Raymond |
-| MM-2 | As a user, I want to send text messages to someone I've matched with, so that we can communicate through text. | MVP: send non-empty text in an active match's conversation and save it locally for reload; no networking or real-time messaging. | Raymond |
+| CH-1 | As a user, I want to receive and view messages from someone I've matched with, so that I can read our conversation. | MVP: open an active match's conversation and view saved messages in chronological order. | Raymond |
+| CH-2 | As a user, I want to send text messages to someone I've matched with, so that we can communicate through text. | MVP: send non-empty text in an active match's conversation and save it locally for reload; no networking or real-time messaging. | Raymond |
 
 ### Use case: Chat with a matched user
 
-**Related stories:** MM-1, MM-2
+**Related stories:** CH-1, CH-2
 
 **Primary actor:** Signed-in user with an active match
 
@@ -156,13 +175,49 @@ The readme should include information such as:
 - Invalid match access and message-save failures produce meaningful errors.
 - The feature does not claim to provide networking or real-time messaging.
 
-The Matches and Chat screens share the in-memory match store, so unmatching or blocking
-prevents further access. The main app saves chat history to `chats.json` and matches and
-blocks to `matches.json`, so both survive restarts. Nothing in the main app creates matches
-yet, so until discovery's match confirmations are connected, matches have to be added to
-`matches.json` by hand (see the PR description for the format).
+## Domain entities
 
-To try the connected screens with temporary sample matches on Windows, run
-`mvn -q -DskipTests package` and then `java -cp target\classes app.ManageMatchesDemo`.
-Select a match, choose **Open chat**, and send a message. The demo keeps both matches and
-messages in memory and resets them when it closes.
+| Entity | Instance fields | Relevant methods |
+| --- | --- | --- |
+| `Profile` | User ID, username, password, email, phone number | `getUserId()`, `getUsername()`, `setNewPassword(...)` and `restore(...)` support account identity and recovery. |
+| `DiscoveryProfile` | Profile ID, revision, discovery status, and `ProfileFields` containing display details and preferences | `matchingOn(date)` returns the information used to select candidates. `publicOn(date)` returns the preview details. |
+| `PartnerPreferences` | Audience mode, accepted genders, preferred interests, age preference, distance preference | `getAudience()`, `getAcceptedGenders()`, `getPreferredInterestTags()`, `getAgePreference()` and `getDistancePreference()` expose the saved preferences. |
+| `Match` | Both participants' user IDs, match timestamp, active status | `involves(userId)` and `getOtherUserId(userId)` identify participants. `isActive()` checks the match state and `end()` ends it. |
+| `ChatConversation` | Both participants' user IDs and message history | `containsUser(userId)` checks membership. `addMessage(...)` appends a participant's message and `getHistory()` returns the conversation history. |
+
+## External API
+
+Open-Meteo geocodes the cities used in Explore. `OpenMeteoGeocodingDataAccess` sends a city name and country code and reads the city's latitude and longitude. Explore uses the calculated distance for distance limits, ranking, and the approximate distance on the profile card. [Open-Meteo Geocoding API documentation](https://open-meteo.com/en/docs/geocoding-api)
+
+The team successfully called the live API in a separate Swing test. Its Toronto–Mississauga example displayed **Within 30 km**. The checked-in `ExploreDemo` uses bundled city coordinates so it can run offline. The main app currently launches account, Matches and Chat screens. Explore runs in its own demo.
+
+## Run the app and demos
+
+Use **JDK 11** and Maven. Import `pom.xml` as a Maven project in IntelliJ IDEA and select JDK 11 for the project. From the project root, run `mvn verify` to build and test the project. In IntelliJ, run the class for the flow you want to try.
+
+| Entry point | What to try |
+| --- | --- |
+| `Main` | Create a sample account or sign in. Choose **Texting** to open Matches. Select an active match and choose **Open chat**. The app loads `profiles.json`, `matches.json` and `chats.json` from the working directory. Profiles are saved when the window closes. A fresh directory starts without matches. |
+| `ExploreDemo` | Taylor appears first. Choose **Open Profile**, dismiss the details and select **Pass**. Casey appears next. To try Like, pass on Casey and like Morgan. This demo uses sample profiles and in-memory feedback. |
+| `app.ManageMatchesDemo` | Select a sample match, choose **Open chat**, and send a message. You can also return to Matches and try Unmatch or Block. The demo's matches and messages reset when it closes. |
+
+### Try chat persistence with sample accounts
+
+1. Run `Main` with a fresh working directory. Create two sample accounts, then close the window so the app writes `profiles.json`.
+2. In the same directory, create `matches.json` using the two accounts' `userId` values from `profiles.json`. The IDs below are examples. Keep the `blocks` array empty for this demo.
+
+   ```json
+   {
+     "matches": [
+       {
+         "firstUserId": 100000000,
+         "secondUserId": 100000001,
+         "matchedAt": "2026-12-01T18:00:00Z",
+         "active": true
+       }
+     ],
+     "blocks": []
+   }
+   ```
+
+3. Launch `Main` from that directory again, sign in, and choose **Texting → Open chat** for the sample match. Send a message, restart the app, and reopen the conversation to see the saved message.
