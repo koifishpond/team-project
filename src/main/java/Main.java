@@ -12,8 +12,9 @@ import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 
 import data_access.Chat.ChatDatabase;
+import data_access.Chat.ChatLastMessageDataAccess;
 import data_access.Chat.PersistentChatDataAccess;
-import data_access.ManageMatches.MatchDataAccessObject;
+import data_access.ManageMatches.PersistentMatchDataAccess;
 import data_access.Profile.ProfileDataAccessObject;
 import data_access.Profile.ProfileDatabase;
 import data_access.Profile.ProfileJsonFileStorage;
@@ -50,6 +51,7 @@ import view.Profile.ResetPassword.ResetPasswordView;
 public class Main {
     private static final Path PROFILE_SAVE_FILE = Path.of("profiles.json");
     private static final Path CHAT_SAVE_FILE = Path.of("chats.json");
+    private static final Path MATCH_SAVE_FILE = Path.of("matches.json");
     private static final String LOGIN_CARD = "login";
     private static final String HOME_CARD = "home";
     private static final String PROFILE_CARD = "profile";
@@ -64,9 +66,12 @@ public class Main {
             ProfileJsonFileStorage profileJsonFileStorage = new ProfileJsonFileStorage(profileDataAccess);
             PersistentChatDataAccess chatDataAccess =
                     new PersistentChatDataAccess(new ChatDatabase(), profileDataAccess, CHAT_SAVE_FILE);
+            PersistentMatchDataAccess matchStore =
+                    new PersistentMatchDataAccess(profileDataAccess, MATCH_SAVE_FILE);
             try {
                 profileJsonFileStorage.loadProfilesFromJson(PROFILE_SAVE_FILE);
                 chatDataAccess.load();
+                matchStore.load();
             } catch (IOException exception) {
                 JOptionPane.showMessageDialog(null,
                         "Could not load application data: " + exception.getMessage(),
@@ -91,11 +96,11 @@ public class Main {
                     profileDataAccess, resetPasswordPresenter);
             ResetPasswordController resetPasswordController = new ResetPasswordController(resetPasswordInteractor);
 
-            MatchDataAccessObject matchStore = new MatchDataAccessObject(profileDataAccess);
             MatchesViewModel matchesViewModel = new MatchesViewModel();
             MatchesPresenter matchesPresenter = new MatchesPresenter(matchesViewModel);
             MatchesController matchesController = new MatchesController(
-                    new ListMatchesInteractor(matchStore, matchesPresenter),
+                    new ListMatchesInteractor(matchStore,
+                            new ChatLastMessageDataAccess(chatDataAccess), matchesPresenter),
                     new UnmatchInteractor(matchStore, matchesPresenter),
                     new BlockInteractor(matchStore, matchesPresenter), loginToken);
             ChatViewModel chatViewModel = new ChatViewModel();

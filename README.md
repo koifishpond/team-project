@@ -157,9 +157,10 @@ The readme should include information such as:
 - The feature does not claim to provide networking or real-time messaging.
 
 The Matches and Chat screens share the in-memory match store, so unmatching or blocking
-prevents further access. The main app saves chat history to `chats.json`, but the match
-store is not yet persisted or connected to discovery's match confirmations. Consequently,
-the main app has no matches to show until another integration populates that store.
+prevents further access. The main app saves chat history to `chats.json` and matches and
+blocks to `matches.json`, so both survive restarts. Nothing in the main app creates matches
+yet, so until discovery's match confirmations are connected, matches have to be added to
+`matches.json` by hand (see the PR description for the format).
 
 To try the connected screens with temporary sample matches on Windows, run
 `mvn -q -DskipTests package` and then `java -cp target\classes app.ManageMatchesDemo`.

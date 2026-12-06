@@ -2,6 +2,7 @@ package use_case.Chat;
 
 import data_access.Chat.ChatDataAccessObject;
 import data_access.Chat.ChatDatabase;
+import data_access.Chat.ChatLastMessageDataAccess;
 import data_access.Chat.PersistentChatDataAccess;
 import data_access.ManageMatches.MatchDataAccessObject;
 import data_access.Profile.ProfileDataAccessObject;
@@ -18,6 +19,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import use_case.ManageMatches.Block.BlockInputData;
 import use_case.ManageMatches.Block.BlockInteractor;
+import use_case.ManageMatches.ListMatches.ListMatchesInputData;
+import use_case.ManageMatches.ListMatches.ListMatchesInteractor;
+import use_case.ManageMatches.ListMatches.ListMatchesOutputBoundary;
+import use_case.ManageMatches.ListMatches.ListMatchesOutputData;
 import use_case.ManageMatches.Unmatch.UnmatchInputData;
 import use_case.ManageMatches.Unmatch.UnmatchInteractor;
 
@@ -26,6 +31,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -194,6 +201,39 @@ class ChatMatchIntegrationTest {
 
         assertEquals("earlier", state.getConversation().getMessages().get(0).getContent());
         assertEquals("later", state.getConversation().getMessages().get(1).getContent());
+    }
+
+    @Test
+    void lastMessageOrderingSurvivesReloadingSavedChats(@TempDir Path temp) throws IOException {
+        ProfileDataAccessObject profiles = profiles();
+        MatchDataAccessObject matches = new MatchDataAccessObject(profiles);
+        matches.saveMatch(ALICE, BOB, Instant.parse("2026-12-01T10:00:00Z"));
+        matches.saveMatch(ALICE, CARA, Instant.parse("2026-12-02T10:00:00Z"));
+        PersistentChatDataAccess chats = new PersistentChatDataAccess(
+                new ChatDatabase(), profiles, temp.resolve("chats.json"));
+        LoginToken token = new LoginToken();
+        token.setUserId(ALICE);
+        controller(profiles, matches, chats, new ChatViewModel(), token).sendMessage(BOB, "hello");
+
+        PersistentChatDataAccess reloaded = new PersistentChatDataAccess(
+                new ChatDatabase(), profiles, temp.resolve("chats.json"));
+        reloaded.load();
+        List<Integer> order = new ArrayList<>();
+        new ListMatchesInteractor(matches, new ChatLastMessageDataAccess(reloaded),
+                new ListMatchesOutputBoundary() {
+                    @Override
+                    public void prepareSuccessView(ListMatchesOutputData outputData) {
+                        outputData.getMatches().forEach(match -> order.add(match.getOtherUserId()));
+                    }
+
+                    @Override
+                    public void prepareFailView(String errorMessage) {
+                        fail(errorMessage);
+                    }
+                }).execute(new ListMatchesInputData(ALICE));
+
+        assertEquals(List.of(BOB, CARA), order);
+        assertNull(new ChatLastMessageDataAccess(reloaded).getLastMessageTime(ALICE, CARA));
     }
 
     private static ChatController controller(ProfileDataAccessObject profiles,

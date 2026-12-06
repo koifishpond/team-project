@@ -9,6 +9,7 @@ import javax.swing.SwingUtilities;
 
 import data_access.Chat.ChatDataAccessObject;
 import data_access.Chat.ChatDatabase;
+import data_access.Chat.ChatLastMessageDataAccess;
 import data_access.ManageMatches.MatchDataAccessObject;
 import data_access.Profile.ProfileDataAccessObject;
 import data_access.Profile.ProfileDatabase;
@@ -51,10 +52,11 @@ public final class ManageMatchesDemo {
             LoginToken loginToken = new LoginToken();
             loginToken.setUserId(alice.getUserId());
 
+            ChatDataAccessObject chatData = new ChatDataAccessObject(new ChatDatabase());
             MatchesViewModel viewModel = new MatchesViewModel();
             MatchesPresenter presenter = new MatchesPresenter(viewModel);
             MatchesController controller = new MatchesController(
-                    new ListMatchesInteractor(matchStore, presenter),
+                    new ListMatchesInteractor(matchStore, new ChatLastMessageDataAccess(chatData), presenter),
                     new UnmatchInteractor(matchStore, presenter),
                     new BlockInteractor(matchStore, presenter),
                     loginToken);
@@ -62,7 +64,7 @@ public final class ManageMatchesDemo {
             JFrame window = new JFrame("Matches");
             ChatViewModel chatViewModel = new ChatViewModel();
             ChatController chatController = new ChatController(
-                    new ChatInteractor(profiles, new ChatDataAccessObject(new ChatDatabase()),
+                    new ChatInteractor(profiles, chatData,
                             matchStore, matchStore, new ChatPresenter(chatViewModel)),
                     loginToken);
             CardLayout layout = new CardLayout();
