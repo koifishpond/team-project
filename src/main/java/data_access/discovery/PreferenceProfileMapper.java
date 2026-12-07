@@ -3,6 +3,7 @@ package data_access.discovery;
 import entity.Preference;
 import entity.matchmaking.ProfileFields;
 
+import java.util.Arrays;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -34,6 +35,11 @@ public final class PreferenceProfileMapper {
         input.bio = preference.description;
         input.gender = mapGender(preference.gender);
         input.locationArea = preference.locationArea;
+
+        if (preference.interests != null) {
+            input.interestTags = new ArrayList<>(
+                    Arrays.asList(preference.interests));
+        }
 
         if ("Long".equals(preference.intent)) {
             input.relationshipIntent = "LONG_TERM";
