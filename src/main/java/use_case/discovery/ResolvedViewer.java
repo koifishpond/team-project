@@ -18,14 +18,29 @@ public final class ResolvedViewer {
     this.discoverySessionId = Objects.requireNonNull(discoverySessionId);
   }
 
+  /**
+   * Returns the viewer id.
+    *
+   * @return the viewer id
+   */
   public ProfileId getViewerId() {
     return viewerId;
   }
 
+  /**
+   * Returns the login session id.
+    *
+   * @return the login session id
+   */
   public UUID getLoginSessionId() {
     return loginSessionId;
   }
 
+  /**
+   * Returns the discovery session id.
+    *
+   * @return the discovery session id
+   */
   public UUID getDiscoverySessionId() {
     return discoverySessionId;
   }

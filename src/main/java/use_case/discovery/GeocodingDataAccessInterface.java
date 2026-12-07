@@ -10,5 +10,10 @@ import java.util.Map;
  */
 @FunctionalInterface
 public interface GeocodingDataAccessInterface {
+  /**
+   * Loads coordinates and presents the result.
+    *
+   * @return the load coordinates
+   */
   Map<LocationArea, Coordinates> loadCoordinates();
 }

@@ -45,6 +45,9 @@ final class CourseDiscoveryFlowTest {
   private static final ProfileId ALEX = new ProfileId(100000001);
   private static final ProfileId MORGAN = new ProfileId(100000002);
   private static final double EPSILON = 1e-12;
+  /**
+   * Verifies bound preview detail and delayed owner confirmation share the original receipt.
+   */
 
   @Test
   void boundPreviewDetailAndDelayedOwnerConfirmationShareTheOriginalReceipt() {
@@ -125,6 +128,9 @@ final class CourseDiscoveryFlowTest {
     assertEquals(NextPreviewOutputData.Status.EMPTY, feed.next(feed.morgan).getStatus());
     assertEquals(FeedbackResult.SESSION_EXPIRED, feed.data.applyFeedback(feed.alex, like));
   }
+  /**
+   * Verifies retry keeps an offer and block invalidates before any new action.
+   */
 
   @Test
   void retryKeepsAnOfferAndBlockInvalidatesBeforeAnyNewAction() {
@@ -156,6 +162,9 @@ final class CourseDiscoveryFlowTest {
         feed.data.applyFeedback(newAlex, action(toBeBlocked, FeedbackEvent.Type.LIKE)));
     assertEquals(NextPreviewOutputData.Status.EMPTY, feed.next(newAlex).getStatus());
   }
+  /**
+   * Verifies verified coordinates drive the display bucket and mutual distance gate.
+   */
 
   @Test
   void verifiedCoordinatesDriveTheDisplayBucketAndMutualDistanceGate() {
@@ -173,6 +182,14 @@ final class CourseDiscoveryFlowTest {
     Fixture offline = new Fixture(new EligibilityPolicy(), 2);
     assertEquals(NextPreviewOutputData.Status.EMPTY, offline.next(offline.alex).getStatus());
   }
+  /**
+   * Handles action behavior.
+   *
+   * @param card the card value
+   * @param type the type value
+   *
+   * @return the action result
+   */
 
   private static FeedbackEvent action(DiscoveryViewModel.Card card, FeedbackEvent.Type type) {
     return FeedbackEvent.reaction(UUID.randomUUID(), card.getPreviewToken().orElseThrow(), 2, type);
@@ -191,6 +208,16 @@ final class CourseDiscoveryFlowTest {
       morgan = publish(MORGAN, "Morgan", "MISSISSAUGA", null);
       data.setPairState(viewer(alex), MORGAN, PairState.clear());
     }
+  /**
+   * Handles publish behavior.
+   *
+   * @param user the user value
+   * @param name the name value
+   * @param area the area value
+   * @param maxKm the maxKm value
+   *
+   * @return the publish result
+   */
 
     UUID publish(ProfileId user, String name, String area, Integer maxKm) {
       UUID token = data.startSession(user);
@@ -219,16 +246,37 @@ final class CourseDiscoveryFlowTest {
               .getStatus());
       return token;
     }
+  /**
+   * Handles viewer behavior.
+   *
+   * @param token the token value
+   *
+   * @return the viewer result
+   */
 
     ResolvedViewer viewer(UUID token) {
       return data.resolve(token).getViewer().orElseThrow();
     }
+  /**
+   * Handles age contribution behavior.
+   *
+   * @param token the token value
+   *
+   * @return the age contribution result
+   */
 
     double ageContribution(UUID token) {
       var snapshot = data.load(viewer(token), LocalDate.now(CLOCK)).getSnapshot().orElseThrow();
       assertEquals(1, snapshot.getSchemaVersion());
       return 3 * snapshot.getViewerPreferences().affinityAt(DiscoveryFeatures.indexOf("age:28"));
     }
+  /**
+   * Handles next behavior.
+   *
+   * @param token the token value
+   *
+   * @return the next result
+   */
 
     DiscoveryViewModel next(UUID token) {
       List<DiscoveryViewModel> results = new ArrayList<>();
@@ -249,6 +297,14 @@ final class CourseDiscoveryFlowTest {
       assertEquals(NextPreviewOutputData.Status.READY, result.getStatus());
       return result.getCard().orElseThrow();
     }
+  /**
+   * Handles show behavior.
+   *
+   * @param token the token value
+   * @param card the card value
+   *
+   * @return the show result
+   */
 
     FeedbackResult show(UUID token, DiscoveryViewModel.Card card) {
       return data.applyFeedback(

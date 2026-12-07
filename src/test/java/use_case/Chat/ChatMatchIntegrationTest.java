@@ -39,6 +39,11 @@ class ChatMatchIntegrationTest {
   private static final int ALICE = 510000001;
   private static final int BOB = 510000002;
   private static final int CARA = 510000003;
+  /**
+   * Verifies real match store controls chat in both directions and after unmatch.
+   *
+   * @param temp the temp value
+   */
 
   @Test
   void realMatchStoreControlsChatInBothDirectionsAndAfterUnmatch(@TempDir Path temp)
@@ -81,6 +86,9 @@ class ChatMatchIntegrationTest {
     assertNull(state.getConversation());
     assertEquals("You can only chat with an active match.", state.getErrorMessage());
   }
+  /**
+   * Verifies blocks either way and missing login or profile are rejected.
+   */
 
   @Test
   void blocksEitherWayAndMissingLoginOrProfileAreRejected() {
@@ -111,6 +119,9 @@ class ChatMatchIntegrationTest {
     assertEquals("You can only chat with an active match.", state.getErrorMessage());
     assertTrue(chats.getAllConversations().isEmpty());
   }
+  /**
+   * Verifies direct blocks deny active matches in both directions.
+   */
 
   @Test
   void directBlocksDenyActiveMatchesInBothDirections() {
@@ -139,6 +150,9 @@ class ChatMatchIntegrationTest {
     assertEquals("You can only chat with an active match.", state.getErrorMessage());
     assertTrue(chats.getAllConversations().isEmpty());
   }
+  /**
+   * Verifies rematched pair appears only once in chat participants.
+   */
 
   @Test
   void rematchedPairAppearsOnlyOnceInChatParticipants() {
@@ -161,6 +175,13 @@ class ChatMatchIntegrationTest {
     assertEquals(1, state.getMatchedParticipants().size());
     assertEquals(BOB, state.getMatchedParticipants().get(0).getUserId());
   }
+  /**
+   * Verifies failed save does not retain or present message.
+   *
+   * @param temp the temp value
+   *
+   * @throws IOException if failed save does not retain or present message fails
+   */
 
   @Test
   void failedSaveDoesNotRetainOrPresentMessage(@TempDir Path temp) throws IOException {
@@ -185,6 +206,9 @@ class ChatMatchIntegrationTest {
     assertEquals(1, chats.getConversation(ALICE, BOB).getHistory().textHistory.size());
     assertEquals(1, state.getConversation().getMessages().size());
   }
+  /**
+   * Verifies displays stored messages in timestamp order.
+   */
 
   @Test
   void displaysStoredMessagesInTimestampOrder() {
@@ -206,6 +230,13 @@ class ChatMatchIntegrationTest {
     assertEquals("earlier", state.getConversation().getMessages().get(0).getContent());
     assertEquals("later", state.getConversation().getMessages().get(1).getContent());
   }
+  /**
+   * Verifies last message ordering survives reloading saved chats.
+   *
+   * @param temp the temp value
+   *
+   * @throws IOException if last message ordering survives reloading saved chats fails
+   */
 
   @Test
   void lastMessageOrderingSurvivesReloadingSavedChats(@TempDir Path temp) throws IOException {
@@ -227,10 +258,20 @@ class ChatMatchIntegrationTest {
             matches,
             new ChatLastMessageDataAccess(reloaded),
             new ListMatchesOutputBoundary() {
+  /**
+   * Verifies prepare success view.
+   *
+   * @param outputData the outputData value
+   */
               @Override
               public void prepareSuccessView(ListMatchesOutputData outputData) {
                 outputData.getMatches().forEach(match -> order.add(match.getOtherUserId()));
               }
+  /**
+   * Verifies prepare fail view.
+   *
+   * @param errorMessage the errorMessage value
+   */
 
               @Override
               public void prepareFailView(String errorMessage) {
@@ -242,6 +283,11 @@ class ChatMatchIntegrationTest {
     assertEquals(List.of(BOB, CARA), order);
     assertNull(new ChatLastMessageDataAccess(reloaded).getLastMessageTime(ALICE, CARA));
   }
+  /**
+   * Handles controller behavior.
+   *
+   * @return the controller result
+   */
 
   private static ChatController controller(
       ProfileDataAccessObject profiles,
@@ -252,6 +298,11 @@ class ChatMatchIntegrationTest {
     return new ChatController(
         new ChatInteractor(profiles, chats, matches, matches, new ChatPresenter(state)), token);
   }
+  /**
+   * Handles profiles behavior.
+   *
+   * @return the profiles result
+   */
 
   private static ProfileDataAccessObject profiles() {
     ProfileDataAccessObject profiles = new ProfileDataAccessObject(new ProfileDatabase());

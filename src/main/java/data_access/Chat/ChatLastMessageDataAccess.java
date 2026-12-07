@@ -13,6 +13,11 @@ import usecase.managematches.listmatches.LastMessageTimeDataAccessInterface;
 public class ChatLastMessageDataAccess implements LastMessageTimeDataAccessInterface {
   private final ChatDataAccessInterface chats;
 
+  /**
+   * Creates a new ChatLastMessageDataAccess instance.
+   *
+   * @param chats the chats value
+   */
   public ChatLastMessageDataAccess(ChatDataAccessInterface chats) {
     this.chats = chats;
   }

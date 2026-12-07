@@ -63,62 +63,137 @@ public final class PublicProfileDetailData {
     this.exposureKeys = Set.copyOf(exposureKeys);
   }
 
+  /**
+   * Returns the exposure id.
+    *
+   * @return the exposure id
+   */
   public UUID getExposureId() {
     return exposureId;
   }
 
+  /**
+   * Returns the profile id.
+    *
+   * @return the profile id
+   */
   public ProfileId getProfileId() {
     return profileId;
   }
 
+  /**
+   * Returns the profile revision.
+    *
+   * @return the profile revision
+   */
   public long getProfileRevision() {
     return profileRevision;
   }
 
+  /**
+   * Returns the display name.
+    *
+   * @return the display name
+   */
   public String getDisplayName() {
     return displayName;
   }
 
+  /**
+   * Returns the age years.
+    *
+   * @return the age years
+   */
   public int getAgeYears() {
     return ageYears;
   }
 
+  /**
+   * Returns the photo ids.
+    *
+   * @return the photo ids
+   */
   public List<UUID> getPhotoIds() {
     return photoIds;
   }
 
+  /**
+   * Returns the bio.
+    *
+   * @return the bio
+   */
   public Optional<String> getBio() {
     return bio;
   }
 
+  /**
+   * Returns the public gender.
+    *
+   * @return the public gender
+   */
   public Optional<Gender> getPublicGender() {
     return publicGender;
   }
 
+  /**
+   * Returns the area label.
+    *
+   * @return the area label
+   */
   public Optional<String> getAreaLabel() {
     return areaLabel;
   }
 
+  /**
+   * Returns the relationship intent.
+    *
+   * @return the relationship intent
+   */
   public Optional<RelationshipIntent> getRelationshipIntent() {
     return relationshipIntent;
   }
 
+  /**
+   * Returns the smoking.
+    *
+   * @return the smoking
+   */
   public Optional<Frequency> getSmoking() {
     return smoking;
   }
 
+  /**
+   * Returns the drinking.
+    *
+   * @return the drinking
+   */
   public Optional<Frequency> getDrinking() {
     return drinking;
   }
 
+  /**
+   * Returns the distance metres.
+    *
+   * @return the distance metres
+   */
   public OptionalInt getDistanceMetres() {
     return distanceMetres;
   }
 
+  /**
+   * Returns the interest tags.
+    *
+   * @return the interest tags
+   */
   public List<InterestTag> getInterestTags() {
     return interestTags;
   }
 
+  /**
+   * Returns the exposure keys.
+    *
+   * @return the exposure keys
+   */
   public Set<String> getExposureKeys() {
     return exposureKeys;
   }

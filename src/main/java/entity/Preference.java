@@ -6,7 +6,9 @@ import java.util.Set;
 /** Represents Preference. */
 public class Preference {
   public String firstName;
+
   public String lastName;
+
   public Set<String> attractedTo; // Limited gender selection for matching (currently Male/Female).
   public LocalDate dateOfBirth;
   public int age;
@@ -21,6 +23,7 @@ public class Preference {
   public String description;
   private int userId;
 
+  /** Creates a new Preference instance. */
   public Preference() {
     this(-1);
   }
@@ -39,10 +42,20 @@ public class Preference {
     description = null;
   }
 
+  /**
+   * Returns the user id.
+   *
+   * @return the requested value
+   */
   public int getUserId() {
     return userId;
   }
 
+  /**
+   * Sets the user id.
+   *
+   * @param userId the user id value
+   */
   public void setUserId(int userId) {
     this.userId = userId;
   }

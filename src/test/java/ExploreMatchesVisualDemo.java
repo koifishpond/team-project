@@ -34,12 +34,23 @@ import view.managematches.MatchesView;
  * for manual integration testing.
  */
 public final class ExploreMatchesVisualDemo {
+  /**
+   * Handles explore matches visual demo behavior.
+   */
 
   private ExploreMatchesVisualDemo() {}
+  /**
+   * Runs the test or demonstration entry point.
+   *
+   * @param args the args value
+   */
 
   public static void main(final String[] args) {
     SwingUtilities.invokeLater(ExploreMatchesVisualDemo::launch);
   }
+  /**
+   * Handles launch behavior.
+   */
 
   private static void launch() {
     Clock clock = Clock.systemUTC();
@@ -162,6 +173,11 @@ public final class ExploreMatchesVisualDemo {
     window.setLocationRelativeTo(null);
     window.setVisible(true);
   }
+  /**
+   * Handles add profile behavior.
+   *
+   * @return the add profile result
+   */
 
   private static Profile addProfile(
       final ProfileDataAccessObject profiles, final String username, final String phone) {
@@ -172,6 +188,12 @@ public final class ExploreMatchesVisualDemo {
     profiles.saveProfile(profile);
     return profile;
   }
+  /**
+   * Handles publish behavior.
+   *
+   * @param discovery the discovery value
+   * @param profile the profile value
+   */
 
   private static void publish(final InMemoryDiscoveryDataAccess discovery, final Profile profile) {
 
@@ -197,6 +219,11 @@ public final class ExploreMatchesVisualDemo {
       discovery.endSession(token);
     }
   }
+  /**
+   * Handles require success behavior.
+   *
+   * @param result the result value
+   */
 
   private static void requireSuccess(final ProfileCommitResult result) {
     if (result.getStatus() != ProfileCommitResult.Status.SUCCESS) {

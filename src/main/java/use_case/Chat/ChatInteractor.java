@@ -35,6 +35,9 @@ public class ChatInteractor implements ChatInputBoundary {
     this.chatOutputBoundary = chatOutputBoundary;
   }
 
+  /**
+   * Loads profiles and presents the result.
+   */
   @Override
   public void loadProfiles() {
     List<ChatParticipantData> profiles = new ArrayList<>();
@@ -46,6 +49,11 @@ public class ChatInteractor implements ChatInputBoundary {
     chatOutputBoundary.presentProfiles(profiles);
   }
 
+  /**
+   * Loads matched participants and presents the result.
+    *
+   * @param userId the user id
+   */
   @Override
   public void loadMatchedParticipants(int userId) {
     if (profileDataAccess.getProfileByUserId(userId) == null) {
@@ -66,6 +74,12 @@ public class ChatInteractor implements ChatInputBoundary {
     chatOutputBoundary.presentMatchedParticipants(participants);
   }
 
+  /**
+   * Opens conversation.
+    *
+   * @param currentUserId the current user id
+   * @param partnerUserId the partner user id
+   */
   @Override
   public void openConversation(int currentUserId, int partnerUserId) {
     Profile currentUser = profileDataAccess.getProfileByUserId(currentUserId);
@@ -96,6 +110,13 @@ public class ChatInteractor implements ChatInputBoundary {
             messages));
   }
 
+  /**
+   * Sends message.
+    *
+   * @param senderUserId the sender user id
+   * @param recipientUserId the recipient user id
+   * @param content the content
+   */
   @Override
   public void sendMessage(int senderUserId, int recipientUserId, String content) {
     Profile sender = profileDataAccess.getProfileByUserId(senderUserId);
@@ -127,6 +148,15 @@ public class ChatInteractor implements ChatInputBoundary {
     openConversation(senderUserId, recipientUserId);
   }
 
+  /**
+   * Checks whether valid participants.
+    *
+   * @param firstUserId the first user id
+   * @param secondUserId the second user id
+   * @param firstProfile the first profile
+   * @param secondProfile the second profile
+   * @return the are valid participants
+   */
   private boolean areValidParticipants(
       int firstUserId, int secondUserId, Profile firstProfile, Profile secondProfile) {
     if (firstUserId == secondUserId) {
@@ -145,6 +175,13 @@ public class ChatInteractor implements ChatInputBoundary {
     return true;
   }
 
+  /**
+   * Checks whether eligible match.
+    *
+   * @param userId the user id
+   * @param otherUserId the other user id
+   * @return the is eligible match
+   */
   private boolean isEligibleMatch(int userId, int otherUserId) {
     return activeMatches.getActiveMatch(userId, otherUserId) != null
         && !matches.hasBlocked(userId, otherUserId)

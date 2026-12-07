@@ -14,10 +14,20 @@ import usecase.discovery.PublicProfileDetailData;
 public final class DetailPresenter implements OpenProfileOutputBoundary {
   private final Consumer<DetailViewModel> view;
 
+  /**
+   * Creates a new DetailPresenter.
+    *
+   * @param view the view
+   */
   public DetailPresenter(Consumer<DetailViewModel> view) {
     this.view = view;
   }
 
+  /**
+   * Performs the present operation.
+    *
+   * @param result the result
+   */
   @Override
   public void present(OpenProfileOutputData result) {
     if (result.getDetail().isEmpty()) {

@@ -24,6 +24,9 @@ public final class CreateProfileCommand implements ProfileCommand {
     this.email = email;
     this.phoneNumber = phoneNumber;
   }
+  /**
+   * Verifies execute.
+   */
 
   @Override
   public void execute() {

@@ -4,6 +4,7 @@ package entity.matchmaking;
 public final class GeoDistance {
   private static final int EARTH_RADIUS_METRES = 6_371_000;
 
+  /** Creates a new GeoDistance instance. */
   private GeoDistance() {}
 
   /** A validated geographic point independent of the coordinate provider. */
@@ -23,15 +24,31 @@ public final class GeoDistance {
       this.longitude = longitude;
     }
 
+    /**
+     * Performs latitude.
+     *
+     * @return the requested value
+     */
     public double latitude() {
       return latitude;
     }
 
+    /**
+     * Performs longitude.
+     *
+     * @return the requested value
+     */
     public double longitude() {
       return longitude;
     }
   }
 
+  /**
+   * Performs between.
+   *
+   * @param second the second value
+   * @return the requested value
+   */
   public static int between(LocationArea first, LocationArea second) {
     return metres(
         first.getLatitude(), first.getLongitude(), second.getLatitude(), second.getLongitude());
@@ -49,6 +66,12 @@ public final class GeoDistance {
     return (int) Math.round(2 * EARTH_RADIUS_METRES * Math.asin(Math.sqrt(Math.min(1, haversine))));
   }
 
+  /**
+   * Performs metres.
+   *
+   * @param lon2 the lon2 value
+   * @return the requested value
+   */
   public static int metres(double lat1, double lon1, double lat2, double lon2) {
     return between(new Coordinates(lat1, lon1), new Coordinates(lat2, lon2));
   }

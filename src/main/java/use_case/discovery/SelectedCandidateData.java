@@ -48,6 +48,12 @@ public final class SelectedCandidateData {
                 .collect(Collectors.toList()));
   }
 
+  /**
+   * Performs the excerpt operation.
+    *
+   * @param bio the bio
+   * @return the excerpt
+   */
   private static String excerpt(String bio) {
     String flat = bio.replaceAll("(?U)\\s+", " ").strip();
     return flat.codePointCount(0, flat.length()) <= 120
@@ -55,46 +61,101 @@ public final class SelectedCandidateData {
         : flat.substring(0, flat.offsetByCodePoints(0, 119)) + "…";
   }
 
+  /**
+   * Returns the profile id.
+    *
+   * @return the profile id
+   */
   public ProfileId getProfileId() {
     return profileId;
   }
 
+  /**
+   * Returns the profile revision.
+    *
+   * @return the profile revision
+   */
   public long getProfileRevision() {
     return profileRevision;
   }
 
+  /**
+   * Returns the feed revision.
+    *
+   * @return the feed revision
+   */
   public long getFeedRevision() {
     return feedRevision;
   }
 
+  /**
+   * Returns the effective date.
+    *
+   * @return the effective date
+   */
   public LocalDate getEffectiveDate() {
     return effectiveDate;
   }
 
+  /**
+   * Returns the display name.
+    *
+   * @return the display name
+   */
   public String getDisplayName() {
     return displayName;
   }
 
+  /**
+   * Returns the age years.
+    *
+   * @return the age years
+   */
   public int getAgeYears() {
     return ageYears;
   }
 
+  /**
+   * Returns the primary photo id.
+    *
+   * @return the primary photo id
+   */
   public Optional<UUID> getPrimaryPhotoId() {
     return primaryPhotoId;
   }
 
+  /**
+   * Returns the distance metres.
+    *
+   * @return the distance metres
+   */
   public OptionalInt getDistanceMetres() {
     return distanceMetres;
   }
 
+  /**
+   * Returns the bio excerpt.
+    *
+   * @return the bio excerpt
+   */
   public Optional<String> getBioExcerpt() {
     return bioExcerpt;
   }
 
+  /**
+   * Returns the preview interest tags.
+    *
+   * @return the preview interest tags
+   */
   public List<InterestTag> getPreviewInterestTags() {
     return previewInterestTags;
   }
 
+  /**
+   * Returns the exposure keys.
+    *
+   * @return the exposure keys
+   */
   public Set<String> getExposureKeys() {
     return DiscoveryFeatures.publicKeys(ageYears, distanceMetres, previewInterestTags);
   }

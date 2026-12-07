@@ -22,6 +22,9 @@ class ChatInteractorTest {
   private static final int FIRST_USER_ID = 400000001;
   private static final int SECOND_USER_ID = 400000002;
   private static final int THIRD_USER_ID = 400000003;
+  /**
+   * Verifies sends and presents message from either participant perspective.
+   */
 
   @Test
   void sendsAndPresentsMessageFromEitherParticipantPerspective() {
@@ -49,6 +52,9 @@ class ChatInteractorTest {
     interactor.openConversation(SECOND_USER_ID, FIRST_USER_ID);
     assertFalse(viewModel.getConversation().getMessages().get(0).isSentByCurrentUser());
   }
+  /**
+   * Verifies rejects blank messages and self conversations.
+   */
 
   @Test
   void rejectsBlankMessagesAndSelfConversations() {
@@ -74,6 +80,9 @@ class ChatInteractorTest {
     interactor.openConversation(FIRST_USER_ID, 499999999);
     assertEquals("Both conversation participants must have profiles.", viewModel.getErrorMessage());
   }
+  /**
+   * Verifies rejects unmatched profiles for opening and sending.
+   */
 
   @Test
   void rejectsUnmatchedProfilesForOpeningAndSending() {
@@ -100,6 +109,13 @@ class ChatInteractorTest {
     assertEquals("You can only chat with an active match.", viewModel.getErrorMessage());
     assertTrue(chats.getAllConversations().isEmpty());
   }
+  /**
+   * Verifies persists and restores conversation history.
+   *
+   * @param tempDirectory the tempDirectory value
+   *
+   * @throws IOException if persists and restores conversation history fails
+   */
 
   @Test
   void persistsAndRestoresConversationHistory(@TempDir Path tempDirectory) throws IOException {
@@ -136,6 +152,11 @@ class ChatInteractorTest {
             .get(0)
             .sendByUser);
   }
+  /**
+   * Handles profiles with two users behavior.
+   *
+   * @return the profiles with two users result
+   */
 
   private ProfileDatabase profilesWithTwoUsers() {
     ProfileDatabase database = new ProfileDatabase();
@@ -145,6 +166,11 @@ class ChatInteractorTest {
         Profile.restore("bob", "secret", "bob@example.com", "555-0002", SECOND_USER_ID));
     return database;
   }
+  /**
+   * Handles profiles with three users behavior.
+   *
+   * @return the profiles with three users result
+   */
 
   private ProfileDatabase profilesWithThreeUsers() {
     ProfileDatabase database = profilesWithTwoUsers();
@@ -152,6 +178,13 @@ class ChatInteractorTest {
         Profile.restore("carol", "secret", "carol@example.com", "555-0003", THIRD_USER_ID));
     return database;
   }
+  /**
+   * Handles matches for first two users behavior.
+   *
+   * @param profiles the profiles value
+   *
+   * @return the matches for first two users result
+   */
 
   private MatchDataAccessObject matchesForFirstTwoUsers(ProfileDatabase profiles) {
     MatchDataAccessObject matches =

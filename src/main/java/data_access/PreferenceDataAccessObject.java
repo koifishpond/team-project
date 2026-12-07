@@ -6,6 +6,11 @@ import entity.Preference;
 public class PreferenceDataAccessObject implements PreferenceDataAccessInterface {
   private final PreferenceDatabase preferenceDatabase;
 
+  /**
+   * Creates a new PreferenceDataAccessObject instance.
+   *
+   * @param preferenceDatabase the preference database value
+   */
   public PreferenceDataAccessObject(PreferenceDatabase preferenceDatabase) {
     this.preferenceDatabase = preferenceDatabase;
   }

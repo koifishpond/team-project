@@ -8,11 +8,22 @@ public class BlockInteractor implements BlockInputBoundary {
   private final BlockDataAccessInterface dataAccess;
   private final BlockOutputBoundary presenter;
 
+  /**
+   * Creates a new BlockInteractor.
+    *
+   * @param dataAccess the data access
+   * @param presenter the presenter
+   */
   public BlockInteractor(BlockDataAccessInterface dataAccess, BlockOutputBoundary presenter) {
     this.dataAccess = dataAccess;
     this.presenter = presenter;
   }
 
+  /**
+   * Performs the execute operation.
+    *
+   * @param inputData the input data
+   */
   @Override
   public void execute(BlockInputData inputData) {
     int userId = inputData.getUserId();

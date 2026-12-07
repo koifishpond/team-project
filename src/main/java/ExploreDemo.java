@@ -82,13 +82,9 @@ public class ExploreDemo {
     data.addSession(
         morganToken, new ResolvedViewer(morganId, UUID.randomUUID(), UUID.randomUUID()));
     data.addSession(caseyToken, new ResolvedViewer(caseyId, UUID.randomUUID(), UUID.randomUUID()));
-
     seed(data, viewerToken, viewerId, "Alex", "TORONTO", List.of("BOOKS"), true);
-
     seed(data, taylorToken, taylorId, "Taylor", "TORONTO", List.of("BOOKS", "HIKING"), false);
-
     seed(data, morganToken, morganId, "Morgan", "MISSISSAUGA", List.of("ART", "HIKING"), false);
-
     seed(data, caseyToken, caseyId, "Casey", "TORONTO", List.of("HIKING"), false);
 
     data.setPairState(viewer, taylorId, PairState.clear());
@@ -98,6 +94,16 @@ public class ExploreDemo {
     ExploreIntegration.connect(exploreView, viewerToken, data, clock, eligibility);
   }
 
+  /**
+   * Performs seed.
+   *
+   * @param data the data value
+   * @param token the token value
+   * @param id the id value
+   * @param name the name value
+   * @param area the area value
+   * @param isViewer the is viewer value
+   */
   private static void seed(
       InMemoryDiscoveryDataAccess data,
       UUID token,
@@ -106,7 +112,6 @@ public class ExploreDemo {
       String area,
       List<String> interests,
       boolean isViewer) {
-
     requireSuccess(data.createDraft(token));
 
     ProfileFields.Input input = new ProfileFields.Input();
@@ -121,12 +126,15 @@ public class ExploreDemo {
       input.distanceMode = "SOFT";
       input.maxKm = 10;
     }
-
     requireSuccess(data.commit(token, id, 1, InMemoryDiscoveryDataAccess.Operation.SAVE, input));
-
     requireSuccess(data.commit(token, id, 2, InMemoryDiscoveryDataAccess.Operation.PUBLISH, null));
   }
 
+  /**
+   * Performs require success.
+   *
+   * @param result the result value
+   */
   private static void requireSuccess(ProfileCommitResult result) {
     if (result.getStatus() != ProfileCommitResult.Status.SUCCESS) {
       throw new IllegalStateException("Fixture setup: " + result.getStatus());

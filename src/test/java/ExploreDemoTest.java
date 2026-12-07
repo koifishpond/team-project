@@ -19,6 +19,11 @@ import usecase.discovery.EligibilityPolicy;
 import view.explore.ExploreView;
 
 class ExploreDemoTest {
+  /**
+   * Verifies configured launch uses the same distance for ranking and the issued preview.
+   *
+   * @throws Exception if configured launch uses the same distance for ranking and the issued preview fails
+   */
   @Test
   void configuredLaunchUsesTheSameDistanceForRankingAndTheIssuedPreview() throws Exception {
     // Put the two demo city centres at the same point. Morgan ties Casey on distance
@@ -41,6 +46,15 @@ class ExploreDemoTest {
     assertEquals("Morgan", next.getDisplayName());
     assertEquals("Same area", next.getDistanceLabel().orElseThrow());
   }
+  /**
+   * Handles next card behavior.
+   *
+   * @param cards the cards value
+   *
+   * @return the next card result
+   *
+   * @throws InterruptedException if next card fails
+   */
 
   private static Card nextCard(LinkedBlockingQueue<Card> cards) throws InterruptedException {
     Card card = cards.poll(5, TimeUnit.SECONDS);
@@ -56,16 +70,31 @@ class ExploreDemoTest {
     RecordingView(LinkedBlockingQueue<Card> cards) {
       this.cards = cards;
     }
+  /**
+   * Handles is showing behavior.
+   *
+   * @return the is showing result
+   */
 
     @Override
     public boolean isShowing() {
       return true;
     }
+  /**
+   * Verifies set interaction listener.
+   *
+   * @param listener the listener value
+   */
 
     @Override
     public void setInteractionListener(Consumer<String> listener) {
       interaction = listener;
     }
+  /**
+   * Verifies display discovery result.
+   *
+   * @param model the model value
+   */
 
     @Override
     public void displayDiscoveryResult(DiscoveryViewModel model) {

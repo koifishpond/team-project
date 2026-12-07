@@ -19,6 +19,9 @@ class MatchDataAccessObjectTest {
   private int bob;
   private int cara;
   private MatchDataAccessObject store;
+  /**
+   * Initializes test fixtures before each test.
+   */
 
   @BeforeEach
   void setUp() {
@@ -34,6 +37,9 @@ class MatchDataAccessObjectTest {
     cara = caraProfile.getUserId();
     store = new MatchDataAccessObject(profiles);
   }
+  /**
+   * Verifies saved match is found for both users.
+   */
 
   @Test
   void savedMatchIsFoundForBothUsers() {
@@ -43,6 +49,9 @@ class MatchDataAccessObjectTest {
     assertEquals(1, store.getMatchesFor(bob).size());
     assertEquals(0, store.getMatchesFor(cara).size());
   }
+  /**
+   * Verifies saving the same pair twice does not duplicate.
+   */
 
   @Test
   void savingTheSamePairTwiceDoesNotDuplicate() {
@@ -51,6 +60,9 @@ class MatchDataAccessObjectTest {
 
     assertEquals(1, store.getMatchesFor(alice).size());
   }
+  /**
+   * Verifies blocks only go one way.
+   */
 
   @Test
   void blocksOnlyGoOneWay() {
@@ -59,12 +71,18 @@ class MatchDataAccessObjectTest {
     assertTrue(store.hasBlocked(alice, bob));
     assertFalse(store.hasBlocked(bob, alice));
   }
+  /**
+   * Verifies display name comes from the profile.
+   */
 
   @Test
   void displayNameComesFromTheProfile() {
     assertEquals("alice", store.getDisplayName(alice));
     assertNull(store.getDisplayName(999999999));
   }
+  /**
+   * Verifies ended match is no longer active.
+   */
 
   @Test
   void endedMatchIsNoLongerActive() {

@@ -18,6 +18,11 @@ class PreferenceDiscoveryBridgeTest {
   private static final ProfileId ALEX = new ProfileId(100000001);
 
   private static final ProfileId MORGAN = new ProfileId(100000002);
+  /**
+   * Handles preference behavior.
+   *
+   * @return the preference result
+   */
 
   private Preference preference() {
     Preference preference = new Preference(ALEX.getValue());
@@ -30,6 +35,9 @@ class PreferenceDiscoveryBridgeTest {
 
     return preference;
   }
+  /**
+   * Verifies initializes discovery profile from preferences.
+   */
 
   @Test
   void initializesDiscoveryProfileFromPreferences() {
@@ -51,6 +59,9 @@ class PreferenceDiscoveryBridgeTest {
 
     assertEquals("Alex Smith", profile.getFields().getDisplayName().orElseThrow());
   }
+  /**
+   * Verifies cannot initialize another users profile.
+   */
 
   @Test
   void cannotInitializeAnotherUsersProfile() {
@@ -66,6 +77,9 @@ class PreferenceDiscoveryBridgeTest {
 
     assertTrue(data.getOwnedProfile(token, MORGAN).isEmpty());
   }
+  /**
+   * Verifies does not overwrite existing profile.
+   */
 
   @Test
   void doesNotOverwriteExistingProfile() {
@@ -90,6 +104,9 @@ class PreferenceDiscoveryBridgeTest {
 
     assertEquals("Alex Smith", existing.getFields().getDisplayName().orElseThrow());
   }
+  /**
+   * Verifies invalid preferences can be corrected and resubmitted.
+   */
 
   @Test
   void invalidPreferencesCanBeCorrectedAndResubmitted() {
@@ -116,6 +133,9 @@ class PreferenceDiscoveryBridgeTest {
 
     assertTrue(data.getOwnedProfile(token, ALEX).isPresent());
   }
+  /**
+   * Verifies initialized profile can be published.
+   */
 
   @Test
   void initializedProfileCanBePublished() {

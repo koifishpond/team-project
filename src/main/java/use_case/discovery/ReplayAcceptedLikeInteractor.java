@@ -6,6 +6,11 @@ import java.util.Objects;
 public final class ReplayAcceptedLikeInteractor {
   private final AcceptedLikeDataAccessInterface acceptedLikes;
 
+  /**
+   * Creates a new ReplayAcceptedLikeInteractor.
+    *
+   * @param acceptedLikes the accepted likes
+   */
   public ReplayAcceptedLikeInteractor(AcceptedLikeDataAccessInterface acceptedLikes) {
     this.acceptedLikes = Objects.requireNonNull(acceptedLikes);
   }

@@ -50,15 +50,28 @@ class ChatTwoAccountsPersistenceTest {
               token);
       login = new LoginInteractor(profiles, new LoginPresenter(loginState, token));
     }
+  /**
+   * Verifies log in.
+   *
+   * @param username the username value
+   */
 
     void logIn(String username) {
       login.execute(new LoginInputData(username, "secret"));
     }
+  /**
+   * Verifies log out.
+   */
 
     void logOut() {
       token.clear();
     }
   }
+  /**
+   * Verifies two saved profiles share one conversation across logins and restarts.
+   *
+   * @param temp the temp value
+   */
 
   @Test
   void twoSavedProfilesShareOneConversationAcrossLoginsAndRestarts(@TempDir Path temp)

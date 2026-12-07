@@ -16,6 +16,9 @@ import interfaceadapter.profile.createprofile.ProfileViewModel;
 import org.junit.jupiter.api.Test;
 
 class ProfileCreationTest {
+  /**
+   * Verifies controller creates and persists profile.
+   */
 
   @Test
   void controllerCreatesAndPersistsProfile() {
@@ -34,6 +37,9 @@ class ProfileCreationTest {
     assertTrue(viewModel.getState().isSuccess());
     assertEquals("alice", viewModel.getState().getUsername());
   }
+  /**
+   * Verifies duplicate username is rejected without replacing profile.
+   */
 
   @Test
   void duplicateUsernameIsRejectedWithoutReplacingProfile() {
@@ -52,6 +58,9 @@ class ProfileCreationTest {
     assertFalse(viewModel.getState().isSuccess());
     assertEquals("Username already exists.", viewModel.getState().getMessage());
   }
+  /**
+   * Verifies duplicate email is rejected without saving profile.
+   */
 
   @Test
   void duplicateEmailIsRejectedWithoutSavingProfile() {
@@ -70,6 +79,9 @@ class ProfileCreationTest {
     assertFalse(viewModel.getState().isSuccess());
     assertEquals("Email already exists.", viewModel.getState().getMessage());
   }
+  /**
+   * Verifies duplicate phone number is rejected without saving profile.
+   */
 
   @Test
   void duplicatePhoneNumberIsRejectedWithoutSavingProfile() {
@@ -88,6 +100,9 @@ class ProfileCreationTest {
     assertFalse(viewModel.getState().isSuccess());
     assertEquals("Phone number already exists.", viewModel.getState().getMessage());
   }
+  /**
+   * Verifies blank username is rejected.
+   */
 
   @Test
   void blankUsernameIsRejected() {
@@ -104,6 +119,9 @@ class ProfileCreationTest {
     assertFalse(viewModel.getState().isSuccess());
     assertEquals("Username cannot be empty.", viewModel.getState().getMessage());
   }
+  /**
+   * Verifies blank password is rejected.
+   */
 
   @Test
   void blankPasswordIsRejected() {
@@ -119,6 +137,9 @@ class ProfileCreationTest {
     assertFalse(viewModel.getState().isSuccess());
     assertEquals("Password cannot be empty.", viewModel.getState().getMessage());
   }
+  /**
+   * Verifies email without at sign is rejected.
+   */
 
   @Test
   void emailWithoutAtSignIsRejected() {
@@ -134,6 +155,9 @@ class ProfileCreationTest {
     assertFalse(viewModel.getState().isSuccess());
     assertEquals("Email must contain an @ symbol.", viewModel.getState().getMessage());
   }
+  /**
+   * Verifies phone number must contain exactly ten digits.
+   */
 
   @Test
   void phoneNumberMustContainExactlyTenDigits() {

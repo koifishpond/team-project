@@ -19,6 +19,11 @@ public class ProfileHomeView extends JPanel {
   /** Handles navigation to a selected section. */
   @FunctionalInterface
   public interface NavigationHandler {
+    /**
+     * Opens the selected profile section.
+     *
+     * @param section the section to open
+     */
     void openSection(Section section);
   }
 
@@ -30,6 +35,15 @@ public class ProfileHomeView extends JPanel {
     add(createButton("Edit Preference", Section.EDIT_PREFERENCE, navigationHandler));
     add(createButton("Log out", Section.LOGOUT, navigationHandler));
   }
+  /**
+   * Handles create button behavior.
+   *
+   * @param label the label value
+   * @param section the section value
+   * @param navigationHandler the navigationHandler value
+   *
+   * @return the create button result
+   */
 
   private JButton createButton(String label, Section section, NavigationHandler navigationHandler) {
     JButton button = new JButton(label);

@@ -45,6 +45,11 @@ final class PersistentDiscoveryDecisionsTest {
       Clock.fixed(Instant.parse("2026-11-29T19:00:00Z"), ZoneOffset.UTC);
   private static final ProfileId ALEX = new ProfileId(100000001);
   private static final ProfileId MORGAN = new ProfileId(100000002);
+  /**
+   * Verifies like made before restart completes match after restart.
+   *
+   * @throws IOException if like made before restart completes match after restart fails
+   */
 
   @TempDir Path temp;
 
@@ -66,6 +71,11 @@ final class PersistentDiscoveryDecisionsTest {
     App third = start();
     assertNotNull(third.matches.getActiveMatch(ALEX.getValue(), MORGAN.getValue()));
   }
+  /**
+   * Verifies restored mutual match save failure can be retried.
+   *
+   * @throws IOException if restored mutual match save failure can be retried fails
+   */
 
   @Test
   void restoredMutualMatchSaveFailureCanBeRetried() throws IOException {
@@ -108,6 +118,11 @@ final class PersistentDiscoveryDecisionsTest {
 
     assertNotNull(third.matches.getActiveMatch(ALEX.getValue(), MORGAN.getValue()));
   }
+  /**
+   * Verifies dislike stays hidden after restart.
+   *
+   * @throws IOException if dislike stays hidden after restart fails
+   */
 
   @Test
   void dislikeStaysHiddenAfterRestart() throws IOException {
@@ -118,6 +133,13 @@ final class PersistentDiscoveryDecisionsTest {
     assertEquals(NextPreviewOutputData.Status.EMPTY, second.next(second.alex).getStatus());
     assertTrue(second.matches.getMatchesFor(ALEX.getValue()).isEmpty());
   }
+  /**
+   * Handles start behavior.
+   *
+   * @return the start result
+   *
+   * @throws IOException if start fails
+   */
 
   private App start() throws IOException {
     return new App(temp.resolve("matches.json"), temp.resolve("discovery.json"));
@@ -143,6 +165,15 @@ final class PersistentDiscoveryDecisionsTest {
       morgan = publish(MORGAN, "Morgan", "MISSISSAUGA");
       data.usePersistentDecisions(new PairDecisionFile(decisionFile));
     }
+  /**
+   * Handles publish behavior.
+   *
+   * @param user the user value
+   * @param name the name value
+   * @param area the area value
+   *
+   * @return the publish result
+   */
 
     private UUID publish(ProfileId user, String name, String area) {
       UUID token = data.startSession(user);
@@ -169,6 +200,13 @@ final class PersistentDiscoveryDecisionsTest {
               .getStatus());
       return token;
     }
+  /**
+   * Handles next behavior.
+   *
+   * @param token the token value
+   *
+   * @return the next result
+   */
 
     DiscoveryViewModel next(UUID token) {
       List<DiscoveryViewModel> results = new ArrayList<>();
@@ -189,6 +227,13 @@ final class PersistentDiscoveryDecisionsTest {
       assertEquals(NextPreviewOutputData.Status.READY, result.getStatus());
       return result.getCard().orElseThrow();
     }
+  /**
+   * Verifies act.
+   *
+   * @param token the token value
+   * @param card the card value
+   * @param type the type value
+   */
 
     void act(UUID token, DiscoveryViewModel.Card card, FeedbackEvent.Type type) {
       UUID exposure = card.getPreviewToken().orElseThrow();

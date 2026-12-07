@@ -30,6 +30,11 @@ import view.chat.ChatView;
 import view.managematches.MatchesView;
 
 class ChatNavigationIntegrationTest {
+  /**
+   * Verifies matches open chat callback shows history and sends text.
+   *
+   * @throws Exception if matches open chat callback shows history and sends text fails
+   */
   @Test
   void matchesOpenChatCallbackShowsHistoryAndSendsText() throws Exception {
     SwingUtilities.invokeAndWait(
@@ -85,6 +90,14 @@ class ChatNavigationIntegrationTest {
           assertFalse(input.isEnabled());
         });
   }
+  /**
+   * Handles button behavior.
+   *
+   * @param parent the parent value
+   * @param text the text value
+   *
+   * @return the button result
+   */
 
   private static JButton button(Container parent, String text) {
     for (Component component : parent.getComponents()) {
@@ -100,6 +113,12 @@ class ChatNavigationIntegrationTest {
     }
     return null;
   }
+  /**
+   * Handles component behavior.
+   *
+   * @param parent the parent value
+   * @param type the type value
+   */
 
   private static <T extends Component> T component(Container parent, Class<T> type) {
     for (Component child : parent.getComponents()) {

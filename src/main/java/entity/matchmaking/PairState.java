@@ -28,34 +28,74 @@ public final class PairState {
     this.suppressedInCurrentSession = suppressedInCurrentSession;
   }
 
+  /**
+   * Performs clear.
+   *
+   * @return the requested value
+   */
   public static PairState clear() {
     return new PairState(false, false, false, false, false, false, false);
   }
 
+  /**
+   * Performs viewer blocked candidate.
+   *
+   * @return the requested value
+   */
   public boolean viewerBlockedCandidate() {
     return viewerBlockedCandidate;
   }
 
+  /**
+   * Performs candidate blocked viewer.
+   *
+   * @return the requested value
+   */
   public boolean candidateBlockedViewer() {
     return candidateBlockedViewer;
   }
 
+  /**
+   * Performs viewer liked candidate.
+   *
+   * @return the requested value
+   */
   public boolean viewerLikedCandidate() {
     return viewerLikedCandidate;
   }
 
+  /**
+   * Performs matched.
+   *
+   * @return the requested value
+   */
   public boolean matched() {
     return matched;
   }
 
+  /**
+   * Performs viewer disliked candidate.
+   *
+   * @return the requested value
+   */
   public boolean viewerDislikedCandidate() {
     return viewerDislikedCandidate;
   }
 
+  /**
+   * Performs viewer reported candidate.
+   *
+   * @return the requested value
+   */
   public boolean viewerReportedCandidate() {
     return viewerReportedCandidate;
   }
 
+  /**
+   * Performs suppressed in current session.
+   *
+   * @return the requested value
+   */
   public boolean suppressedInCurrentSession() {
     return suppressedInCurrentSession;
   }

@@ -16,14 +16,29 @@ public final class OpenProfileInputData {
     this.exposureId = Objects.requireNonNull(exposureId);
   }
 
+  /**
+   * Returns the request id.
+    *
+   * @return the request id
+   */
   public UUID getRequestId() {
     return requestId;
   }
 
+  /**
+   * Returns the session token.
+    *
+   * @return the session token
+   */
   public UUID getSessionToken() {
     return sessionToken;
   }
 
+  /**
+   * Returns the exposure id.
+    *
+   * @return the exposure id
+   */
   public UUID getExposureId() {
     return exposureId;
   }

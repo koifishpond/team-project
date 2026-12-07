@@ -10,6 +10,11 @@ public class ProfileDataAccessObject
     implements ProfileDataAccessInterface, LoginDataAccessInterface {
   private final ProfileDatabase profileDatabase;
 
+  /**
+   * Creates a new ProfileDataAccessObject instance.
+   *
+   * @param profileDatabase the profile database value
+   */
   public ProfileDataAccessObject(ProfileDatabase profileDatabase) {
     this.profileDatabase = profileDatabase;
   }

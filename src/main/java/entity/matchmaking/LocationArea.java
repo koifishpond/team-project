@@ -17,14 +17,29 @@ public enum LocationArea {
     this.longitude = longitude;
   }
 
+  /**
+   * Returns the label.
+   *
+   * @return the requested value
+   */
   public String getLabel() {
     return label;
   }
 
+  /**
+   * Returns the latitude.
+   *
+   * @return the requested value
+   */
   public double getLatitude() {
     return latitude;
   }
 
+  /**
+   * Returns the longitude.
+   *
+   * @return the requested value
+   */
   public double getLongitude() {
     return longitude;
   }

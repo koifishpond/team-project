@@ -23,6 +23,11 @@ public class PersistentPreferenceDataAccess implements PreferenceDataAccessInter
   private final Path saveFile;
   private final ObjectMapper objectMapper = new ObjectMapper();
 
+  /**
+   * Creates a new PersistentPreferenceDataAccess instance.
+   *
+   * @param saveFile the save file value
+   */
   public PersistentPreferenceDataAccess(Path saveFile) {
     this.saveFile = saveFile;
   }
@@ -101,10 +106,17 @@ public class PersistentPreferenceDataAccess implements PreferenceDataAccessInter
     }
   }
 
+  /**
+   * Performs text.
+   *
+   * @param field the field value
+   * @return the requested value
+   */
   private static String text(JsonNode node, String field) {
     return node.hasNonNull(field) ? node.get(field).asText() : null;
   }
 
+  /** Performs save. */
   private void save() {
     try {
       ObjectNode root = objectMapper.createObjectNode();

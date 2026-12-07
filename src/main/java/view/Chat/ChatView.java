@@ -64,6 +64,9 @@ public class ChatView extends JPanel {
           }
         });
   }
+  /**
+   * Verifies send message.
+   */
 
   private void sendMessage() {
     ChatOutputData conversation = viewModel.getConversation();
@@ -71,6 +74,9 @@ public class ChatView extends JPanel {
       controller.sendMessage(conversation.getPartnerUserId(), messageField.getText());
     }
   }
+  /**
+   * Verifies render conversation.
+   */
 
   private void renderConversation() {
     ChatOutputData conversation = viewModel.getConversation();

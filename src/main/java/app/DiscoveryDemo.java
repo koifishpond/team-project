@@ -130,6 +130,16 @@ public final class DiscoveryDemo {
             + metrics.firstOpens());
   }
 
+  /**
+   * Performs seed.
+   *
+   * @param data the data value
+   * @param token the token value
+   * @param id the id value
+   * @param name the name value
+   * @param area the area value
+   * @param isViewer the is viewer value
+   */
   private static void seed(
       InMemoryDiscoveryDataAccess data,
       UUID token,
@@ -152,6 +162,11 @@ public final class DiscoveryDemo {
     requireSuccess(data.commit(token, id, 2, InMemoryDiscoveryDataAccess.Operation.PUBLISH, null));
   }
 
+  /**
+   * Performs require success.
+   *
+   * @param result the result value
+   */
   private static void requireSuccess(ProfileCommitResult result) {
     if (result.getStatus() != ProfileCommitResult.Status.SUCCESS) {
       throw new IllegalStateException("Fixture setup: " + result.getStatus());

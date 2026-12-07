@@ -24,6 +24,12 @@ public final class InteractionOutputData {
   private final Status status;
   private final Rejection rejection;
 
+  /**
+   * Creates a new InteractionOutputData.
+    *
+   * @param event the event
+   * @param result the result
+   */
   InteractionOutputData(FeedbackEvent event, FeedbackResult result) {
     eventId = event.id();
     exposureId = event.exposureId();
@@ -53,14 +59,29 @@ public final class InteractionOutputData {
     }
   }
 
+  /**
+   * Returns the event id.
+    *
+   * @return the event id
+   */
   public UUID getEventId() {
     return eventId;
   }
 
+  /**
+   * Returns the exposure id.
+    *
+   * @return the exposure id
+   */
   public UUID getExposureId() {
     return exposureId;
   }
 
+  /**
+   * Returns the status.
+    *
+   * @return the status
+   */
   public Status getStatus() {
     return status;
   }

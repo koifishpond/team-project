@@ -28,6 +28,16 @@ public final class NextPreviewInteractor implements NextPreviewInputBoundary {
   private final Clock clock;
   private final Optional<PreviewOfferDataAccessInterface> offers;
 
+  /**
+   * Creates a new NextPreviewInteractor.
+    *
+   * @param sessions the sessions
+   * @param discovery the discovery
+   * @param output the output
+   * @param eligibility the eligibility
+   * @param scorer the scorer
+   * @param clock the clock
+   */
   public NextPreviewInteractor(
       ViewerSessionDataAccessInterface sessions,
       DiscoveryDataAccessInterface discovery,
@@ -38,6 +48,17 @@ public final class NextPreviewInteractor implements NextPreviewInputBoundary {
     this(sessions, discovery, output, eligibility, scorer, clock, Optional.empty());
   }
 
+  /**
+   * Creates a new NextPreviewInteractor.
+    *
+   * @param sessions the sessions
+   * @param discovery the discovery
+   * @param output the output
+   * @param eligibility the eligibility
+   * @param scorer the scorer
+   * @param clock the clock
+   * @param offers the offers
+   */
   public NextPreviewInteractor(
       ViewerSessionDataAccessInterface sessions,
       DiscoveryDataAccessInterface discovery,
@@ -49,6 +70,17 @@ public final class NextPreviewInteractor implements NextPreviewInputBoundary {
     this(sessions, discovery, output, eligibility, scorer, clock, Optional.of(offers));
   }
 
+  /**
+   * Creates a new NextPreviewInteractor.
+    *
+   * @param sessions the sessions
+   * @param discovery the discovery
+   * @param output the output
+   * @param eligibility the eligibility
+   * @param scorer the scorer
+   * @param clock the clock
+   * @param offers the offers
+   */
   private NextPreviewInteractor(
       ViewerSessionDataAccessInterface sessions,
       DiscoveryDataAccessInterface discovery,
@@ -66,6 +98,11 @@ public final class NextPreviewInteractor implements NextPreviewInputBoundary {
     this.offers = offers;
   }
 
+  /**
+   * Performs the execute operation.
+    *
+   * @param input the input
+   */
   @Override
   public void execute(NextPreviewInputData input) {
     Objects.requireNonNull(input);
@@ -80,6 +117,13 @@ public final class NextPreviewInteractor implements NextPreviewInputBoundary {
     output.present(result);
   }
 
+  /**
+   * Performs the select operation.
+    *
+   * @param input the input
+   * @param date the date
+   * @return the select
+   */
   private NextPreviewOutputData select(NextPreviewInputData input, LocalDate date) {
     SessionReadResult session = sessions.resolve(input.getSessionToken());
     if (session.getStatus() == SessionReadResult.Status.SESSION_EXPIRED) {
@@ -142,6 +186,14 @@ public final class NextPreviewInteractor implements NextPreviewInputBoundary {
     private final double score;
     private final OptionalInt distance;
 
+    /**
+     * Performs the ranked candidate operation.
+      *
+     * @param candidate the candidate
+     * @param score the score
+     * @param distance the distance
+     * @return the ranked candidate
+     */
     private RankedCandidate(CandidateSnapshot candidate, double score, OptionalInt distance) {
       this.candidate = candidate;
       this.score = score;
@@ -149,6 +201,13 @@ public final class NextPreviewInteractor implements NextPreviewInputBoundary {
     }
   }
 
+  /**
+   * Performs the outcome operation.
+    *
+   * @param input the input
+   * @param status the status
+   * @return the outcome
+   */
   private NextPreviewOutputData outcome(
       NextPreviewInputData input, NextPreviewOutputData.Status status) {
     return new NextPreviewOutputData(input.getRequestId(), status, Optional.empty());

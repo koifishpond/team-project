@@ -23,6 +23,13 @@ public final class ProfileCommitResult {
   private final DiscoveryProfile profile;
   private final Map<String, FieldError> fieldErrors;
 
+  /**
+   * Creates a new ProfileCommitResult.
+    *
+   * @param status the status
+   * @param profile the profile
+   * @param errors the errors
+   */
   private ProfileCommitResult(
       Status status, DiscoveryProfile profile, Map<String, FieldError> errors) {
     this.status = Objects.requireNonNull(status);
@@ -30,6 +37,12 @@ public final class ProfileCommitResult {
     fieldErrors = Map.copyOf(errors);
   }
 
+  /**
+   * Performs the success operation.
+    *
+   * @param profile the profile
+   * @return the success
+   */
   public static ProfileCommitResult success(DiscoveryProfile profile) {
     return new ProfileCommitResult(Status.SUCCESS, Objects.requireNonNull(profile), Map.of());
   }
@@ -50,14 +63,29 @@ public final class ProfileCommitResult {
     return new ProfileCommitResult(Status.VALIDATION_FAILED, null, errors);
   }
 
+  /**
+   * Returns the status.
+    *
+   * @return the status
+   */
   public Status getStatus() {
     return status;
   }
 
+  /**
+   * Returns the profile.
+    *
+   * @return the profile
+   */
   public Optional<DiscoveryProfile> getProfile() {
     return Optional.ofNullable(profile);
   }
 
+  /**
+   * Returns the field errors.
+    *
+   * @return the field errors
+   */
   public Map<String, FieldError> getFieldErrors() {
     return fieldErrors;
   }

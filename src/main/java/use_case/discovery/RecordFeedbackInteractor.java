@@ -7,12 +7,23 @@ public final class RecordFeedbackInteractor implements RecordInteractionInputBou
   private final FeedbackDataAccessInterface feedback;
   private final InteractionOutputBoundary output;
 
+  /**
+   * Creates a new RecordFeedbackInteractor.
+    *
+   * @param feedback the feedback
+   * @param output the output
+   */
   public RecordFeedbackInteractor(
       FeedbackDataAccessInterface feedback, InteractionOutputBoundary output) {
     this.feedback = Objects.requireNonNull(feedback);
     this.output = Objects.requireNonNull(output);
   }
 
+  /**
+   * Performs the execute operation.
+    *
+   * @param input the input
+   */
   @Override
   public void execute(InteractionInputData input) {
     FeedbackResult result;

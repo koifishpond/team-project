@@ -103,6 +103,12 @@ public final class ManageMatchesDemo {
         });
   }
 
+  /**
+   * Adds profile.
+   *
+   * @param phone the phone value
+   * @return the requested value
+   */
   private static Profile addProfile(
       ProfileDataAccessObject profiles, String username, String phone) {
     Profile profile = new Profile(username, "password", username + "@example.com", phone);

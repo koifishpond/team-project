@@ -15,14 +15,29 @@ public class MatchSummary {
     this.matchedAt = matchedAt;
   }
 
+  /**
+   * Returns the other user id.
+    *
+   * @return the other user id
+   */
   public int getOtherUserId() {
     return otherUserId;
   }
 
+  /**
+   * Returns the display name.
+    *
+   * @return the display name
+   */
   public String getDisplayName() {
     return displayName;
   }
 
+  /**
+   * Returns the matched at.
+    *
+   * @return the matched at
+   */
   public Instant getMatchedAt() {
     return matchedAt;
   }

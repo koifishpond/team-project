@@ -22,18 +22,38 @@ public final class DiscoveryProfile {
     this.fields = Objects.requireNonNull(fields);
   }
 
+  /**
+   * Returns the profile id.
+   *
+   * @return the requested value
+   */
   public ProfileId getProfileId() {
     return profileId;
   }
 
+  /**
+   * Returns the profile revision.
+   *
+   * @return the requested value
+   */
   public long getProfileRevision() {
     return profileRevision;
   }
 
+  /**
+   * Returns the discovery status.
+   *
+   * @return the requested value
+   */
   public DiscoveryStatus getDiscoveryStatus() {
     return discoveryStatus;
   }
 
+  /**
+   * Returns the fields.
+   *
+   * @return the requested value
+   */
   public ProfileFields getFields() {
     return fields;
   }

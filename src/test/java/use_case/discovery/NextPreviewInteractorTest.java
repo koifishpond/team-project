@@ -27,6 +27,13 @@ class NextPreviewInteractorTest {
   private final Clock clock = Clock.fixed(Instant.parse("2026-11-17T02:00:00Z"), ZoneOffset.UTC);
   private final ResolvedViewer viewer =
       new ResolvedViewer(new ProfileId(100000001), UUID.randomUUID(), UUID.randomUUID());
+  /**
+   * Handles profile behavior.
+   *
+   * @param id the id value
+   *
+   * @return the profile result
+   */
 
   private DiscoveryProfile profile(int id) {
     ProfileFields.Input in = new ProfileFields.Input();
@@ -36,15 +43,34 @@ class NextPreviewInteractorTest {
     return new DiscoveryProfile(
         new ProfileId(id), 1, DiscoveryStatus.ACTIVE, ProfileFields.from(in, date));
   }
+  /**
+   * Handles candidate behavior.
+   *
+   * @param id the id value
+   *
+   * @return the candidate result
+   */
 
   private CandidateSnapshot candidate(int id) {
     DiscoveryProfile p = profile(id);
     return new CandidateSnapshot(p.matchingOn(date), p.publicOn(date), PairState.clear());
   }
+  /**
+   * Handles snapshot behavior.
+   *
+   * @param candidates the candidates value
+   *
+   * @return the snapshot result
+   */
 
   private DiscoverySnapshot snapshot(List<CandidateSnapshot> candidates) {
     return new DiscoverySnapshot(1, 1, date, profile(100000001).matchingOn(date), candidates);
   }
+  /**
+   * Handles invoke behavior.
+   *
+   * @return the invoke result
+   */
 
   private NextPreviewOutputData invoke(
       ViewerSessionDataAccessInterface sessions, DiscoveryDataAccessInterface data) {
@@ -57,6 +83,9 @@ class NextPreviewInteractorTest {
     assertEquals(request, outputs.get(0).getRequestId());
     return outputs.get(0);
   }
+  /**
+   * Verifies deterministic numeric tie across shuffles and repeated reads.
+   */
 
   @Test
   void deterministicNumericTieAcrossShufflesAndRepeatedReads() {
@@ -75,6 +104,9 @@ class NextPreviewInteractorTest {
       assertEquals(date, result.getSelectedCandidate().orElseThrow().getEffectiveDate());
     }
   }
+  /**
+   * Verifies expired and unavailable sessions never read candidate data.
+   */
 
   @Test
   void expiredAndUnavailableSessionsNeverReadCandidateData() {
@@ -92,6 +124,9 @@ class NextPreviewInteractorTest {
         invoke(t -> SessionReadResult.failure(SessionReadResult.Status.UNAVAILABLE), unread)
             .getStatus());
   }
+  /**
+   * Verifies empty missing viewer and read failures are distinct and correlated.
+   */
 
   @Test
   void emptyMissingViewerAndReadFailuresAreDistinctAndCorrelated() {
@@ -132,6 +167,9 @@ class NextPreviewInteractorTest {
                 })
             .getStatus());
   }
+  /**
+   * Verifies snapshot date and authenticated identity must match request.
+   */
 
   @Test
   void snapshotDateAndAuthenticatedIdentityMustMatchRequest() {
@@ -177,6 +215,9 @@ class NextPreviewInteractorTest {
                             List.of())))
             .getStatus());
   }
+  /**
+   * Verifies malformed stored structure becomes unavailable read.
+   */
 
   @Test
   void malformedStoredStructureBecomesUnavailableRead() {
@@ -222,6 +263,9 @@ class NextPreviewInteractorTest {
     assertEquals(1, frozen.getCandidates().size());
     assertThrows(UnsupportedOperationException.class, () -> frozen.getCandidates().clear());
   }
+  /**
+   * Verifies presenter failure and programming errors are never retried or mislabelled.
+   */
 
   @Test
   void presenterFailureAndProgrammingErrorsAreNeverRetriedOrMislabelled() {
@@ -258,6 +302,9 @@ class NextPreviewInteractorTest {
         IllegalStateException.class,
         () -> broken.execute(new NextPreviewInputData(UUID.randomUUID(), UUID.randomUUID())));
   }
+  /**
+   * Verifies invalid input and output combinations rejected.
+   */
 
   @Test
   void invalidInputAndOutputCombinationsRejected() {

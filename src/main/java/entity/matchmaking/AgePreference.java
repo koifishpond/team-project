@@ -18,14 +18,29 @@ public final class AgePreference {
     this.mode = Objects.requireNonNull(mode);
   }
 
+  /**
+   * Returns the min years.
+   *
+   * @return the requested value
+   */
   public int getMinYears() {
     return minYears;
   }
 
+  /**
+   * Returns the max years.
+   *
+   * @return the requested value
+   */
   public int getMaxYears() {
     return maxYears;
   }
 
+  /**
+   * Returns the mode.
+   *
+   * @return the requested value
+   */
   public PreferenceMode getMode() {
     return mode;
   }

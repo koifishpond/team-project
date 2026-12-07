@@ -8,6 +8,12 @@ import java.util.Map;
 public class PreferenceDatabase {
   private final Map<Integer, Preference> preferencesByUserId = new HashMap<>();
 
+  /**
+   * Returns the preference.
+   *
+   * @param userId the user id value
+   * @return the requested value
+   */
   public Preference getPreference(int userId) {
     return preferencesByUserId.get(userId);
   }
@@ -19,10 +25,21 @@ public class PreferenceDatabase {
     }
   }
 
+  /**
+   * Performs exists by user id.
+   *
+   * @param userId the user id value
+   * @return the requested value
+   */
   public boolean existsByUserId(int userId) {
     return preferencesByUserId.containsKey(userId);
   }
 
+  /**
+   * Performs delete preference.
+   *
+   * @param userId the user id value
+   */
   public void deletePreference(int userId) {
     preferencesByUserId.remove(userId);
   }

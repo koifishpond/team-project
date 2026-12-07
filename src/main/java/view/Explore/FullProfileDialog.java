@@ -76,11 +76,21 @@ public final class FullProfileDialog extends JDialog {
 
     addWindowFocusListener(
         new WindowAdapter() {
+          /**
+           * Verifies window lost focus.
+           *
+           * @param event the event value
+           */
           @Override
           public void windowLostFocus(final WindowEvent event) {
             previouslyFocused = false;
             lastTickNanos = System.nanoTime();
           }
+          /**
+           * Verifies window gained focus.
+           *
+           * @param event the event value
+           */
 
           @Override
           public void windowGainedFocus(final WindowEvent event) {
@@ -91,6 +101,11 @@ public final class FullProfileDialog extends JDialog {
 
     addWindowListener(
         new WindowAdapter() {
+          /**
+           * Verifies window closed.
+           *
+           * @param event the event value
+           */
           @Override
           public void windowClosed(final WindowEvent event) {
             stopTracking();

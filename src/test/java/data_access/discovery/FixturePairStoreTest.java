@@ -12,6 +12,9 @@ import usecase.discovery.ResolvedViewer;
 final class FixturePairStoreTest {
   private final FixturePairStore store = new FixturePairStore();
   private final ProfileId alex = new ProfileId(100000001), taylor = new ProfileId(100000002);
+  /**
+   * Verifies reseeding authoritative facts does not erase an accepted pass.
+   */
 
   @Test
   void reseedingAuthoritativeFactsDoesNotEraseAnAcceptedPass() {
@@ -22,6 +25,9 @@ final class FixturePairStoreTest {
     assertTrue(store.read(initial, taylor).orElseThrow().suppressedInCurrentSession());
     assertFalse(store.read(session(alex), taylor).orElseThrow().suppressedInCurrentSession());
   }
+  /**
+   * Verifies reverse pair shares blocks and matches but does not inherit outgoing dislike.
+   */
 
   @Test
   void reversePairSharesBlocksAndMatchesButDoesNotInheritOutgoingDislike() {
@@ -35,6 +41,13 @@ final class FixturePairStoreTest {
     store.match(alex, taylor);
     assertTrue(store.read(b, alex).orElseThrow().matched());
   }
+  /**
+   * Handles session behavior.
+   *
+   * @param profile the profile value
+   *
+   * @return the session result
+   */
 
   private static ResolvedViewer session(ProfileId profile) {
     return new ResolvedViewer(profile, UUID.randomUUID(), UUID.randomUUID());

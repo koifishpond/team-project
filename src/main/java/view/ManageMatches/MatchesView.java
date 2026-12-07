@@ -30,6 +30,9 @@ public class MatchesView extends JPanel {
   private final JButton openChatButton = new JButton("Open chat");
   private final JButton unmatchButton = new JButton("Unmatch");
   private final JButton blockButton = new JButton("Block");
+  /**
+   * Handles matches view behavior.
+   */
 
   public MatchesView(
       MatchesController controller, MatchesViewModel viewModel, IntConsumer onOpenChat) {
@@ -84,6 +87,9 @@ public class MatchesView extends JPanel {
     viewModel.addPropertyChangeListener(event -> refresh());
     updateButtons();
   }
+  /**
+   * Verifies open chat.
+   */
 
   private void openChat() {
     MatchesViewModel.Row selected = matchesList.getSelectedValue();
@@ -91,6 +97,9 @@ public class MatchesView extends JPanel {
       onOpenChat.accept(selected.getUserId());
     }
   }
+  /**
+   * Verifies confirm and unmatch.
+   */
 
   private void confirmAndUnmatch() {
     MatchesViewModel.Row selected = matchesList.getSelectedValue();
@@ -102,6 +111,9 @@ public class MatchesView extends JPanel {
       controller.unmatch(selected.getUserId());
     }
   }
+  /**
+   * Verifies confirm and block.
+   */
 
   private void confirmAndBlock() {
     MatchesViewModel.Row selected = matchesList.getSelectedValue();
@@ -113,6 +125,13 @@ public class MatchesView extends JPanel {
       controller.block(selected.getUserId());
     }
   }
+  /**
+   * Handles confirm behavior.
+   *
+   * @param question the question value
+   *
+   * @return the confirm result
+   */
 
   private boolean confirm(String question) {
     int answer =
@@ -124,6 +143,9 @@ public class MatchesView extends JPanel {
             JOptionPane.WARNING_MESSAGE);
     return answer == JOptionPane.YES_OPTION;
   }
+  /**
+   * Verifies update buttons.
+   */
 
   private void updateButtons() {
     boolean somethingSelected = matchesList.getSelectedValue() != null;
@@ -131,6 +153,9 @@ public class MatchesView extends JPanel {
     unmatchButton.setEnabled(somethingSelected);
     blockButton.setEnabled(somethingSelected);
   }
+  /**
+   * Verifies refresh.
+   */
 
   private void refresh() {
     Runnable update =

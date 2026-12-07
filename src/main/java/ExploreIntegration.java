@@ -212,6 +212,12 @@ public final class ExploreIntegration implements AutoCloseable {
   /** Viewing duration before opening the dialog. */
   private long dialogBaseMillis;
 
+  /**
+   * Performs present.
+   *
+   * @param render the render value
+   * @return the requested value
+   */
   private <T> Consumer<T> present(final Consumer<T> render) {
     return model ->
         SwingUtilities.invokeLater(
@@ -223,12 +229,18 @@ public final class ExploreIntegration implements AutoCloseable {
             });
   }
 
+  /**
+   * Performs visibility changed.
+   *
+   * @param event the event value
+   */
   private void visibilityChanged(final HierarchyEvent event) {
     if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0) {
       resumeIfVisible();
     }
   }
 
+  /** Performs resum isible. */
   private void resumeIfVisible() {
     if (closed || !view.isShowing()) {
       return;
@@ -249,6 +261,11 @@ public final class ExploreIntegration implements AutoCloseable {
     }
   }
 
+  /**
+   * Performs on visible.
+   *
+   * @param result the result value
+   */
   private void onVisible(final Runnable result) {
     if (view.isShowing()) {
       result.run();
@@ -260,6 +277,7 @@ public final class ExploreIntegration implements AutoCloseable {
   /** The most recently submitted command. */
   private Runnable command;
 
+  /** Performs next. */
   private void next() {
     exhausted = false;
     preview = null;
@@ -268,6 +286,11 @@ public final class ExploreIntegration implements AutoCloseable {
     submit(() -> previews.next(requestId, session.get()));
   }
 
+  /**
+   * Performs show preview.
+   *
+   * @param model the model value
+   */
   private void showPreview(final DiscoveryViewModel model) {
     exhausted = model.getStatus() == Status.EMPTY;
     switch (model.getStatus()) {
@@ -310,10 +333,20 @@ public final class ExploreIntegration implements AutoCloseable {
     }
   }
 
+  /**
+   * Performs token.
+   *
+   * @return the requested value
+   */
   private UUID token() {
     return preview.getCard().orElseThrow().getPreviewToken().orElseThrow();
   }
 
+  /**
+   * Performs action.
+   *
+   * @param action the action value
+   */
   private void action(final String action) {
     if (busy || closed || activeDialog != null) {
       return;
@@ -341,7 +374,6 @@ public final class ExploreIntegration implements AutoCloseable {
 
     if ("OPEN_PROFILE".equals(action)) {
       UUID requestId = UUID.randomUUID();
-
       submit(() -> interactions.open(requestId, session.get(), exposure));
 
       return;
@@ -368,10 +400,14 @@ public final class ExploreIntegration implements AutoCloseable {
       default:
         return;
     }
-
     deliver(FeedbackEvent.reaction(UUID.randomUUID(), exposure, ++sequence, type));
   }
 
+  /**
+   * Performs show details.
+   *
+   * @param model the model value
+   */
   private void showDetails(final DetailViewModel model) {
     switch (model.getStatus()) {
       case READY:
@@ -401,7 +437,6 @@ public final class ExploreIntegration implements AutoCloseable {
               } finally {
                 dialog.stopTracking();
                 activeDialog = null;
-
                 flushActiveView();
                 restorePreviewActions();
               }
@@ -422,12 +457,12 @@ public final class ExploreIntegration implements AutoCloseable {
     }
   }
 
+  /** Performs handl essio xpired. */
   private void handleSessionExpired() {
     preview = null;
     renderedToken = null;
     pendingEvent = null;
     retry = null;
-
     closeActiveDialog();
 
     activeViewMillis = 0;
@@ -439,6 +474,7 @@ public final class ExploreIntegration implements AutoCloseable {
     onVisible(requestLogin);
   }
 
+  /** Performs clos ctiv ialog. */
   private void closeActiveDialog() {
     if (activeDialog != null) {
       activeDialog.stopTracking();
@@ -446,6 +482,7 @@ public final class ExploreIntegration implements AutoCloseable {
     }
   }
 
+  /** Performs restor revie ctions. */
   private void restorePreviewActions() {
     if (!closed
         && !busy
@@ -458,12 +495,17 @@ public final class ExploreIntegration implements AutoCloseable {
     }
   }
 
+  /**
+   * Performs record active view.
+   *
+   * @param millis the millis value
+   */
   private void recordActiveView(final long millis) {
     activeViewMillis = Math.max(activeViewMillis, dialogBaseMillis + millis);
-
     flushActiveView();
   }
 
+  /** Performs flus ctiv iew. */
   private void flushActiveView() {
     if (closed || busy || retry != null || preview == null) {
       return;
@@ -474,15 +516,24 @@ public final class ExploreIntegration implements AutoCloseable {
     }
 
     pendingViewMillis = activeViewMillis;
-
     deliver(FeedbackEvent.activeView(UUID.randomUUID(), token(), ++sequence, pendingViewMillis));
   }
 
+  /**
+   * Performs deliver.
+   *
+   * @param event the event value
+   */
   private void deliver(final FeedbackEvent event) {
     pendingEvent = event;
     submit(() -> interactions.interact(session.get(), event));
   }
 
+  /**
+   * Performs show receipt.
+   *
+   * @param receipt the receipt value
+   */
   private void showReceipt(final InteractionViewModel receipt) {
     FeedbackEvent event = pendingEvent;
     if (event == null
@@ -522,7 +573,6 @@ public final class ExploreIntegration implements AutoCloseable {
           default:
             break;
         }
-
         flushActiveView();
         restorePreviewActions();
         break;
@@ -543,7 +593,6 @@ public final class ExploreIntegration implements AutoCloseable {
             view.displayError(receipt.getMessage());
           } else {
             restorePreviewActions();
-
             onVisible(() -> JOptionPane.showMessageDialog(view, receipt.getMessage()));
           }
         }
@@ -553,23 +602,39 @@ public final class ExploreIntegration implements AutoCloseable {
     }
   }
 
+  /**
+   * Performs show retry.
+   *
+   * @param message the message value
+   */
   private void showRetry(final String message) {
     retry = command;
     view.displayRetryableError(message);
   }
 
+  /**
+   * Performs submit.
+   *
+   * @param task the task value
+   */
   private void submit(final Runnable task) {
     command = task;
     retry = null;
     busy = true;
     view.setActionsEnabled(false);
     new SwingWorker<Void, Void>() {
+      /**
+       * Runs the active interaction task in a background thread.
+       *
+       * @return the completed worker result
+       */
       @Override
       protected Void doInBackground() {
         task.run();
         return null;
       }
 
+      /** Handles completion of the background interaction task. */
       @Override
       protected void done() {
         try {

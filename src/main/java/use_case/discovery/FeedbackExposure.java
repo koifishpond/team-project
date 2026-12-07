@@ -39,26 +39,56 @@ public final class FeedbackExposure {
     this.previewKeys = Set.copyOf(previewKeys);
   }
 
+  /**
+   * Performs the id operation.
+    *
+   * @return the id
+   */
   public UUID id() {
     return id;
   }
 
+  /**
+   * Performs the candidate operation.
+    *
+   * @return the candidate
+   */
   public ProfileId candidate() {
     return candidate;
   }
 
+  /**
+   * Performs the viewer revision operation.
+    *
+   * @return the viewer revision
+   */
   public long viewerRevision() {
     return viewerRevision;
   }
 
+  /**
+   * Performs the candidate revision operation.
+    *
+   * @return the candidate revision
+   */
   public long candidateRevision() {
     return candidateRevision;
   }
 
+  /**
+   * Performs the date operation.
+    *
+   * @return the date
+   */
   public LocalDate date() {
     return date;
   }
 
+  /**
+   * Performs the preview keys operation.
+    *
+   * @return the preview keys
+   */
   public Set<String> previewKeys() {
     return previewKeys;
   }

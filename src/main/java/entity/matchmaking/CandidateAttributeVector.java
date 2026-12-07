@@ -24,18 +24,40 @@ public final class CandidateAttributeVector {
     }
   }
 
+  /**
+   * Performs version.
+   *
+   * @return the requested value
+   */
   public int version() {
     return version;
   }
 
+  /**
+   * Performs dimension.
+   *
+   * @return the requested value
+   */
   public int dimension() {
     return values.length;
   }
 
+  /**
+   * Returns the known.
+   *
+   * @param index the index value
+   * @return the requested value
+   */
   public boolean isKnown(int index) {
     return known.get(index);
   }
 
+  /**
+   * Performs value at.
+   *
+   * @param index the index value
+   * @return the requested value
+   */
   public double valueAt(int index) {
     return values[index];
   }

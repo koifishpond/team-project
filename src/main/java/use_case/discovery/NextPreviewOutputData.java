@@ -21,16 +21,38 @@ public final class NextPreviewOutputData {
   private final SelectedCandidateData selectedCandidate;
   private final UUID previewToken;
 
+  /**
+   * Creates a new NextPreviewOutputData.
+    *
+   * @param requestId the request id
+   * @param status the status
+   * @param selected the selected
+   */
   public NextPreviewOutputData(
       UUID requestId, Status status, Optional<SelectedCandidateData> selected) {
     this(requestId, status, selected.orElse(null), null);
   }
 
+  /**
+   * Performs the ready operation.
+    *
+   * @param requestId the request id
+   * @param offer the offer
+   * @return the ready
+   */
   public static NextPreviewOutputData ready(UUID requestId, PreviewOffer offer) {
     return new NextPreviewOutputData(
         requestId, Status.READY, offer.getSelection(), offer.getToken());
   }
 
+  /**
+   * Creates a new NextPreviewOutputData.
+    *
+   * @param requestId the request id
+   * @param status the status
+   * @param selected the selected
+   * @param token the token
+   */
   private NextPreviewOutputData(
       UUID requestId, Status status, SelectedCandidateData selected, UUID token) {
     this.requestId = Objects.requireNonNull(requestId);
@@ -43,18 +65,38 @@ public final class NextPreviewOutputData {
     previewToken = token;
   }
 
+  /**
+   * Returns the request id.
+    *
+   * @return the request id
+   */
   public UUID getRequestId() {
     return requestId;
   }
 
+  /**
+   * Returns the status.
+    *
+   * @return the status
+   */
   public Status getStatus() {
     return status;
   }
 
+  /**
+   * Returns the selected candidate.
+    *
+   * @return the selected candidate
+   */
   public Optional<SelectedCandidateData> getSelectedCandidate() {
     return Optional.ofNullable(selectedCandidate);
   }
 
+  /**
+   * Returns the preview token.
+    *
+   * @return the preview token
+   */
   public Optional<UUID> getPreviewToken() {
     return Optional.ofNullable(previewToken);
   }

@@ -13,6 +13,9 @@ import interfaceadapter.profile.resetpassword.ResetPasswordViewModel;
 import org.junit.jupiter.api.Test;
 
 class ResetPasswordInteractorTest {
+  /**
+   * Verifies verifies account and updates stored password.
+   */
 
   @Test
   void verifiesAccountAndUpdatesStoredPassword() {
@@ -33,6 +36,9 @@ class ResetPasswordInteractorTest {
     assertEquals("new-password", database.getProfile("alice").getPassword());
     assertTrue(viewModel.getState().isCompleted());
   }
+  /**
+   * Verifies does not change password when email does not match.
+   */
 
   @Test
   void doesNotChangePasswordWhenEmailDoesNotMatch() {

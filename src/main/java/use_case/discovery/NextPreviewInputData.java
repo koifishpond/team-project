@@ -15,10 +15,20 @@ public final class NextPreviewInputData {
     this.sessionToken = Objects.requireNonNull(sessionToken);
   }
 
+  /**
+   * Returns the request id.
+    *
+   * @return the request id
+   */
   public UUID getRequestId() {
     return requestId;
   }
 
+  /**
+   * Returns the session token.
+    *
+   * @return the session token
+   */
   public UUID getSessionToken() {
     return sessionToken;
   }

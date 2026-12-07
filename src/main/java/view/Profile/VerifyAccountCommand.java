@@ -16,6 +16,9 @@ public final class VerifyAccountCommand implements ProfileCommand {
     this.username = username;
     this.email = email;
   }
+  /**
+   * Verifies execute.
+   */
 
   @Override
   public void execute() {

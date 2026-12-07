@@ -14,6 +14,16 @@ public final class DetailViewModel {
   private final List<String> lines;
   private final Set<String> renderedKeys;
 
+  /**
+   * Creates a new DetailViewModel.
+    *
+   * @param requestId the request id
+   * @param previewToken the preview token
+   * @param status the status
+   * @param heading the heading
+   * @param lines the lines
+   * @param renderedKeys the rendered keys
+   */
   DetailViewModel(
       UUID requestId,
       UUID previewToken,
@@ -29,10 +39,20 @@ public final class DetailViewModel {
     this.renderedKeys = Set.copyOf(renderedKeys);
   }
 
+  /**
+   * Returns the request id.
+    *
+   * @return the request id
+   */
   public UUID getRequestId() {
     return requestId;
   }
 
+  /**
+   * Returns the preview token.
+    *
+   * @return the preview token
+   */
   public UUID getPreviewToken() {
     return previewToken;
   }
@@ -41,14 +61,29 @@ public final class DetailViewModel {
     return status;
   }
 
+  /**
+   * Returns the heading.
+    *
+   * @return the heading
+   */
   public String getHeading() {
     return heading;
   }
 
+  /**
+   * Returns the lines.
+    *
+   * @return the lines
+   */
   public List<String> getLines() {
     return lines;
   }
 
+  /**
+   * Returns the rendered keys.
+    *
+   * @return the rendered keys
+   */
   public Set<String> getRenderedKeys() {
     return renderedKeys;
   }

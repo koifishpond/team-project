@@ -11,10 +11,20 @@ import usecase.discovery.InteractionOutputData;
 public final class InteractionPresenter implements InteractionOutputBoundary {
   private final Consumer<InteractionViewModel> view;
 
+  /**
+   * Creates a new InteractionPresenter.
+    *
+   * @param view the view
+   */
   public InteractionPresenter(Consumer<InteractionViewModel> view) {
     this.view = Objects.requireNonNull(view);
   }
 
+  /**
+   * Performs the present operation.
+    *
+   * @param output the output
+   */
   @Override
   public void present(InteractionOutputData output) {
     String message;

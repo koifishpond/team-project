@@ -12,6 +12,9 @@ final class InteractionBoundaryTest {
   private final UUID token = UUID.randomUUID();
   private final FeedbackEvent event =
       FeedbackEvent.reaction(UUID.randomUUID(), UUID.randomUUID(), 2, FeedbackEvent.Type.CLOSE);
+  /**
+   * Verifies storage failure produces one retryable receipt with original correlation.
+   */
 
   @Test
   void storageFailureProducesOneRetryableReceiptWithOriginalCorrelation() {
@@ -29,6 +32,9 @@ final class InteractionBoundaryTest {
     assertEquals(event.exposureId(), output.get(0).getExposureId());
     assertEquals(InteractionOutputData.Status.RETRYABLE_FAILURE, output.get(0).getStatus());
   }
+  /**
+   * Verifies a presenter failure never redelivers an accepted interaction.
+   */
 
   @Test
   void aPresenterFailureNeverRedeliversAnAcceptedInteraction() {

@@ -8,12 +8,23 @@ public class LoginInteractor implements LoginInputBoundary {
   private final LoginDataAccessInterface loginDataAccess;
   private final LoginOutputBoundary loginOutputBoundary;
 
+  /**
+   * Creates a new LoginInteractor.
+    *
+   * @param loginDataAccess the login data access
+   * @param loginOutputBoundary the login output boundary
+   */
   public LoginInteractor(
       LoginDataAccessInterface loginDataAccess, LoginOutputBoundary loginOutputBoundary) {
     this.loginDataAccess = loginDataAccess;
     this.loginOutputBoundary = loginOutputBoundary;
   }
 
+  /**
+   * Performs the execute operation.
+    *
+   * @param inputData the input data
+   */
   @Override
   public void execute(LoginInputData inputData) {
     String username = inputData.getUsername();

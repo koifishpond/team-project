@@ -23,18 +23,38 @@ public final class BackendAcceptedLike {
     }
   }
 
+  /**
+   * Performs the viewer operation.
+    *
+   * @return the viewer
+   */
   public ProfileId viewer() {
     return viewer;
   }
 
+  /**
+   * Performs the candidate operation.
+    *
+   * @return the candidate
+   */
   public ProfileId candidate() {
     return candidate;
   }
 
+  /**
+   * Performs the event operation.
+    *
+   * @return the event
+   */
   public FeedbackEvent event() {
     return event;
   }
 
+  /**
+   * Performs the accepted at operation.
+    *
+   * @return the accepted at
+   */
   public Instant acceptedAt() {
     return acceptedAt;
   }

@@ -8,11 +8,22 @@ public class UnmatchInteractor implements UnmatchInputBoundary {
   private final UnmatchDataAccessInterface dataAccess;
   private final UnmatchOutputBoundary presenter;
 
+  /**
+   * Creates a new UnmatchInteractor.
+    *
+   * @param dataAccess the data access
+   * @param presenter the presenter
+   */
   public UnmatchInteractor(UnmatchDataAccessInterface dataAccess, UnmatchOutputBoundary presenter) {
     this.dataAccess = dataAccess;
     this.presenter = presenter;
   }
 
+  /**
+   * Performs the execute operation.
+    *
+   * @param inputData the input data
+   */
   @Override
   public void execute(UnmatchInputData inputData) {
     int userId = inputData.getUserId();

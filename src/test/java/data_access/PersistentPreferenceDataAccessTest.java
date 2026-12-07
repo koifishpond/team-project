@@ -25,6 +25,11 @@ import usecase.discovery.EligibilityPolicy;
 import usecase.discovery.ProfileCommitResult;
 
 final class PersistentPreferenceDataAccessTest {
+  /**
+   * Verifies saved preference reloads with all fields.
+   *
+   * @throws IOException if saved preference reloads with all fields fails
+   */
   @TempDir Path temp;
 
   @Test
@@ -58,6 +63,11 @@ final class PersistentPreferenceDataAccessTest {
     assertTrue(after.existsByUserId(100000001));
     assertFalse(after.existsByUserId(100000002));
   }
+  /**
+   * Verifies publishes saved city immediately and at startup while legacy city remains unknown.
+   *
+   * @throws IOException if publishes saved city immediately and at startup while legacy city remains unknown fails
+   */
 
   @Test
   void publishesSavedCityImmediatelyAndAtStartupWhileLegacyCityRemainsUnknown() throws IOException {
@@ -100,6 +110,11 @@ final class PersistentPreferenceDataAccessTest {
             .distance(toronto.matchingOn(date), legacy.matchingOn(date))
             .isEmpty());
   }
+  /**
+   * Handles published profile behavior.
+   *
+   * @return the published profile result
+   */
 
   private static DiscoveryProfile publishedProfile(
       InMemoryDiscoveryDataAccess discovery, int userId) {

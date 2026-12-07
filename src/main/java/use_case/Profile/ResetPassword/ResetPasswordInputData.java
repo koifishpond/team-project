@@ -13,14 +13,29 @@ public class ResetPasswordInputData {
     this.newPassword = newPassword;
   }
 
+  /**
+   * Returns the username.
+    *
+   * @return the username
+   */
   public String getUsername() {
     return username;
   }
 
+  /**
+   * Returns the email.
+    *
+   * @return the email
+   */
   public String getEmail() {
     return email;
   }
 
+  /**
+   * Returns the new password.
+    *
+   * @return the new password
+   */
   public String getNewPassword() {
     return newPassword;
   }

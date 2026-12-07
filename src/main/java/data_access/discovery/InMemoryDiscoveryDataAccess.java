@@ -99,28 +99,64 @@ public final class InMemoryDiscoveryDataAccess
   private boolean available = true;
   private PairDecisionFile decisionFile;
 
+  /**
+   * Creates an in-memory discovery data access object using the default learning window.
+   *
+   * @param clock the clock value
+   */
   public InMemoryDiscoveryDataAccess(Clock clock) {
     this(clock, FeedbackHistory.DEFAULT_WINDOW);
   }
 
+  /**
+   * Creates an in-memory discovery data access object using the supplied match store.
+   *
+   * @param clock the clock value
+   * @param matchStore the match store value
+   */
   public InMemoryDiscoveryDataAccess(Clock clock, MatchDataAccessObject matchStore) {
     this(clock, matchStore, new EligibilityPolicy());
   }
 
+  /**
+   * Creates an in-memory discovery data access object using the supplied match store and policy.
+   *
+   * @param clock the clock value
+   * @param matchStore the match store value
+   * @param eligibility the eligibility value
+   */
   public InMemoryDiscoveryDataAccess(
       Clock clock, MatchDataAccessObject matchStore, EligibilityPolicy eligibility) {
     this(clock, eligibility);
     this.matchStore = Objects.requireNonNull(matchStore);
   }
 
+  /**
+   * Creates an in-memory discovery data access object using the supplied eligibility policy.
+   *
+   * @param clock the clock value
+   * @param eligibility the eligibility value
+   */
   public InMemoryDiscoveryDataAccess(Clock clock, EligibilityPolicy eligibility) {
     this(clock, FeedbackHistory.DEFAULT_WINDOW, eligibility);
   }
 
+  /**
+   * Creates an in-memory discovery data access object using the supplied learning window.
+   *
+   * @param clock the clock value
+   * @param learningWindow the learning window value
+   */
   public InMemoryDiscoveryDataAccess(Clock clock, int learningWindow) {
     this(clock, learningWindow, new EligibilityPolicy());
   }
 
+  /**
+   * Performs in memory discovery data access.
+   *
+   * @param eligibility the eligibility value
+   * @return the requested value
+   */
   private InMemoryDiscoveryDataAccess(
       Clock clock, int learningWindow, EligibilityPolicy eligibility) {
     this.eligibility = Objects.requireNonNull(eligibility);
@@ -141,6 +177,7 @@ public final class InMemoryDiscoveryDataAccess
     this.decisionFile = file;
   }
 
+  /** Performs sav ecisions. */
   private void saveDecisions() {
     if (decisionFile == null) {
       return;
@@ -172,10 +209,20 @@ public final class InMemoryDiscoveryDataAccess
     }
   }
 
+  /**
+   * Performs expire session.
+   *
+   * @param token the token value
+   */
   public synchronized void expireSession(UUID token) {
     sessions.remove(token);
   }
 
+  /**
+   * Sets the available.
+   *
+   * @param value the value value
+   */
   public synchronized void setAvailable(boolean value) {
     available = value;
   }
@@ -188,16 +235,32 @@ public final class InMemoryDiscoveryDataAccess
     }
   }
 
+  /**
+   * Sets the pair state.
+   *
+   * @param pair the pair value
+   */
   public synchronized void setPairState(
       ResolvedViewer viewer, ProfileId candidate, PairState pair) {
     pairs.seed(viewer, candidate, Objects.requireNonNull(pair));
     feedRevision = Math.incrementExact(feedRevision);
   }
 
+  /**
+   * Returns the feed revision.
+   *
+   * @return the requested value
+   */
   public synchronized long getFeedRevision() {
     return feedRevision;
   }
 
+  /**
+   * Performs engagement metrics.
+   *
+   * @param viewer the viewer value
+   * @return the requested value
+   */
   public synchronized EngagementMetrics engagementMetrics(ProfileId viewer) {
     FeedbackHistory ledger = feedback.get(viewer);
     return (ledger == null ? new FeedbackHistory(learningWindow) : ledger).metrics(clock.instant());
@@ -227,6 +290,12 @@ public final class InMemoryDiscoveryDataAccess
         : Optional.empty();
   }
 
+  /**
+   * Performs selection.
+   *
+   * @param date the date value
+   * @return the requested value
+   */
   private SelectedCandidateData selection(
       ResolvedViewer viewer, ProfileId candidateId, LocalDate date) {
     DiscoveryProfile actor = profiles.get(viewer.getViewerId());
@@ -278,6 +347,12 @@ public final class InMemoryDiscoveryDataAccess
     return ledger.capture(viewer, offer);
   }
 
+  /**
+   * Performs history.
+   *
+   * @param viewer the viewer value
+   * @return the requested value
+   */
   private FeedbackHistory history(ProfileId viewer) {
     return feedback.computeIfAbsent(viewer, id -> new FeedbackHistory(learningWindow));
   }
@@ -313,6 +388,12 @@ public final class InMemoryDiscoveryDataAccess
         new PublicProfileDetailData(exposureId, matching, candidate.getFields(), distance, keys));
   }
 
+  /**
+   * Performs current.
+   *
+   * @param date the date value
+   * @return the requested value
+   */
   private boolean current(ResolvedViewer viewer, FeedbackExposure exposure, LocalDate date) {
     DiscoveryProfile actor = profiles.get(viewer.getViewerId());
     DiscoveryProfile candidate = profiles.get(exposure.candidate());
@@ -433,6 +514,12 @@ public final class InMemoryDiscoveryDataAccess
     return result;
   }
 
+  /**
+   * Performs pending link matches.
+   *
+   * @param event the event value
+   * @return the requested value
+   */
   private boolean pendingLinkMatches(ProfileId viewer, ProfileId candidate, FeedbackEvent event) {
     for (BackendMatchConfirmation pending : pendingMatches.values()) {
       if (!pending.viewer().equals(viewer)) {
@@ -449,6 +536,12 @@ public final class InMemoryDiscoveryDataAccess
     return true;
   }
 
+  /**
+   * Performs check mutual match.
+   *
+   * @param candidate the candidate value
+   * @throws MatchStorageException if the operation cannot be completed
+   */
   private void checkMutualMatch(ProfileId viewer, ProfileId candidate)
       throws MatchStorageException {
     if (matchStore == null || !pairs.hasLiked(candidate, viewer)) {
@@ -552,6 +645,11 @@ public final class InMemoryDiscoveryDataAccess
     pairs.match(viewer, candidate);
   }
 
+  /**
+   * Performs reconcile like.
+   *
+   * @param history the history value
+   */
   private void reconcileLike(ProfileId viewer, FeedbackEvent event, FeedbackHistory history) {
     BackendMatchConfirmation pending = pendingMatches.get(List.of(viewer, event.id()));
     if (pending != null) {
@@ -560,6 +658,11 @@ public final class InMemoryDiscoveryDataAccess
     discardPending(viewer, event.exposureId());
   }
 
+  /**
+   * Performs discard pending.
+   *
+   * @param exposureId the exposure id value
+   */
   private void discardPending(ProfileId viewer, UUID exposureId) {
     pendingMatches
         .values()
@@ -618,6 +721,12 @@ public final class InMemoryDiscoveryDataAccess
     return result;
   }
 
+  /**
+   * Performs apply match.
+   *
+   * @param history the history value
+   * @return the requested value
+   */
   private FeedbackResult applyMatch(
       BackendMatchConfirmation confirmation, FeedbackHistory history) {
     List<ProfileId> pair =
@@ -657,6 +766,11 @@ public final class InMemoryDiscoveryDataAccess
         : Optional.empty();
   }
 
+  /**
+   * Performs validate draft fields.
+   *
+   * @param input the input value
+   */
   public synchronized void validateDraftFields(ProfileFields.Input input) {
     ProfileFields.from(input, LocalDate.now(clock));
   }
@@ -766,12 +880,23 @@ public final class InMemoryDiscoveryDataAccess
     return ProfileCommitResult.success(next);
   }
 
+  /**
+   * Performs install.
+   *
+   * @param profile the profile value
+   */
   private void install(DiscoveryProfile profile) {
     long nextRevision = Math.incrementExact(feedRevision);
     profiles.put(profile.getProfileId(), profile);
     feedRevision = nextRevision;
   }
 
+  /**
+   * Performs read pair state.
+   *
+   * @param candidate the candidate value
+   * @return the requested value
+   */
   private Optional<PairState> readPairState(ResolvedViewer viewer, ProfileId candidate) {
 
     Optional<PairState> stored = pairs.read(viewer, candidate, matchStore != null);
@@ -822,6 +947,12 @@ public final class InMemoryDiscoveryDataAccess
     return DiscoveryReadResult.validated(() -> snapshot(viewer, effectiveDate, storedViewer));
   }
 
+  /**
+   * Performs snapshot.
+   *
+   * @param storedViewer the stored viewer value
+   * @return the requested value
+   */
   private DiscoverySnapshot snapshot(
       ResolvedViewer viewer, LocalDate effectiveDate, DiscoveryProfile storedViewer) {
     List<CandidateSnapshot> candidates = new ArrayList<>();

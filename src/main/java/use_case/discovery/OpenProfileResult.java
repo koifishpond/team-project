@@ -16,6 +16,12 @@ public final class OpenProfileResult {
   private final Status status;
   private final PublicProfileDetailData detail;
 
+  /**
+   * Creates a new OpenProfileResult.
+    *
+   * @param status the status
+   * @param detail the detail
+   */
   private OpenProfileResult(Status status, PublicProfileDetailData detail) {
     this.status = Objects.requireNonNull(status);
     this.detail = detail;
@@ -29,14 +35,30 @@ public final class OpenProfileResult {
     return new OpenProfileResult(status, null);
   }
 
+  /**
+   * Performs the ready operation.
+    *
+   * @param detail the detail
+   * @return the ready
+   */
   public static OpenProfileResult ready(PublicProfileDetailData detail) {
     return new OpenProfileResult(Status.READY, Objects.requireNonNull(detail));
   }
 
+  /**
+   * Returns the status.
+    *
+   * @return the status
+   */
   public Status getStatus() {
     return status;
   }
 
+  /**
+   * Returns the detail.
+    *
+   * @return the detail
+   */
   public Optional<PublicProfileDetailData> getDetail() {
     return Optional.ofNullable(detail);
   }

@@ -25,6 +25,11 @@ public class MatchDataAccessObject
   private final List<Match> matches = new ArrayList<>();
   private final Set<String> blocks = new HashSet<>();
 
+  /**
+   * Creates a new MatchDataAccessObject instance.
+   *
+   * @param profiles the profiles value
+   */
   public MatchDataAccessObject(ProfileDataAccessInterface profiles) {
     this.profiles = profiles;
   }
@@ -43,6 +48,11 @@ public class MatchDataAccessObject
     matches.add(new Match(firstUserId, secondUserId, matchedAt));
   }
 
+  /**
+   * Adds block.
+   *
+   * @param blockedId the blocked id value
+   */
   public void addBlock(int blockerId, int blockedId) {
     blocks.add(blockKey(blockerId, blockedId));
   }
@@ -82,11 +92,22 @@ public class MatchDataAccessObject
     return null;
   }
 
+  /**
+   * Performs update match.
+   *
+   * @param match the match value
+   */
   public void updateMatch(Match match) {
     // Matches are kept in memory, so the change is already stored.
     // When matches are saved to a file, this is where the file gets rewritten.
   }
 
+  /**
+   * Performs block key.
+   *
+   * @param blockedId the blocked id value
+   * @return the requested value
+   */
   private static String blockKey(int blockerId, int blockedId) {
     return blockerId + ">" + blockedId;
   }

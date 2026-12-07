@@ -15,18 +15,38 @@ public class ProfileInputData {
     this.phoneNumber = phoneNumber;
   }
 
+  /**
+   * Returns the username.
+    *
+   * @return the username
+   */
   public String getUsername() {
     return username;
   }
 
+  /**
+   * Returns the password.
+    *
+   * @return the password
+   */
   public String getPassword() {
     return password;
   }
 
+  /**
+   * Returns the email.
+    *
+   * @return the email
+   */
   public String getEmail() {
     return email;
   }
 
+  /**
+   * Returns the phone number.
+    *
+   * @return the phone number
+   */
   public String getPhoneNumber() {
     return phoneNumber;
   }

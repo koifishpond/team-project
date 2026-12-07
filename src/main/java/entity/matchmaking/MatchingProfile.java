@@ -60,50 +60,110 @@ public final class MatchingProfile {
     }
   }
 
+  /**
+   * Returns the profile id.
+   *
+   * @return the requested value
+   */
   public ProfileId getProfileId() {
     return profileId;
   }
 
+  /**
+   * Returns the profile revision.
+   *
+   * @return the requested value
+   */
   public long getProfileRevision() {
     return profileRevision;
   }
 
+  /**
+   * Returns the discovery status.
+   *
+   * @return the requested value
+   */
   public DiscoveryStatus getDiscoveryStatus() {
     return discoveryStatus;
   }
 
+  /**
+   * Returns the publication valid.
+   *
+   * @return the requested value
+   */
   public boolean isPublicationValid() {
     return publicationValid;
   }
 
+  /**
+   * Returns the age years.
+   *
+   * @return the requested value
+   */
   public OptionalInt getAgeYears() {
     return ageYears;
   }
 
+  /**
+   * Returns the gender.
+   *
+   * @return the requested value
+   */
   public Optional<Gender> getGender() {
     return gender;
   }
 
+  /**
+   * Returns the location area.
+   *
+   * @return the requested value
+   */
   public Optional<LocationArea> getLocationArea() {
     return locationArea;
   }
 
+  /**
+   * Returns the interest tags.
+   *
+   * @return the requested value
+   */
   public Optional<Set<InterestTag>> getInterestTags() {
     return interestTags;
   }
 
+  /**
+   * Returns the relationship intent.
+   *
+   * @return the requested value
+   */
   public Optional<RelationshipIntent> getRelationshipIntent() {
     return relationshipIntent;
   }
 
+  /**
+   * Returns the smoking.
+   *
+   * @return the requested value
+   */
   public Optional<Frequency> getSmoking() {
     return smoking;
   }
 
+  /**
+   * Returns the drinking.
+   *
+   * @return the requested value
+   */
   public Optional<Frequency> getDrinking() {
     return drinking;
   }
 
+  /**
+   * Returns the preferences.
+   *
+   * @return the requested value
+   */
   public PartnerPreferences getPreferences() {
     return preferences;
   }

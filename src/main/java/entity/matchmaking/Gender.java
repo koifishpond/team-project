@@ -12,6 +12,11 @@ public enum Gender {
     this.label = label;
   }
 
+  /**
+   * Returns the label.
+   *
+   * @return the requested value
+   */
   public String getLabel() {
     return label;
   }

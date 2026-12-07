@@ -8,6 +8,11 @@ import usecase.chat.ChatDataAccessInterface;
 public class ChatDataAccessObject implements ChatDataAccessInterface {
   private final ChatDatabase chatDatabase;
 
+  /**
+   * Creates a new ChatDataAccessObject instance.
+   *
+   * @param chatDatabase the chat database value
+   */
   public ChatDataAccessObject(ChatDatabase chatDatabase) {
     this.chatDatabase = chatDatabase;
   }

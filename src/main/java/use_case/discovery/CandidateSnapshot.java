@@ -25,14 +25,29 @@ public final class CandidateSnapshot {
     }
   }
 
+  /**
+   * Returns the profile.
+    *
+   * @return the profile
+   */
   public MatchingProfile getProfile() {
     return profile;
   }
 
+  /**
+   * Returns the public profile.
+    *
+   * @return the public profile
+   */
   public PublicProfileSummary getPublicProfile() {
     return publicProfile;
   }
 
+  /**
+   * Returns the pair state.
+    *
+   * @return the pair state
+   */
   public PairState getPairState() {
     return pairState;
   }

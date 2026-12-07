@@ -35,6 +35,11 @@ public final class DiscoveryFeatures {
     SMOKING,
     DRINKING;
 
+    /**
+     * Performs the scored operation.
+      *
+     * @return the scored
+     */
     boolean scored() {
       return this == INTEREST || this == AGE || this == DISTANCE;
     }
@@ -73,8 +78,16 @@ public final class DiscoveryFeatures {
     GROUPS = List.copyOf(schema.values());
   }
 
+  /**
+   * Creates a new DiscoveryFeatures.
+   */
   private DiscoveryFeatures() {}
 
+  /**
+   * Performs the dimension operation.
+    *
+   * @return the dimension
+   */
   public static int dimension() {
     return GROUPS.size();
   }
@@ -88,14 +101,32 @@ public final class DiscoveryFeatures {
     return index;
   }
 
+  /**
+   * Performs the recognizes operation.
+    *
+   * @param feature the feature
+   * @return the recognizes
+   */
   public static boolean recognizes(String feature) {
     return INDEX.containsKey(feature);
   }
 
+  /**
+   * Performs the group at operation.
+    *
+   * @param index the index
+   * @return the group at
+   */
   static Group groupAt(int index) {
     return GROUPS.get(index);
   }
 
+  /**
+   * Performs the learns operation.
+    *
+   * @param key the key
+   * @return the learns
+   */
   static boolean learns(String key) {
     return groupAt(indexOf(key)).scored();
   }
@@ -144,10 +175,22 @@ public final class DiscoveryFeatures {
     return new CandidateAttributeVector(VERSION, values, known);
   }
 
+  /**
+   * Performs the age key operation.
+    *
+   * @param age the age
+   * @return the age key
+   */
   static String ageKey(int age) {
     return age > MAX_AGE ? OLDER : "age:" + age;
   }
 
+  /**
+   * Performs the distance key operation.
+    *
+   * @param distance the distance
+   * @return the distance key
+   */
   static String distanceKey(int distance) {
     long upperKm = DISTANCE_STEP_KM * ((distance + 4999L) / 5000);
     return upperKm > MAX_DISTANCE_KM ? FARTHER : "distance:" + upperKm;
@@ -181,6 +224,14 @@ public final class DiscoveryFeatures {
     return Set.copyOf(keys);
   }
 
+  /**
+   * Sets the category.
+    *
+   * @param values the values
+   * @param known the known
+   * @param group the group
+   * @param activeKey the active key
+   */
   private static void setCategory(double[] values, BitSet known, Group group, String activeKey) {
     for (int i = 0; i < dimension(); i++) {
       if (groupAt(i) == group) {
@@ -190,6 +241,12 @@ public final class DiscoveryFeatures {
     values[indexOf(activeKey)] = 1;
   }
 
+  /**
+   * Performs the preferences operation.
+    *
+   * @param stated the stated
+   * @return the preferences
+   */
   public static ViewerPreferenceVector preferences(PartnerPreferences stated) {
     return preferences(stated, Collections.emptyMap());
   }
@@ -236,6 +293,12 @@ public final class DiscoveryFeatures {
     return new ViewerPreferenceVector(VERSION, values);
   }
 
+  /**
+   * Performs the clamp operation.
+    *
+   * @param value the value
+   * @return the clamp
+   */
   private static double clamp(double value) {
     return Math.max(-1, Math.min(1, value));
   }

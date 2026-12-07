@@ -23,6 +23,11 @@ public class PersistentChatDataAccess implements ChatDataAccessInterface {
     this.saveFile = saveFile;
   }
 
+  /**
+   * Performs load.
+   *
+   * @throws IOException if the operation cannot be completed
+   */
   public void load() throws IOException {
     storage.loadConversationsFromJson(saveFile);
   }

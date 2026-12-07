@@ -16,10 +16,20 @@ public final class DistancePreference {
     this.mode = Objects.requireNonNull(mode);
   }
 
+  /**
+   * Returns the max km.
+   *
+   * @return the requested value
+   */
   public int getMaxKm() {
     return maxKm;
   }
 
+  /**
+   * Returns the mode.
+   *
+   * @return the requested value
+   */
   public PreferenceMode getMode() {
     return mode;
   }

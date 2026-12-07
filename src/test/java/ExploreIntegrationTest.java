@@ -24,6 +24,11 @@ import usecase.discovery.ProfileCommitResult;
 import view.explore.ExploreView;
 
 class ExploreIntegrationTest {
+  /**
+   * Verifies empty feed refreshes on reentry in the same discovery session.
+   *
+   * @throws Exception if empty feed refreshes on reentry in the same discovery session fails
+   */
   @Test
   void emptyFeedRefreshesOnReentryInTheSameDiscoverySession() throws Exception {
     Clock clock = Clock.systemUTC();
@@ -73,6 +78,15 @@ class ExploreIntegrationTest {
       SwingUtilities.invokeAndWait(binding[0]::close);
     }
   }
+  /**
+   * Handles publish behavior.
+   *
+   * @param data the data value
+   * @param owner the owner value
+   * @param name the name value
+   *
+   * @return the publish result
+   */
 
   private static UUID publish(InMemoryDiscoveryDataAccess data, ProfileId owner, String name) {
     UUID token = data.startSession(owner);
@@ -95,17 +109,32 @@ class ExploreIntegrationTest {
   private static final class RecordingView extends ExploreView {
     private final LinkedBlockingQueue<DiscoveryViewModel> results = new LinkedBlockingQueue<>();
     private boolean visible = true;
+  /**
+   * Handles is showing behavior.
+   *
+   * @return the is showing result
+   */
 
     @Override
     public boolean isShowing() {
       return visible;
     }
+  /**
+   * Verifies display discovery result.
+   *
+   * @param model the model value
+   */
 
     @Override
     public void displayDiscoveryResult(DiscoveryViewModel model) {
       super.displayDiscoveryResult(model);
       results.add(model);
     }
+  /**
+   * Verifies navigate.
+   *
+   * @param showing the showing value
+   */
 
     void navigate(boolean showing) {
       visible = showing;
@@ -113,6 +142,13 @@ class ExploreIntegrationTest {
           new HierarchyEvent(
               this, HierarchyEvent.HIERARCHY_CHANGED, this, null, HierarchyEvent.SHOWING_CHANGED));
     }
+  /**
+   * Handles await result behavior.
+   *
+   * @return the await result result
+   *
+   * @throws InterruptedException if await result fails
+   */
 
     DiscoveryViewModel awaitResult() throws InterruptedException {
       DiscoveryViewModel result = results.poll(5, TimeUnit.SECONDS);

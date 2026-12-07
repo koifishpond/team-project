@@ -7,12 +7,23 @@ public final class OpenProfileInteractor implements OpenProfileInputBoundary {
   private final OpenProfileDataAccessInterface profiles;
   private final OpenProfileOutputBoundary output;
 
+  /**
+   * Creates a new OpenProfileInteractor.
+    *
+   * @param profiles the profiles
+   * @param output the output
+   */
   public OpenProfileInteractor(
       OpenProfileDataAccessInterface profiles, OpenProfileOutputBoundary output) {
     this.profiles = Objects.requireNonNull(profiles);
     this.output = Objects.requireNonNull(output);
   }
 
+  /**
+   * Performs the execute operation.
+    *
+   * @param input the input
+   */
   @Override
   public void execute(OpenProfileInputData input) {
     OpenProfileResult result;

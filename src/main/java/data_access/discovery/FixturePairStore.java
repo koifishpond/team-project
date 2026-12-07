@@ -21,6 +21,11 @@ final class FixturePairStore {
   private final Set<List<Object>> seededSuppression = new HashSet<>();
   private final Set<List<Object>> acceptedSuppression = new HashSet<>();
 
+  /**
+   * Performs seed.
+   *
+   * @param state the state value
+   */
   void seed(ResolvedViewer viewer, ProfileId candidate, PairState state) {
     baseline.put(
         directed(viewer.getViewerId(), candidate),
@@ -40,10 +45,22 @@ final class FixturePairStore {
     }
   }
 
+  /**
+   * Performs read.
+   *
+   * @param candidate the candidate value
+   * @return the requested value
+   */
   Optional<PairState> read(ResolvedViewer viewer, ProfileId candidate) {
     return read(viewer, candidate, false);
   }
 
+  /**
+   * Performs read.
+   *
+   * @param allowMissingBaseline the allow missing baseline value
+   * @return the requested value
+   */
   Optional<PairState> read(
       ResolvedViewer viewer, ProfileId candidate, boolean allowMissingBaseline) {
     List<ProfileId> key = directed(viewer.getViewerId(), candidate);
@@ -73,6 +90,11 @@ final class FixturePairStore {
             seededSuppression.contains(session) || acceptedSuppression.contains(session)));
   }
 
+  /**
+   * Performs apply.
+   *
+   * @param action the action value
+   */
   void apply(ResolvedViewer viewer, ProfileId candidate, FeedbackEvent.Type action) {
     List<ProfileId> key = directed(viewer.getViewerId(), candidate);
     switch (action) {
@@ -92,10 +114,21 @@ final class FixturePairStore {
     }
   }
 
+  /**
+   * Performs like.
+   *
+   * @param candidate the candidate value
+   */
   void like(ProfileId viewer, ProfileId candidate) {
     likes.add(directed(viewer, candidate));
   }
 
+  /**
+   * Performs restore.
+   *
+   * @param savedLikes the saved likes value
+   * @param savedDislikes the saved dislikes value
+   */
   void restore(Set<List<Integer>> savedLikes, Set<List<Integer>> savedDislikes) {
     for (List<Integer> pair : savedLikes) {
       likes.add(toIds(pair));
@@ -113,10 +146,22 @@ final class FixturePairStore {
     return toValues(dislikes);
   }
 
+  /**
+   * Performs to ids.
+   *
+   * @param pair the pair value
+   * @return the requested value
+   */
   private static List<ProfileId> toIds(List<Integer> pair) {
     return List.of(new ProfileId(pair.get(0)), new ProfileId(pair.get(1)));
   }
 
+  /**
+   * Performs to values.
+   *
+   * @param pairs the pairs value
+   * @return the requested value
+   */
   private static Set<List<Integer>> toValues(Set<List<ProfileId>> pairs) {
     Set<List<Integer>> result = new LinkedHashSet<>();
     for (List<ProfileId> pair : pairs) {
@@ -125,10 +170,21 @@ final class FixturePairStore {
     return result;
   }
 
+  /**
+   * Returns the liked.
+   *
+   * @param candidate the candidate value
+   * @return the requested value
+   */
   boolean hasLiked(ProfileId viewer, ProfileId candidate) {
     return likes.contains(directed(viewer, candidate));
   }
 
+  /**
+   * Performs match.
+   *
+   * @param b the b value
+   */
   void match(ProfileId a, ProfileId b) {
     matches.add(unordered(a, b));
   }
@@ -137,10 +193,22 @@ final class FixturePairStore {
     return a.compareTo(b) < 0 ? List.of(a, b) : List.of(b, a);
   }
 
+  /**
+   * Performs directed.
+   *
+   * @param b the b value
+   * @return the requested value
+   */
   private static List<ProfileId> directed(ProfileId a, ProfileId b) {
     return List.of(a, b);
   }
 
+  /**
+   * Performs session pair.
+   *
+   * @param candidate the candidate value
+   * @return the requested value
+   */
   private static List<Object> sessionPair(ResolvedViewer viewer, ProfileId candidate) {
     return List.of(viewer.getViewerId(), candidate, viewer.getDiscoverySessionId());
   }

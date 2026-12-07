@@ -14,6 +14,12 @@ public class ListMatchesInteractor implements ListMatchesInputBoundary {
   private final LastMessageTimeDataAccessInterface lastMessageTimes;
   private final ListMatchesOutputBoundary presenter;
 
+  /**
+   * Creates a new ListMatchesInteractor.
+    *
+   * @param dataAccess the data access
+   * @param presenter the presenter
+   */
   public ListMatchesInteractor(
       ListMatchesDataAccessInterface dataAccess, ListMatchesOutputBoundary presenter) {
     this(dataAccess, null, presenter);
@@ -31,6 +37,11 @@ public class ListMatchesInteractor implements ListMatchesInputBoundary {
     this.presenter = presenter;
   }
 
+  /**
+   * Performs the execute operation.
+    *
+   * @param inputData the input data
+   */
   @Override
   public void execute(ListMatchesInputData inputData) {
     int userId = inputData.getUserId();

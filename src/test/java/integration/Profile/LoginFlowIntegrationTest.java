@@ -18,6 +18,11 @@ import org.junit.jupiter.api.io.TempDir;
 import usecase.profile.login.LoginInteractor;
 
 class LoginFlowIntegrationTest {
+  /**
+   * Verifies loads saved profile and logs in through real data access.
+   *
+   * @throws IOException if loads saved profile and logs in through real data access fails
+   */
 
   @TempDir Path temporaryDirectory;
 

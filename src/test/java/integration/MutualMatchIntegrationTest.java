@@ -49,6 +49,9 @@ final class MutualMatchIntegrationTest {
       Clock.fixed(Instant.parse("2026-11-29T19:00:00Z"), ZoneOffset.UTC);
   private static final ProfileId ALEX = new ProfileId(100000001);
   private static final ProfileId MORGAN = new ProfileId(100000002);
+  /**
+   * Verifies reciprocal likes automatically create one match.
+   */
 
   @Test
   void reciprocalLikesAutomaticallyCreateOneMatch() {
@@ -109,6 +112,9 @@ final class MutualMatchIntegrationTest {
     assertEquals(1, feed.matchStore.getMatchesFor(MORGAN.getValue()).size());
     assertFalse(match.isActive());
   }
+  /**
+   * Verifies replayed like automatically creates match.
+   */
 
   @Test
   void replayedLikeAutomaticallyCreatesMatch() {
@@ -136,6 +142,9 @@ final class MutualMatchIntegrationTest {
 
     assertEquals(1, feed.matchStore.getMatchesFor(ALEX.getValue()).size());
   }
+  /**
+   * Verifies mutual match appears in both users match lists.
+   */
 
   @Test
   void mutualMatchAppearsInBothUsersMatchLists() {
@@ -157,10 +166,20 @@ final class MutualMatchIntegrationTest {
 
     ListMatchesOutputBoundary presenter =
         new ListMatchesOutputBoundary() {
+  /**
+   * Verifies prepare success view.
+   *
+   * @param outputData the outputData value
+   */
           @Override
           public void prepareSuccessView(ListMatchesOutputData outputData) {
             results.add(outputData);
           }
+  /**
+   * Verifies prepare fail view.
+   *
+   * @param errorMessage the errorMessage value
+   */
 
           @Override
           public void prepareFailView(String errorMessage) {
@@ -186,6 +205,9 @@ final class MutualMatchIntegrationTest {
     assertEquals(ALEX.getValue(), morganMatch.getOtherUserId());
     assertEquals("Alex", morganMatch.getDisplayName());
   }
+  /**
+   * Verifies users can discover without seeded pair states.
+   */
 
   @Test
   void usersCanDiscoverWithoutSeededPairStates() {
@@ -195,6 +217,9 @@ final class MutualMatchIntegrationTest {
 
     assertEquals(NextPreviewOutputData.Status.READY, feed.next(feed.morgan).getStatus());
   }
+  /**
+   * Verifies outgoing block excludes candidate.
+   */
 
   @Test
   void outgoingBlockExcludesCandidate() {
@@ -204,6 +229,9 @@ final class MutualMatchIntegrationTest {
 
     assertEquals(NextPreviewOutputData.Status.EMPTY, feed.next(feed.alex).getStatus());
   }
+  /**
+   * Verifies incoming block excludes candidate.
+   */
 
   @Test
   void incomingBlockExcludesCandidate() {
@@ -213,6 +241,9 @@ final class MutualMatchIntegrationTest {
 
     assertEquals(NextPreviewOutputData.Status.EMPTY, feed.next(feed.alex).getStatus());
   }
+  /**
+   * Verifies previously unmatched users remain excluded.
+   */
 
   @Test
   void previouslyUnmatchedUsersRemainExcluded() {
@@ -230,6 +261,9 @@ final class MutualMatchIntegrationTest {
 
     assertEquals(NextPreviewOutputData.Status.EMPTY, feed.next(feed.morgan).getStatus());
   }
+  /**
+   * Verifies block prevents like on previously shown candidate.
+   */
 
   @Test
   void blockPreventsLikeOnPreviouslyShownCandidate() {
@@ -249,6 +283,9 @@ final class MutualMatchIntegrationTest {
 
     assertEquals(NextPreviewOutputData.Status.EMPTY, feed.next(feed.alex).getStatus());
   }
+  /**
+   * Verifies one sided like excludes candidate without seeded pair state.
+   */
 
   @Test
   void oneSidedLikeExcludesCandidateWithoutSeededPairState() {
@@ -268,6 +305,9 @@ final class MutualMatchIntegrationTest {
 
     assertTrue(feed.matchStore.getMatchesFor(ALEX.getValue()).isEmpty());
   }
+  /**
+   * Verifies pass excludes candidate without seeded pair state.
+   */
 
   @Test
   void passExcludesCandidateWithoutSeededPairState() {
@@ -285,6 +325,9 @@ final class MutualMatchIntegrationTest {
 
     assertEquals(NextPreviewOutputData.Status.READY, feed.next(feed.morgan).getStatus());
   }
+  /**
+   * Verifies users created through preference bridge can discover each other.
+   */
 
   @Test
   void usersCreatedThroughPreferenceBridgeCanDiscoverEachOther() {
@@ -372,6 +415,9 @@ final class MutualMatchIntegrationTest {
 
     assertEquals(ALEX, results.get(1).getCard().orElseThrow().getProfileId());
   }
+  /**
+   * Verifies replayed like cannot create match after block.
+   */
 
   @Test
   void replayedLikeCannotCreateMatchAfterBlock() {
@@ -407,6 +453,13 @@ final class MutualMatchIntegrationTest {
     assertEquals(0, feed.data.engagementMetrics(ALEX).confirmations());
     assertEquals(0, feed.data.engagementMetrics(MORGAN).confirmations());
   }
+  /**
+   * Verifies mutual match save failure can be retried.
+   *
+   * @param temp the temp value
+   *
+   * @throws IOException if mutual match save failure can be retried fails
+   */
 
   @Test
   void mutualMatchSaveFailureCanBeRetried(@TempDir Path temp) throws IOException {
@@ -461,6 +514,14 @@ final class MutualMatchIntegrationTest {
 
     assertEquals(1, reloaded.getMatchesFor(ALEX.getValue()).size());
   }
+  /**
+   * Handles action behavior.
+   *
+   * @param card the card value
+   * @param type the type value
+   *
+   * @return the action result
+   */
 
   private static FeedbackEvent action(DiscoveryViewModel.Card card, FeedbackEvent.Type type) {
     return FeedbackEvent.reaction(UUID.randomUUID(), card.getPreviewToken().orElseThrow(), 2, type);
@@ -496,6 +557,16 @@ final class MutualMatchIntegrationTest {
       alex = publish(ALEX, "Alex", "TORONTO", maxKm);
       morgan = publish(MORGAN, "Morgan", "MISSISSAUGA", null);
     }
+  /**
+   * Handles publish behavior.
+   *
+   * @param user the user value
+   * @param name the name value
+   * @param area the area value
+   * @param maxKm the maxKm value
+   *
+   * @return the publish result
+   */
 
     UUID publish(ProfileId user, String name, String area, Integer maxKm) {
       UUID token = data.startSession(user);
@@ -524,10 +595,24 @@ final class MutualMatchIntegrationTest {
               .getStatus());
       return token;
     }
+  /**
+   * Handles viewer behavior.
+   *
+   * @param token the token value
+   *
+   * @return the viewer result
+   */
 
     ResolvedViewer viewer(UUID token) {
       return data.resolve(token).getViewer().orElseThrow();
     }
+  /**
+   * Handles next behavior.
+   *
+   * @param token the token value
+   *
+   * @return the next result
+   */
 
     DiscoveryViewModel next(UUID token) {
       List<DiscoveryViewModel> results = new ArrayList<>();
@@ -548,6 +633,14 @@ final class MutualMatchIntegrationTest {
       assertEquals(NextPreviewOutputData.Status.READY, result.getStatus());
       return result.getCard().orElseThrow();
     }
+  /**
+   * Handles show behavior.
+   *
+   * @param token the token value
+   * @param card the card value
+   *
+   * @return the show result
+   */
 
     FeedbackResult show(UUID token, DiscoveryViewModel.Card card) {
       return data.applyFeedback(

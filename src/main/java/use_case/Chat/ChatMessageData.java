@@ -15,14 +15,29 @@ public class ChatMessageData {
     this.sentTime = sentTime;
   }
 
+  /**
+   * Checks whether sent by current user.
+    *
+   * @return the is sent by current user
+   */
   public boolean isSentByCurrentUser() {
     return sentByCurrentUser;
   }
 
+  /**
+   * Returns the content.
+    *
+   * @return the content
+   */
   public String getContent() {
     return content;
   }
 
+  /**
+   * Returns the sent time.
+    *
+   * @return the sent time
+   */
   public LocalDateTime getSentTime() {
     return sentTime;
   }

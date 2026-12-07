@@ -21,22 +21,43 @@ public class Match {
     this.active = true;
   }
 
+  /**
+   * Returns the first user id.
+   *
+   * @return the requested value
+   */
   public int getFirstUserId() {
     return firstUserId;
   }
 
+  /**
+   * Returns the second user id.
+   *
+   * @return the requested value
+   */
   public int getSecondUserId() {
     return secondUserId;
   }
 
+  /**
+   * Returns the matched at.
+   *
+   * @return the requested value
+   */
   public Instant getMatchedAt() {
     return matchedAt;
   }
 
+  /**
+   * Returns the active.
+   *
+   * @return the requested value
+   */
   public boolean isActive() {
     return active;
   }
 
+  /** Performs end. */
   public void end() {
     active = false;
   }

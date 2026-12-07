@@ -20,10 +20,18 @@ import java.util.concurrent.CompletableFuture;
 public final class EligibilityPolicy {
   private final CompletableFuture<Map<LocationArea, Coordinates>> coordinates;
 
+  /**
+   * Creates a new EligibilityPolicy.
+   */
   public EligibilityPolicy() {
     this(Map::of);
   }
 
+  /**
+   * Creates a new EligibilityPolicy.
+    *
+   * @param geocoding the geocoding
+   */
   public EligibilityPolicy(GeocodingDataAccessInterface geocoding) {
     this(CompletableFuture.completedFuture(geocoding.loadCoordinates()));
   }
@@ -34,10 +42,21 @@ public final class EligibilityPolicy {
     return new EligibilityPolicy(verifiedCoordinates);
   }
 
+  /**
+   * Creates a new EligibilityPolicy.
+    *
+   * @param verifiedCoordinates the verified coordinates
+   */
   private EligibilityPolicy(CompletableFuture<Map<LocationArea, Coordinates>> verifiedCoordinates) {
     coordinates = verifiedCoordinates.thenApply(EligibilityPolicy::withBundledCentres);
   }
 
+  /**
+   * Performs the with bundled centres operation.
+    *
+   * @param verified the verified
+   * @return the with bundled centres
+   */
   private static Map<LocationArea, Coordinates> withBundledCentres(
       Map<LocationArea, Coordinates> verified) {
     Map<LocationArea, Coordinates> areas = new EnumMap<>(LocationArea.class);
@@ -48,6 +67,12 @@ public final class EligibilityPolicy {
     return Map.copyOf(areas);
   }
 
+  /**
+   * Performs the available operation.
+    *
+   * @param profile the profile
+   * @return the available
+   */
   public boolean available(MatchingProfile profile) {
     return profile.getDiscoveryStatus() == DiscoveryStatus.ACTIVE && profile.isPublicationValid();
   }
@@ -66,6 +91,14 @@ public final class EligibilityPolicy {
     return OptionalInt.of(GeoDistance.between(snapshot.get(first), snapshot.get(second)));
   }
 
+  /**
+   * Performs the eligible operation.
+    *
+   * @param viewer the viewer
+   * @param candidate the candidate
+   * @param pair the pair
+   * @return the eligible
+   */
   public boolean eligible(MatchingProfile viewer, MatchingProfile candidate, PairState pair) {
     return eligible(viewer, candidate, pair, distance(viewer, candidate));
   }
@@ -84,6 +117,14 @@ public final class EligibilityPolicy {
         && accepts(candidate, viewer, metres);
   }
 
+  /**
+   * Performs the accepts operation.
+    *
+   * @param owner the owner
+   * @param other the other
+   * @param metres the metres
+   * @return the accepts
+   */
   private boolean accepts(MatchingProfile owner, MatchingProfile other, OptionalInt metres) {
     PartnerPreferences p = owner.getPreferences();
     if (p.getAudience() == AudienceMode.SELECTED

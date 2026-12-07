@@ -38,6 +38,9 @@ public final class FeedbackHistory {
   private long epoch;
   private long sequence;
 
+  /**
+   * Creates a new FeedbackHistory.
+   */
   public FeedbackHistory() {
     this(DEFAULT_WINDOW);
   }
@@ -87,6 +90,12 @@ public final class FeedbackHistory {
         .ifPresent(offer -> active.closed = true);
   }
 
+  /**
+   * Checks whether shown.
+    *
+   * @param id the id
+   * @return the was shown
+   */
   public boolean wasShown(UUID id) {
     ExposureState state = exposures.get(id);
     return state != null && state.shownAt != null;
@@ -216,6 +225,14 @@ public final class FeedbackHistory {
     return FeedbackResult.APPLIED;
   }
 
+  /**
+   * Performs the valid view time operation.
+    *
+   * @param state the state
+   * @param event the event
+   * @param at the at
+   * @return the valid view time
+   */
   private static boolean validViewTime(ExposureState state, FeedbackEvent event, Instant at) {
     if (event.type != FeedbackEvent.Type.ACTIVE_VIEW && event.cumulativeMillis == 0) {
       return true;
@@ -226,12 +243,26 @@ public final class FeedbackHistory {
             <= 0;
   }
 
+  /**
+   * Performs the accept reaction operation.
+    *
+   * @param state the state
+   * @param event the event
+   */
   private static void acceptReaction(ExposureState state, FeedbackEvent event) {
     state.reaction = event;
     state.reactionEvidence = event.target == null ? state.evidence() : Set.of(event.target);
     state.closed = true;
   }
 
+  /**
+   * Performs the remember operation.
+    *
+   * @param state the state
+   * @param event the event
+   * @param now the now
+   * @param changedLearning the changed learning
+   */
   private void remember(
       ExposureState state, FeedbackEvent event, Instant now, boolean changedLearning) {
     state.viewMillis = Math.max(state.viewMillis, event.cumulativeMillis);
@@ -287,6 +318,15 @@ public final class FeedbackHistory {
     return FeedbackResult.APPLIED;
   }
 
+  /**
+   * Performs the matches shown exposure operation.
+    *
+   * @param state the state
+   * @param viewer the viewer
+   * @param candidate the candidate
+   * @param at the at
+   * @return the matches shown exposure
+   */
   private static boolean matchesShownExposure(
       ExposureState state, ProfileId viewer, ProfileId candidate, Instant at) {
     return state != null
@@ -303,6 +343,11 @@ public final class FeedbackHistory {
     effective.clear();
   }
 
+  /**
+   * Updates effective.
+    *
+   * @param state the state
+   */
   private void updateEffective(ExposureState state) {
     if (state.epoch != epoch) {
       return;
@@ -415,6 +460,15 @@ public final class FeedbackHistory {
     private boolean closed;
     private boolean acceptedClose;
 
+    /**
+     * Performs the exposure state operation.
+      *
+     * @param owner the owner
+     * @param exposure the exposure
+     * @param sequence the sequence
+     * @param epoch the epoch
+     * @return the exposure state
+     */
     private ExposureState(
         ResolvedViewer owner, FeedbackExposure exposure, long sequence, long epoch) {
       this.owner = owner;
@@ -423,18 +477,34 @@ public final class FeedbackHistory {
       this.epoch = epoch;
     }
 
+    /**
+     * Performs the belongs to operation.
+      *
+     * @param viewer the viewer
+     * @return the belongs to
+     */
     private boolean belongsTo(ResolvedViewer viewer) {
       return owner.getViewerId().equals(viewer.getViewerId())
           && owner.getLoginSessionId().equals(viewer.getLoginSessionId())
           && owner.getDiscoverySessionId().equals(viewer.getDiscoverySessionId());
     }
 
+    /**
+     * Performs the evidence operation.
+      *
+     * @return the evidence
+     */
     private Set<String> evidence() {
       Set<String> keys = new TreeSet<>(preview);
       keys.addAll(detail);
       return Collections.unmodifiableSet(keys);
     }
 
+    /**
+     * Performs the magnitude operation.
+      *
+     * @return the magnitude
+     */
     private double magnitude() {
       if (reaction == null) {
         return 0.05;
@@ -442,6 +512,12 @@ public final class FeedbackHistory {
       return confirmation == null ? REACTION_BUDGET.get(reaction.type) : 0.70;
     }
 
+    /**
+     * Performs the mature operation.
+      *
+     * @param now the now
+     * @return the mature
+     */
     private boolean mature(Instant now) {
       return shownAt != null && !shownAt.plus(FOLLOW_UP).isAfter(now);
     }

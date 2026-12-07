@@ -16,6 +16,9 @@ public final class LoginCommand implements ProfileCommand {
     this.username = username;
     this.password = password;
   }
+  /**
+   * Verifies execute.
+   */
 
   @Override
   public void execute() {

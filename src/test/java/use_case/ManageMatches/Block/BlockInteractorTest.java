@@ -23,6 +23,9 @@ class BlockInteractorTest {
   private FakeDataAccess dataAccess;
   private CapturingPresenter presenter;
   private BlockInteractor interactor;
+  /**
+   * Initializes test fixtures before each test.
+   */
 
   @BeforeEach
   void setUp() {
@@ -30,6 +33,9 @@ class BlockInteractorTest {
     presenter = new CapturingPresenter();
     interactor = new BlockInteractor(dataAccess, presenter);
   }
+  /**
+   * Verifies blocking amatch records the block and ends the match in one save.
+   */
 
   @Test
   void blockingAMatchRecordsTheBlockAndEndsTheMatchInOneSave() {
@@ -44,6 +50,9 @@ class BlockInteractorTest {
     assertEquals(BOB, presenter.output.getBlockedUserId());
     assertNull(presenter.error);
   }
+  /**
+   * Verifies blocking someone you have not matched with still records the block.
+   */
 
   @Test
   void blockingSomeoneYouHaveNotMatchedWithStillRecordsTheBlock() {
@@ -53,6 +62,9 @@ class BlockInteractorTest {
     assertEquals(1, dataAccess.saveCount);
     assertEquals(CARA, presenter.output.getBlockedUserId());
   }
+  /**
+   * Verifies block only goes one way.
+   */
 
   @Test
   void blockOnlyGoesOneWay() {
@@ -60,6 +72,9 @@ class BlockInteractorTest {
 
     assertFalse(dataAccess.hasBlocked(BOB, ALICE));
   }
+  /**
+   * Verifies cannot block yourself.
+   */
 
   @Test
   void cannotBlockYourself() {
@@ -68,6 +83,9 @@ class BlockInteractorTest {
     assertNull(presenter.output);
     assertEquals("You cannot block yourself.", presenter.error);
   }
+  /**
+   * Verifies cannot block the same user twice.
+   */
 
   @Test
   void cannotBlockTheSameUserTwice() {
@@ -76,6 +94,9 @@ class BlockInteractorTest {
 
     assertEquals("You have already blocked this user.", presenter.error);
   }
+  /**
+   * Verifies failed save changes nothing and shows an error.
+   */
 
   @Test
   void failedSaveChangesNothingAndShowsAnError() {
@@ -90,6 +111,9 @@ class BlockInteractorTest {
     assertNull(presenter.output);
     assertEquals("Couldn't save your change. Please try again.", presenter.error);
   }
+  /**
+   * Verifies can retry after afailed save.
+   */
 
   @Test
   void canRetryAfterAFailedSave() {
@@ -111,11 +135,27 @@ class BlockInteractorTest {
     private final Set<String> blocks = new HashSet<>();
     private int saveCount;
     private boolean failSaves;
+  /**
+   * Handles has blocked behavior.
+   *
+   * @param blockerId the blockerId value
+   * @param blockedId the blockedId value
+   *
+   * @return the has blocked result
+   */
 
     @Override
     public boolean hasBlocked(int blockerId, int blockedId) {
       return blocks.contains(blockerId + ">" + blockedId);
     }
+  /**
+   * Handles get active match behavior.
+   *
+   * @param userId the userId value
+   * @param otherUserId the otherUserId value
+   *
+   * @return the get active match result
+   */
 
     @Override
     public Match getActiveMatch(int userId, int otherUserId) {
@@ -126,6 +166,13 @@ class BlockInteractorTest {
       }
       return null;
     }
+  /**
+   * Verifies save block.
+   *
+   * @param blockerId the blockerId value
+   * @param blockedId the blockedId value
+   * @param matchToEnd the matchToEnd value
+   */
 
     @Override
     public void saveBlock(int blockerId, int blockedId, Match matchToEnd)
@@ -144,12 +191,22 @@ class BlockInteractorTest {
   private static final class CapturingPresenter implements BlockOutputBoundary {
     private BlockOutputData output;
     private String error;
+  /**
+   * Verifies prepare success view.
+   *
+   * @param outputData the outputData value
+   */
 
     @Override
     public void prepareSuccessView(BlockOutputData outputData) {
       output = outputData;
       error = null;
     }
+  /**
+   * Verifies prepare fail view.
+   *
+   * @param errorMessage the errorMessage value
+   */
 
     @Override
     public void prepareFailView(String errorMessage) {

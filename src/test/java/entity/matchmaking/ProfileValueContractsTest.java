@@ -13,6 +13,9 @@ import org.junit.jupiter.api.Test;
 
 final class ProfileValueContractsTest {
   private static final LocalDate TODAY = LocalDate.of(2026, 11, 29);
+  /**
+   * Verifies catalogs supply labels independent of stored codes.
+   */
 
   @Test
   void catalogsSupplyLabelsIndependentOfStoredCodes() {
@@ -23,6 +26,9 @@ final class ProfileValueContractsTest {
     assertEquals("Long-term", RelationshipIntent.LONG_TERM.getLabel());
     assertEquals("Sometimes", Frequency.SOMETIMES.getLabel());
   }
+  /**
+   * Verifies equal saved preference ranges can be used as set keys.
+   */
 
   @Test
   void equalSavedPreferenceRangesCanBeUsedAsSetKeys() {
@@ -44,6 +50,9 @@ final class ProfileValueContractsTest {
     assertEquals("100000001", id.toString());
     assertEquals(id, new ProfileId(id.getValue()));
   }
+  /**
+   * Verifies invalid age range and unavailable matching projection fail closed.
+   */
 
   @Test
   void invalidAgeRangeAndUnavailableMatchingProjectionFailClosed() {
@@ -77,6 +86,9 @@ final class ProfileValueContractsTest {
                 Optional.empty(),
                 saved.getPreferences()));
   }
+  /**
+   * Verifies draft omits unknown age and validation collects independent preference errors.
+   */
 
   @Test
   void draftOmitsUnknownAgeAndValidationCollectsIndependentPreferenceErrors() {

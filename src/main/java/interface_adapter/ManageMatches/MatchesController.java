@@ -29,18 +29,36 @@ public class MatchesController {
     this.loginToken = loginToken;
   }
 
+  /**
+   * Loads matches and presents the result.
+   */
   public void loadMatches() {
     listMatches.execute(new ListMatchesInputData(currentUserId()));
   }
 
+  /**
+   * Performs the unmatch operation.
+    *
+   * @param otherUserId the other user id
+   */
   public void unmatch(int otherUserId) {
     unmatch.execute(new UnmatchInputData(currentUserId(), otherUserId));
   }
 
+  /**
+   * Performs the block operation.
+    *
+   * @param otherUserId the other user id
+   */
   public void block(int otherUserId) {
     block.execute(new BlockInputData(currentUserId(), otherUserId));
   }
 
+  /**
+   * Performs the current user id operation.
+    *
+   * @return the current user id
+   */
   private int currentUserId() {
     Integer userId = loginToken.getUserId();
     if (userId == null) {

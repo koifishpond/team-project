@@ -15,6 +15,9 @@ import interfaceadapter.profile.login.LoginViewModel;
 import org.junit.jupiter.api.Test;
 
 class LoginInteractorTest {
+  /**
+   * Verifies accepts matching stored credentials.
+   */
 
   @Test
   void acceptsMatchingStoredCredentials() {
@@ -34,6 +37,9 @@ class LoginInteractorTest {
     assertEquals("alice", viewModel.getState().getUsername());
     assertEquals(database.getProfile("alice").getUserId(), loginToken.getUserId());
   }
+  /**
+   * Verifies rejects wrong password and unknown username with same message.
+   */
 
   @Test
   void rejectsWrongPasswordAndUnknownUsernameWithSameMessage() {

@@ -36,26 +36,56 @@ public final class BackendMatchConfirmation {
     this.confirmedAt = Objects.requireNonNull(confirmedAt);
   }
 
+  /**
+   * Performs the match id operation.
+    *
+   * @return the match id
+   */
   public UUID matchId() {
     return matchId;
   }
 
+  /**
+   * Performs the viewer operation.
+    *
+   * @return the viewer
+   */
   public ProfileId viewer() {
     return viewer;
   }
 
+  /**
+   * Performs the candidate operation.
+    *
+   * @return the candidate
+   */
   public ProfileId candidate() {
     return candidate;
   }
 
+  /**
+   * Performs the exposure id operation.
+    *
+   * @return the exposure id
+   */
   public UUID exposureId() {
     return exposureId;
   }
 
+  /**
+   * Performs the like id operation.
+    *
+   * @return the like id
+   */
   public UUID likeId() {
     return likeId;
   }
 
+  /**
+   * Performs the confirmed at operation.
+    *
+   * @return the confirmed at
+   */
   public Instant confirmedAt() {
     return confirmedAt;
   }

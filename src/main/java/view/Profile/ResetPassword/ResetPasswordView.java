@@ -66,6 +66,11 @@ public class ResetPasswordView extends JPanel {
     add(statusLabel, BorderLayout.SOUTH);
     viewModel.addPropertyChangeListener(event -> updateView());
   }
+  /**
+   * Handles create verification panel behavior.
+   *
+   * @return the create verification panel result
+   */
 
   private JPanel createVerificationPanel() {
     final JPanel panel = new JPanel(new BorderLayout(8, 8));
@@ -85,6 +90,11 @@ public class ResetPasswordView extends JPanel {
     panel.add(buttons, BorderLayout.SOUTH);
     return panel;
   }
+  /**
+   * Handles create new password panel behavior.
+   *
+   * @return the create new password panel result
+   */
 
   private JPanel createNewPasswordPanel() {
     final JPanel panel = new JPanel(new BorderLayout(8, 8));
@@ -103,11 +113,21 @@ public class ResetPasswordView extends JPanel {
     panel.add(buttons, BorderLayout.SOUTH);
     return panel;
   }
+  /**
+   * Verifies add field.
+   *
+   * @param panel the panel value
+   * @param label the label value
+   * @param field the field value
+   */
 
   private void addField(JPanel panel, String label, JComponent field) {
     panel.add(new JLabel(label));
     panel.add(field);
   }
+  /**
+   * Verifies update view.
+   */
 
   private void updateView() {
     Runnable update =

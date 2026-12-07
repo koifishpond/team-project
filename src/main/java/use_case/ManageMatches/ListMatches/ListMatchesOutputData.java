@@ -7,6 +7,11 @@ import java.util.List;
 public class ListMatchesOutputData {
   private final List<MatchSummary> matches;
 
+  /**
+   * Creates a new ListMatchesOutputData.
+    *
+   * @param matches the matches
+   */
   public ListMatchesOutputData(List<MatchSummary> matches) {
     this.matches = Collections.unmodifiableList(matches);
   }
@@ -16,6 +21,11 @@ public class ListMatchesOutputData {
     return matches;
   }
 
+  /**
+   * Checks whether empty.
+    *
+   * @return the is empty
+   */
   public boolean isEmpty() {
     return matches.isEmpty();
   }

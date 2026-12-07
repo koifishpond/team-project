@@ -26,6 +26,17 @@ public final class FeedbackEvent {
   final Set<String> shown;
   final String target;
 
+  /**
+   * Creates a new FeedbackEvent.
+    *
+   * @param id the id
+   * @param exposure the exposure
+   * @param sequence the sequence
+   * @param type the type
+   * @param millis the millis
+   * @param shown the shown
+   * @param target the target
+   */
   private FeedbackEvent(
       UUID id,
       UUID exposure,
@@ -46,16 +57,43 @@ public final class FeedbackEvent {
     this.target = target;
   }
 
+  /**
+   * Performs the preview shown operation.
+    *
+   * @param id the id
+   * @param exposure the exposure
+   * @param sequence the sequence
+   * @param shown the shown
+   * @return the preview shown
+   */
   public static FeedbackEvent previewShown(
       UUID id, UUID exposure, long sequence, Set<String> shown) {
     return new FeedbackEvent(id, exposure, sequence, Type.PREVIEW_SHOWN, 0, shown, null);
   }
 
+  /**
+   * Performs the profile opened operation.
+    *
+   * @param id the id
+   * @param exposure the exposure
+   * @param sequence the sequence
+   * @param shown the shown
+   * @return the profile opened
+   */
   public static FeedbackEvent profileOpened(
       UUID id, UUID exposure, long sequence, Set<String> shown) {
     return new FeedbackEvent(id, exposure, sequence, Type.OPEN, 0, shown, null);
   }
 
+  /**
+   * Performs the reaction operation.
+    *
+   * @param id the id
+   * @param exposure the exposure
+   * @param sequence the sequence
+   * @param type the type
+   * @return the reaction
+   */
   public static FeedbackEvent reaction(UUID id, UUID exposure, long sequence, Type type) {
     return reaction(id, exposure, sequence, type, 0);
   }
@@ -69,12 +107,30 @@ public final class FeedbackEvent {
     return new FeedbackEvent(id, exposure, sequence, type, millis, Set.of(), null);
   }
 
+  /**
+   * Performs the active view operation.
+    *
+   * @param id the id
+   * @param exposure the exposure
+   * @param sequence the sequence
+   * @param cumulativeMillis the cumulative millis
+   * @return the active view
+   */
   public static FeedbackEvent activeView(
       UUID id, UUID exposure, long sequence, long cumulativeMillis) {
     return new FeedbackEvent(
         id, exposure, sequence, Type.ACTIVE_VIEW, cumulativeMillis, Set.of(), null);
   }
 
+  /**
+   * Performs the targeted dislike operation.
+    *
+   * @param id the id
+   * @param exposure the exposure
+   * @param sequence the sequence
+   * @param feature the feature
+   * @return the targeted dislike
+   */
   public static FeedbackEvent targetedDislike(
       UUID id, UUID exposure, long sequence, String feature) {
     return targetedDislike(id, exposure, sequence, feature, 0);
@@ -93,14 +149,29 @@ public final class FeedbackEvent {
     return new FeedbackEvent(id, exposure, sequence, Type.DISLIKE, millis, Set.of(), feature);
   }
 
+  /**
+   * Performs the id operation.
+    *
+   * @return the id
+   */
   public UUID id() {
     return id;
   }
 
+  /**
+   * Performs the exposure id operation.
+    *
+   * @return the exposure id
+   */
   public UUID exposureId() {
     return exposureId;
   }
 
+  /**
+   * Performs the type operation.
+    *
+   * @return the type
+   */
   public Type type() {
     return type;
   }
@@ -114,6 +185,12 @@ public final class FeedbackEvent {
         || type == Type.CLOSE;
   }
 
+  /**
+   * Performs the same delivery operation.
+    *
+   * @param other the other
+   * @return the same delivery
+   */
   boolean sameDelivery(FeedbackEvent other) {
     return exposureId.equals(other.exposureId)
         && type == other.type

@@ -75,11 +75,21 @@ public class ProfileView extends JPanel {
     add(statusLabel, BorderLayout.NORTH);
     profileViewModel.addPropertyChangeListener(event -> updateStatus());
   }
+  /**
+   * Verifies add field.
+   *
+   * @param panel the panel value
+   * @param label the label value
+   * @param field the field value
+   */
 
   private void addField(JPanel panel, String label, JComponent field) {
     panel.add(new JLabel(label));
     panel.add(field);
   }
+  /**
+   * Verifies update status.
+   */
 
   private void updateStatus() {
     Runnable update =

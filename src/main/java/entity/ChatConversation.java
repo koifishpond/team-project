@@ -17,18 +17,39 @@ public class ChatConversation {
     this.secondUserId = Math.max(firstUserId, secondUserId);
   }
 
+  /**
+   * Returns the first user id.
+   *
+   * @return the requested value
+   */
   public int getFirstUserId() {
     return firstUserId;
   }
 
+  /**
+   * Returns the second user id.
+   *
+   * @return the requested value
+   */
   public int getSecondUserId() {
     return secondUserId;
   }
 
+  /**
+   * Returns the history.
+   *
+   * @return the requested value
+   */
   public TextHistoryList getHistory() {
     return history;
   }
 
+  /**
+   * Returns the user.
+   *
+   * @param userId the user id value
+   * @return the requested value
+   */
   public boolean containsUser(int userId) {
     return firstUserId == userId || secondUserId == userId;
   }

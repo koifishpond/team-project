@@ -48,15 +48,32 @@ public final class OpenMeteoGeocodingDataAccess implements GeocodingDataAccessIn
     String get(URI uri) throws IOException, InterruptedException;
   }
 
+  /**
+   * Creates a geocoding data access object using the supplied cache and transport mode.
+   *
+   * @param cacheFile the cache file value
+   * @param offline the offline value
+   */
   public OpenMeteoGeocodingDataAccess(Path cacheFile, boolean offline) {
     this(cacheFile, offline ? uri -> "" : httpTransport());
   }
 
+  /**
+   * Creates a geocoding data access object using the supplied transport.
+   *
+   * @param cacheFile the cache file value
+   * @param transport the HTTP transport value
+   */
   OpenMeteoGeocodingDataAccess(Path cacheFile, Transport transport) {
     this.cacheFile = cacheFile;
     this.transport = transport;
   }
 
+  /**
+   * Performs http transport.
+   *
+   * @return the requested value
+   */
   private static Transport httpTransport() {
     HttpClient client = HttpClient.newBuilder().connectTimeout(TIMEOUT).build();
     return uri -> {
@@ -98,6 +115,14 @@ public final class OpenMeteoGeocodingDataAccess implements GeocodingDataAccessIn
     return snapshot;
   }
 
+  /**
+   * Performs lookup.
+   *
+   * @param area the area value
+   * @return the requested value
+   * @throws IOException if the operation cannot be completed
+   * @throws InterruptedException if the operation cannot be completed
+   */
   private Optional<Coordinates> lookup(LocationArea area) throws IOException, InterruptedException {
     String name = URLEncoder.encode(area.getLabel() + ", Ontario", StandardCharsets.UTF_8);
     URI uri = URI.create(SEARCH + "?name=" + name + "&countryCode=CA&language=en&count=10");
@@ -127,6 +152,11 @@ public final class OpenMeteoGeocodingDataAccess implements GeocodingDataAccessIn
     return Optional.empty();
   }
 
+  /**
+   * Performs read cache.
+   *
+   * @return the requested value
+   */
   private Map<LocationArea, Coordinates> readCache() {
     Properties properties = new Properties();
     Map<LocationArea, Coordinates> result = new EnumMap<>(LocationArea.class);
@@ -149,6 +179,11 @@ public final class OpenMeteoGeocodingDataAccess implements GeocodingDataAccessIn
     return result;
   }
 
+  /**
+   * Performs write cache.
+   *
+   * @param verified the verified value
+   */
   private void writeCache(Map<LocationArea, Coordinates> verified) {
     Properties properties = new Properties();
     verified.forEach(

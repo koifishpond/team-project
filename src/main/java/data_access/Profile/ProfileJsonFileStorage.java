@@ -19,6 +19,11 @@ public class ProfileJsonFileStorage {
   private final ProfileDataAccessInterface profileDataAccess;
   private final ObjectMapper objectMapper;
 
+  /**
+   * Creates a new ProfileJsonFileStorage instance.
+   *
+   * @param profileDataAccess the profile data access value
+   */
   public ProfileJsonFileStorage(ProfileDataAccessInterface profileDataAccess) {
     this.profileDataAccess = profileDataAccess;
     this.objectMapper = new ObjectMapper();
@@ -80,6 +85,13 @@ public class ProfileJsonFileStorage {
     }
   }
 
+  /**
+   * Performs read profile.
+   *
+   * @param profileNode the profile node value
+   * @return the requested value
+   * @throws IOException if the operation cannot be completed
+   */
   private Profile readProfile(JsonNode profileNode) throws IOException {
     if (!profileNode.isObject()) {
       throw new IOException("Each saved profile must be a JSON object.");
@@ -109,6 +121,13 @@ public class ProfileJsonFileStorage {
         userId);
   }
 
+  /**
+   * Performs read nullable text.
+   *
+   * @param propertyName the property name value
+   * @return the requested value
+   * @throws IOException if the operation cannot be completed
+   */
   private String readNullableText(JsonNode profileNode, String propertyName) throws IOException {
     JsonNode property = profileNode.get(propertyName);
     if (property == null || property.isNull()) {

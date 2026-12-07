@@ -9,12 +9,23 @@ public class ProfileInteractor implements ProfileInputBoundary {
   private final ProfileDataAccessInterface profileDataAccess;
   private final ProfileOutputBoundary profileOutputBoundary;
 
+  /**
+   * Creates a profile interactor with its persistence and presentation boundaries.
+   *
+   * @param profileDataAccess gateway used to check and save profiles
+   * @param profileOutputBoundary presenter used to display the creation result
+   */
   public ProfileInteractor(
       ProfileDataAccessInterface profileDataAccess, ProfileOutputBoundary profileOutputBoundary) {
     this.profileDataAccess = profileDataAccess;
     this.profileOutputBoundary = profileOutputBoundary;
   }
 
+  /**
+   * Validates profile details and creates the profile when all checks pass.
+   *
+   * @param profileInputData the requested profile details
+   */
   @Override
   public void execute(ProfileInputData profileInputData) {
     String username = profileInputData.getUsername();

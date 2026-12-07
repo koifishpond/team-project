@@ -30,22 +30,47 @@ public final class PartnerPreferences {
     distancePreference = distance;
   }
 
+  /**
+   * Returns the audience.
+   *
+   * @return the requested value
+   */
   public AudienceMode getAudience() {
     return audience;
   }
 
+  /**
+   * Returns the accepted genders.
+   *
+   * @return the requested value
+   */
   public Set<Gender> getAcceptedGenders() {
     return acceptedGenders;
   }
 
+  /**
+   * Returns the preferred interest tags.
+   *
+   * @return the requested value
+   */
   public Set<InterestTag> getPreferredInterestTags() {
     return preferredInterestTags;
   }
 
+  /**
+   * Returns the age preference.
+   *
+   * @return the requested value
+   */
   public Optional<AgePreference> getAgePreference() {
     return Optional.ofNullable(agePreference);
   }
 
+  /**
+   * Returns the distance preference.
+   *
+   * @return the requested value
+   */
   public Optional<DistancePreference> getDistancePreference() {
     return Optional.ofNullable(distancePreference);
   }

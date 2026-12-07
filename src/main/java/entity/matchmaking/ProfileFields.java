@@ -54,6 +54,14 @@ public final class ProfileFields {
   private final Frequency drinking;
   private final PartnerPreferences preferences;
 
+  /**
+   * Performs profile fields.
+   *
+   * @param in the in value
+   * @param today the today value
+   * @param errors the errors value
+   * @return the requested value
+   */
   private ProfileFields(Input in, LocalDate today, Map<String, FieldError> errors) {
     displayName = normalizeText(in.displayName, 40, false, "displayName", errors);
     bio = normalizeText(in.bio, 500, true, "bio", errors);
@@ -154,6 +162,12 @@ public final class ProfileFields {
             distance);
   }
 
+  /**
+   * Performs from.
+   *
+   * @param today the today value
+   * @return the requested value
+   */
   public static ProfileFields from(Input input, LocalDate today) {
     return from(input, today, false);
   }
@@ -194,6 +208,15 @@ public final class ProfileFields {
     return normalized.isEmpty() ? null : normalized;
   }
 
+  /**
+   * Performs code.
+   *
+   * @param type the type value
+   * @param value the value value
+   * @param key the key value
+   * @param errors the errors value
+   * @return the requested value
+   */
   private static <E extends Enum<E>> E code(
       Class<E> type, String value, String key, Map<String, FieldError> errors) {
     if (value == null) {
@@ -207,6 +230,16 @@ public final class ProfileFields {
     }
   }
 
+  /**
+   * Performs codes.
+   *
+   * @param type the type value
+   * @param values the values value
+   * @param key the key value
+   * @param max the max value
+   * @param errors the errors value
+   * @return the requested value
+   */
   private static <E extends Enum<E>> Set<E> codes(
       Class<E> type, List<String> values, String key, int max, Map<String, FieldError> errors) {
     Set<E> result = EnumSet.noneOf(type);
@@ -252,50 +285,110 @@ public final class ProfileFields {
     return OptionalInt.of(date.isBefore(dateOfBirth.plusYears(years)) ? years - 1 : years);
   }
 
+  /**
+   * Returns the display name.
+   *
+   * @return the requested value
+   */
   public Optional<String> getDisplayName() {
     return Optional.ofNullable(displayName);
   }
 
+  /**
+   * Returns the bio.
+   *
+   * @return the requested value
+   */
   public Optional<String> getBio() {
     return Optional.ofNullable(bio);
   }
 
+  /**
+   * Returns the date of birth.
+   *
+   * @return the requested value
+   */
   public Optional<LocalDate> getDateOfBirth() {
     return Optional.ofNullable(dateOfBirth);
   }
 
+  /**
+   * Returns the gender.
+   *
+   * @return the requested value
+   */
   public Optional<Gender> getGender() {
     return Optional.ofNullable(gender);
   }
 
+  /**
+   * Returns the show gender.
+   *
+   * @return the requested value
+   */
   public boolean isShowGender() {
     return showGender;
   }
 
+  /**
+   * Returns the photo ids.
+   *
+   * @return the requested value
+   */
   public List<UUID> getPhotoIds() {
     return photoIds;
   }
 
+  /**
+   * Returns the interest tags.
+   *
+   * @return the requested value
+   */
   public Optional<Set<InterestTag>> getInterestTags() {
     return Optional.ofNullable(interestTags);
   }
 
+  /**
+   * Returns the location area.
+   *
+   * @return the requested value
+   */
   public Optional<LocationArea> getLocationArea() {
     return Optional.ofNullable(locationArea);
   }
 
+  /**
+   * Returns the relationship intent.
+   *
+   * @return the requested value
+   */
   public Optional<RelationshipIntent> getRelationshipIntent() {
     return Optional.ofNullable(relationshipIntent);
   }
 
+  /**
+   * Returns the smoking.
+   *
+   * @return the requested value
+   */
   public Optional<Frequency> getSmoking() {
     return Optional.ofNullable(smoking);
   }
 
+  /**
+   * Returns the drinking.
+   *
+   * @return the requested value
+   */
   public Optional<Frequency> getDrinking() {
     return Optional.ofNullable(drinking);
   }
 
+  /**
+   * Returns the preferences.
+   *
+   * @return the requested value
+   */
   public PartnerPreferences getPreferences() {
     return preferences;
   }

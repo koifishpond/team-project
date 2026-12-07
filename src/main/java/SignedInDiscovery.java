@@ -21,6 +21,11 @@ public final class SignedInDiscovery implements AutoCloseable {
     this.profileSetup = Objects.requireNonNull(profileSetup);
   }
 
+  /**
+   * Performs sessions.
+   *
+   * @return the requested value
+   */
   DiscoverySessionDataAccessInterface sessions() {
     return sessions;
   }
@@ -36,6 +41,7 @@ public final class SignedInDiscovery implements AutoCloseable {
     return token;
   }
 
+  /** Performs reques etup. */
   void requestSetup() {
     profileSetup.run();
   }

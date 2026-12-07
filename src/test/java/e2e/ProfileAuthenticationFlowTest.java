@@ -43,6 +43,9 @@ import view.profile.home.ProfileHomeView;
 import view.profile.login.LoginView;
 
 class ProfileAuthenticationFlowTest {
+  /**
+   * Verifies user can create aprofile and log in through swing panels.
+   */
 
   @Test
   void userCanCreateAProfileAndLogInThroughSwingPanels()
@@ -62,6 +65,9 @@ class ProfileAuthenticationFlowTest {
       throw new AssertionError("Swing profile flow failed", failure.get());
     }
   }
+  /**
+   * Verifies run profile and login flow.
+   */
 
   private void runProfileAndLoginFlow() {
     ProfileDatabase database = new ProfileDatabase();
@@ -166,6 +172,12 @@ class ProfileAuthenticationFlowTest {
     clickButton(matchesView, "Back to Home");
     assertTrue(profileHomeView.isVisible());
   }
+  /**
+   * Verifies click button.
+   *
+   * @param container the container value
+   * @param text the text value
+   */
 
   private void clickButton(Container container, String text) {
     for (JButton button : findComponents(container, JButton.class)) {
@@ -176,6 +188,9 @@ class ProfileAuthenticationFlowTest {
     }
     throw new AssertionError("Button not found: " + text);
   }
+  /**
+   * Handles find components behavior.
+   */
 
   private <T extends Component> List<T> findComponents(
       Container container, Class<T> componentType) {

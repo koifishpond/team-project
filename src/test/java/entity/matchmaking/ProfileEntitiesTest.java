@@ -16,6 +16,11 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class ProfileEntitiesTest {
   private static final LocalDate TODAY = LocalDate.of(2026, 11, 16);
+  /**
+   * Handles minimum behavior.
+   *
+   * @return the minimum result
+   */
 
   private ProfileFields.Input minimum() {
     ProfileFields.Input in = new ProfileFields.Input();
@@ -24,12 +29,20 @@ class ProfileEntitiesTest {
     in.audience = "ANY";
     return in;
   }
+  /**
+   * Verifies invalid ids rejected.
+   *
+   * @param id the id value
+   */
 
   @ParameterizedTest
   @ValueSource(ints = {Integer.MIN_VALUE, -1, 0, 99999999, 1000000000, Integer.MAX_VALUE})
   void invalidIdsRejected(int id) {
     assertThrows(IllegalArgumentException.class, () -> new ProfileId(id));
   }
+  /**
+   * Verifies ids are stable values and order numerically.
+   */
 
   @Test
   void idsAreStableValuesAndOrderNumerically() {
@@ -37,6 +50,9 @@ class ProfileEntitiesTest {
     assertEquals(new ProfileId(999999999).hashCode(), new ProfileId(999999999).hashCode());
     assertTrue(new ProfileId(100000009).compareTo(new ProfileId(100000010)) < 0);
   }
+  /**
+   * Verifies draft defaults and minimum publication.
+   */
 
   @Test
   void draftDefaultsAndMinimumPublication() {
@@ -49,6 +65,9 @@ class ProfileEntitiesTest {
     assertFalse(draft.isShowGender());
     assertTrue(ProfileFields.from(minimum(), TODAY).publicationErrors(TODAY).isEmpty());
   }
+  /**
+   * Verifies birthdays and leap day use specified anniversary.
+   */
 
   @Test
   void birthdaysAndLeapDayUseSpecifiedAnniversary() {
@@ -66,6 +85,9 @@ class ProfileEntitiesTest {
     assertEquals(17, f.ageOn(LocalDate.of(2025, 2, 28)).orElseThrow());
     assertEquals(18, f.ageOn(LocalDate.of(2026, 2, 28)).orElseThrow());
   }
+  /**
+   * Verifies normalization preserves unicode and clears whitespace.
+   */
 
   @Test
   void normalizationPreservesUnicodeAndClearsWhitespace() {
@@ -85,6 +107,11 @@ class ProfileEntitiesTest {
     assertTrue(f.getBio().isEmpty());
     assertTrue(f.getDisplayName().isEmpty());
   }
+  /**
+   * Verifies display name rejects controls and separators.
+   *
+   * @param name the name value
+   */
 
   @ParameterizedTest
   @ValueSource(strings = {"a\nb", "a\tb", "a\rb", "a\u2028b", "a\u2029b", "\u0000name"})
@@ -97,6 +124,9 @@ class ProfileEntitiesTest {
             .getErrors()
             .get("displayName"));
   }
+  /**
+   * Verifies independent errors and nested tuple errors accumulate.
+   */
 
   @Test
   void independentErrorsAndNestedTupleErrorsAccumulate() {
@@ -142,6 +172,9 @@ class ProfileEntitiesTest {
     assertEquals(FieldError.INVALID_VALUE, errors.get("photoIds"));
     assertThrows(UnsupportedOperationException.class, () -> errors.clear());
   }
+  /**
+   * Verifies limits and closed catalogs.
+   */
 
   @Test
   void limitsAndClosedCatalogs() {
@@ -182,6 +215,9 @@ class ProfileEntitiesTest {
       assertEquals(gender, ProfileFields.from(sample, TODAY).getGender().orElseThrow());
     }
   }
+  /**
+   * Verifies collections are copied and unknown is different from empty.
+   */
 
   @Test
   void collectionsAreCopiedAndUnknownIsDifferentFromEmpty() {
@@ -207,6 +243,9 @@ class ProfileEntitiesTest {
     assertEquals(empty, ProfileFields.from(in, TODAY));
     assertEquals(empty.hashCode(), ProfileFields.from(in, TODAY).hashCode());
   }
+  /**
+   * Verifies audience and preference invariants.
+   */
 
   @Test
   void audienceAndPreferenceInvariants() {
@@ -238,6 +277,9 @@ class ProfileEntitiesTest {
             .getErrors()
             .get("audience.acceptedGenders"));
   }
+  /**
+   * Verifies matching and public projections share identity revision and date.
+   */
 
   @Test
   void matchingAndPublicProjectionsShareIdentityRevisionAndDate() {

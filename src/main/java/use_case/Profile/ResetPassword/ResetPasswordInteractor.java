@@ -10,12 +10,23 @@ public class ResetPasswordInteractor implements ResetPasswordInputBoundary {
   private final ProfileDataAccessInterface profileDataAccess;
   private final ResetPasswordOutputBoundary outputBoundary;
 
+  /**
+   * Creates a new ResetPasswordInteractor.
+    *
+   * @param profileDataAccess the profile data access
+   * @param outputBoundary the output boundary
+   */
   public ResetPasswordInteractor(
       ProfileDataAccessInterface profileDataAccess, ResetPasswordOutputBoundary outputBoundary) {
     this.profileDataAccess = profileDataAccess;
     this.outputBoundary = outputBoundary;
   }
 
+  /**
+   * Performs the verify account operation.
+    *
+   * @param inputData the input data
+   */
   @Override
   public void verifyAccount(ResetPasswordVerificationInputData inputData) {
     if (findVerifiedProfile(inputData.getUsername(), inputData.getEmail()) == null) {
@@ -25,6 +36,11 @@ public class ResetPasswordInteractor implements ResetPasswordInputBoundary {
     outputBoundary.prepareNewPasswordView();
   }
 
+  /**
+   * Resets password.
+    *
+   * @param inputData the input data
+   */
   @Override
   public void resetPassword(ResetPasswordInputData inputData) {
     String newPassword = inputData.getNewPassword();
@@ -44,6 +60,13 @@ public class ResetPasswordInteractor implements ResetPasswordInputBoundary {
     outputBoundary.prepareSuccessView();
   }
 
+  /**
+   * Performs the find verified profile operation.
+    *
+   * @param username the username
+   * @param email the email
+   * @return the find verified profile
+   */
   private Profile findVerifiedProfile(String username, String email) {
     if (username == null || username.trim().isEmpty() || email == null || email.trim().isEmpty()) {
       return null;

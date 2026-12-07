@@ -24,22 +24,47 @@ public class ChatOutputData {
     this.messages = messages;
   }
 
+  /**
+   * Returns the current user id.
+    *
+   * @return the current user id
+   */
   public int getCurrentUserId() {
     return currentUserId;
   }
 
+  /**
+   * Returns the partner user id.
+    *
+   * @return the partner user id
+   */
   public int getPartnerUserId() {
     return partnerUserId;
   }
 
+  /**
+   * Returns the current username.
+    *
+   * @return the current username
+   */
   public String getCurrentUsername() {
     return currentUsername;
   }
 
+  /**
+   * Returns the partner username.
+    *
+   * @return the partner username
+   */
   public String getPartnerUsername() {
     return partnerUsername;
   }
 
+  /**
+   * Returns the messages.
+    *
+   * @return the messages
+   */
   public List<ChatMessageData> getMessages() {
     return messages;
   }

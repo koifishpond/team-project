@@ -8,5 +8,12 @@ import java.util.UUID;
  */
 @FunctionalInterface
 public interface PreviewOfferDataAccessInterface {
+  /**
+   * Performs the issue or reuse operation.
+    *
+   * @param sessionToken the session token
+   * @param selection the selection
+   * @return the issue or reuse
+   */
   Optional<PreviewOffer> issueOrReuse(UUID sessionToken, SelectedCandidateData selection);
 }

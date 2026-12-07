@@ -15,11 +15,23 @@ public final class SessionReadResult {
   private final Status status;
   private final ResolvedViewer viewer;
 
+  /**
+   * Creates a new SessionReadResult.
+    *
+   * @param status the status
+   * @param viewer the viewer
+   */
   private SessionReadResult(Status status, ResolvedViewer viewer) {
     this.status = status;
     this.viewer = viewer;
   }
 
+  /**
+   * Performs the success operation.
+    *
+   * @param viewer the viewer
+   * @return the success
+   */
   public static SessionReadResult success(ResolvedViewer viewer) {
     return new SessionReadResult(Status.RESOLVED, Objects.requireNonNull(viewer));
   }
@@ -32,10 +44,20 @@ public final class SessionReadResult {
     return new SessionReadResult(status, null);
   }
 
+  /**
+   * Returns the status.
+    *
+   * @return the status
+   */
   public Status getStatus() {
     return status;
   }
 
+  /**
+   * Returns the viewer.
+    *
+   * @return the viewer
+   */
   public Optional<ResolvedViewer> getViewer() {
     return Optional.ofNullable(viewer);
   }

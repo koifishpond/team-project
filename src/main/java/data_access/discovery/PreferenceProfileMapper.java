@@ -9,7 +9,7 @@ import java.util.Objects;
 
 /** Represents PreferenceProfileMapper. */
 public final class PreferenceProfileMapper {
-
+  /** Creates a new PreferenceProfileMapper instance. */
   private PreferenceProfileMapper() {}
 
   /**
@@ -65,6 +65,12 @@ public final class PreferenceProfileMapper {
     return input;
   }
 
+  /**
+   * Performs map gender.
+   *
+   * @param gender the gender value
+   * @return the requested value
+   */
   private static String mapGender(final String gender) {
     if ("Male".equalsIgnoreCase(gender)) {
       return "MAN";

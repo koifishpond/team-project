@@ -6,6 +6,11 @@ import java.util.Objects;
 public final class ConfirmMatchInteractor {
   private final MatchConfirmationDataAccessInterface matches;
 
+  /**
+   * Creates a new ConfirmMatchInteractor.
+    *
+   * @param matches the matches
+   */
   public ConfirmMatchInteractor(MatchConfirmationDataAccessInterface matches) {
     this.matches = Objects.requireNonNull(matches);
   }

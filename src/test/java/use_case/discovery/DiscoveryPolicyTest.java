@@ -21,6 +21,13 @@ class DiscoveryPolicyTest {
   private final EligibilityPolicy policy = new EligibilityPolicy();
   private final ViewerScorer scorer = new ViewerScorer();
   private final LocalDate date = LocalDate.of(2026, 11, 16);
+  /**
+   * Handles fields behavior.
+   *
+   * @param age the age value
+   *
+   * @return the fields result
+   */
 
   private ProfileFields.Input fields(int age) {
     ProfileFields.Input in = new ProfileFields.Input();
@@ -29,16 +36,36 @@ class DiscoveryPolicyTest {
     in.audience = "ANY";
     return in;
   }
+  /**
+   * Handles profile behavior.
+   *
+   * @param id the id value
+   * @param input the input value
+   *
+   * @return the profile result
+   */
 
   private MatchingProfile profile(int id, ProfileFields.Input input) {
     return new DiscoveryProfile(
             new ProfileId(id), 1, DiscoveryStatus.ACTIVE, ProfileFields.from(input, date))
         .matchingOn(date);
   }
+  /**
+   * Handles plain behavior.
+   *
+   * @param id the id value
+   *
+   * @return the plain result
+   */
 
   private MatchingProfile plain(int id) {
     return profile(id, fields(27));
   }
+  /**
+   * Verifies every pair flag excludes even perfect scoring candidate.
+   *
+   * @param flag the flag value
+   */
 
   @ParameterizedTest
   @ValueSource(ints = {0, 1, 2, 3, 4, 5, 6})
@@ -64,6 +91,9 @@ class DiscoveryPolicyTest {
         1e-12);
     assertFalse(policy.eligible(v, c, pair, OptionalInt.of(0)));
   }
+  /**
+   * Verifies self inactive and unpublished profiles excluded in both directions.
+   */
 
   @Test
   void selfInactiveAndUnpublishedProfilesExcludedInBothDirections() {
@@ -84,6 +114,11 @@ class DiscoveryPolicyTest {
     assertFalse(policy.eligible(unpublished, viewer, PairState.clear()));
     assertTrue(policy.eligible(viewer, candidate, PairState.clear()));
   }
+  /**
+   * Verifies hard age is mutual inclusive and soft does not exclude.
+   *
+   * @param reverse the reverse value
+   */
 
   @ParameterizedTest
   @ValueSource(booleans = {false, true})
@@ -102,6 +137,11 @@ class DiscoveryPolicyTest {
     owner.ageMode = "SOFT";
     assertPair(true, reverse, owner, other, OptionalInt.empty());
   }
+  /**
+   * Verifies audience rules are mutual and unknown gender only passes any.
+   *
+   * @param reverse the reverse value
+   */
 
   @ParameterizedTest
   @ValueSource(booleans = {false, true})
@@ -119,6 +159,11 @@ class DiscoveryPolicyTest {
     other.gender = null;
     assertPair(true, reverse, owner, other, OptionalInt.empty());
   }
+  /**
+   * Verifies distance boundaries and unknown are mutual.
+   *
+   * @param reverse the reverse value
+   */
 
   @ParameterizedTest
   @ValueSource(booleans = {false, true})
@@ -132,6 +177,9 @@ class DiscoveryPolicyTest {
     owner.distanceMode = "SOFT";
     assertPair(true, reverse, owner, other, OptionalInt.empty());
   }
+  /**
+   * Verifies assert pair.
+   */
 
   private void assertPair(
       boolean expected,
@@ -146,6 +194,9 @@ class DiscoveryPolicyTest {
             ? policy.eligible(y, x, PairState.clear(), metres)
             : policy.eligible(x, y, PairState.clear(), metres));
   }
+  /**
+   * Verifies distance uses rounded haversine and catalog coordinates.
+   */
 
   @Test
   void distanceUsesRoundedHaversineAndCatalogCoordinates() {
@@ -168,9 +219,17 @@ class DiscoveryPolicyTest {
   @ParameterizedTest
   @ValueSource(
       doubles = {Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY, 181, -181})
+  /**
+   * Verifies invalid coordinates rejected.
+   *
+   * @param coordinate the coordinate value
+   */
   void invalidCoordinatesRejected(double coordinate) {
     assertThrows(IllegalArgumentException.class, () -> GeoDistance.metres(0, coordinate, 0, 0));
   }
+  /**
+   * Verifies latitude and negative distance are rejected.
+   */
 
   @Test
   void latitudeAndNegativeDistanceAreRejected() {

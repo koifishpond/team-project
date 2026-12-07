@@ -12,14 +12,31 @@ public class ProfileDatabase {
   private final Map<String, Profile> profilesByUsername = new HashMap<>();
   private final Map<Integer, Profile> profilesByUserId = new HashMap<>();
 
+  /**
+   * Returns the profile.
+   *
+   * @param username the username value
+   * @return the requested value
+   */
   public Profile getProfile(String username) {
     return profilesByUsername.get(username);
   }
 
+  /**
+   * Returns the profile by user id.
+   *
+   * @param userId the user id value
+   * @return the requested value
+   */
   public Profile getProfileByUserId(int userId) {
     return profilesByUserId.get(userId);
   }
 
+  /**
+   * Returns the all profiles.
+   *
+   * @return the requested value
+   */
   public List<Profile> getAllProfiles() {
     return new ArrayList<>(profilesByUsername.values());
   }
@@ -50,20 +67,44 @@ public class ProfileDatabase {
     profilesByUserId.put(profile.getUserId(), profile);
   }
 
+  /**
+   * Performs exists by username.
+   *
+   * @param username the username value
+   * @return the requested value
+   */
   public boolean existsByUsername(String username) {
     return profilesByUsername.containsKey(username);
   }
 
+  /**
+   * Performs exists by email.
+   *
+   * @param email the email value
+   * @return the requested value
+   */
   public boolean existsByEmail(String email) {
     String normalizedEmail = normalizeEmail(email);
     return normalizedEmail != null && hasProfileWithEmail(email, null);
   }
 
+  /**
+   * Performs exists by phone number.
+   *
+   * @param phoneNumber the phone number value
+   * @return the requested value
+   */
   public boolean existsByPhoneNumber(String phoneNumber) {
     String normalizedPhoneNumber = normalizePhoneNumber(phoneNumber);
     return normalizedPhoneNumber != null && hasProfileWithPhoneNumber(phoneNumber, null);
   }
 
+  /**
+   * Returns the profile with email.
+   *
+   * @param excludedProfile the excluded profile value
+   * @return the requested value
+   */
   private boolean hasProfileWithEmail(String email, Profile excludedProfile) {
     String normalizedEmail = normalizeEmail(email);
     if (normalizedEmail == null) {
@@ -76,6 +117,12 @@ public class ProfileDatabase {
                     && normalizedEmail.equals(normalizeEmail(profile.getEmail())));
   }
 
+  /**
+   * Returns the profile with phone number.
+   *
+   * @param excludedProfile the excluded profile value
+   * @return the requested value
+   */
   private boolean hasProfileWithPhoneNumber(String phoneNumber, Profile excludedProfile) {
     String normalizedPhoneNumber = normalizePhoneNumber(phoneNumber);
     if (normalizedPhoneNumber == null) {
@@ -89,6 +136,12 @@ public class ProfileDatabase {
                         normalizePhoneNumber(profile.getPhoneNumber())));
   }
 
+  /**
+   * Performs normalize email.
+   *
+   * @param email the email value
+   * @return the requested value
+   */
   private String normalizeEmail(String email) {
     if (email == null || email.trim().isEmpty()) {
       return null;
@@ -96,6 +149,12 @@ public class ProfileDatabase {
     return email.trim().toLowerCase(Locale.ROOT);
   }
 
+  /**
+   * Performs normalize phone number.
+   *
+   * @param phoneNumber the phone number value
+   * @return the requested value
+   */
   private String normalizePhoneNumber(String phoneNumber) {
     if (phoneNumber == null) {
       return null;

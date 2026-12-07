@@ -30,6 +30,11 @@ public final class DiscoveryViewModel {
     this.message = Objects.requireNonNull(message);
   }
 
+  /**
+   * Returns the request id.
+    *
+   * @return the request id
+   */
   public UUID getRequestId() {
     return requestId;
   }
@@ -38,10 +43,20 @@ public final class DiscoveryViewModel {
     return status;
   }
 
+  /**
+   * Returns the card.
+    *
+   * @return the card
+   */
   public Optional<Card> getCard() {
     return card;
   }
 
+  /**
+   * Returns the message.
+    *
+   * @return the message
+   */
   public String getMessage() {
     return message;
   }
@@ -83,42 +98,92 @@ public final class DiscoveryViewModel {
       this.renderedKeys = Set.copyOf(renderedKeys);
     }
 
+    /**
+     * Returns the profile id.
+      *
+     * @return the profile id
+     */
     public ProfileId getProfileId() {
       return profileId;
     }
 
+    /**
+     * Returns the profile revision.
+      *
+     * @return the profile revision
+     */
     public long getProfileRevision() {
       return profileRevision;
     }
 
+    /**
+     * Returns the display name.
+      *
+     * @return the display name
+     */
     public String getDisplayName() {
       return displayName;
     }
 
+    /**
+     * Returns the age years.
+      *
+     * @return the age years
+     */
     public int getAgeYears() {
       return ageYears;
     }
 
+    /**
+     * Returns the primary photo id.
+      *
+     * @return the primary photo id
+     */
     public Optional<UUID> getPrimaryPhotoId() {
       return primaryPhotoId;
     }
 
+    /**
+     * Returns the distance label.
+      *
+     * @return the distance label
+     */
     public Optional<String> getDistanceLabel() {
       return distanceLabel;
     }
 
+    /**
+     * Returns the bio excerpt.
+      *
+     * @return the bio excerpt
+     */
     public Optional<String> getBioExcerpt() {
       return bioExcerpt;
     }
 
+    /**
+     * Returns the preview token.
+      *
+     * @return the preview token
+     */
     public Optional<UUID> getPreviewToken() {
       return previewToken;
     }
 
+    /**
+     * Returns the rendered keys.
+      *
+     * @return the rendered keys
+     */
     public Set<String> getRenderedKeys() {
       return renderedKeys;
     }
 
+    /**
+     * Returns the interest labels.
+      *
+     * @return the interest labels
+     */
     public List<String> getInterestLabels() {
       return interestLabels;
     }

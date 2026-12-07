@@ -24,6 +24,9 @@ final class FeedbackHistoryTest {
       new ResolvedViewer(new ProfileId(100000001), UUID.randomUUID(), UUID.randomUUID());
   private final ProfileId candidate = new ProfileId(100000002);
   private final FeedbackHistory history = new FeedbackHistory(2);
+  /**
+   * Verifies validated dwell only updates metrics and pass replaces first open.
+   */
 
   @Test
   void validatedDwellOnlyUpdatesMetricsAndPassReplacesFirstOpen() {
@@ -77,6 +80,9 @@ final class FeedbackHistoryTest {
     assertEquals(1, metrics.firstOpens());
     assertEquals(600_000, metrics.activeMillis());
   }
+  /**
+   * Verifies match replaces like by link and only counts inside the follow up window for mature rates.
+   */
 
   @Test
   void matchReplacesLikeByLinkAndOnlyCountsInsideTheFollowUpWindowForMatureRates() {
@@ -102,6 +108,9 @@ final class FeedbackHistoryTest {
     assertEquals(1, history.metrics(late.confirmedAt()).confirmations());
     assertEquals(0, history.metrics(late.confirmedAt()).matureMatches());
   }
+  /**
+   * Verifies hidden features cannot learn and detail evidence is frozen.
+   */
 
   @Test
   void hiddenFeaturesCannotLearnAndDetailEvidenceIsFrozen() {
@@ -127,6 +136,9 @@ final class FeedbackHistoryTest {
             viewer, FeedbackEvent.targetedDislike(UUID.randomUUID(), id, 5, SMOKING), START));
     assertTrue(history.affinities().isEmpty());
   }
+  /**
+   * Verifies rolling window evicts distinct candidates and late matches do not reinsert them.
+   */
 
   @Test
   void rollingWindowEvictsDistinctCandidatesAndLateMatchesDoNotReinsertThem() {
@@ -145,6 +157,9 @@ final class FeedbackHistoryTest {
     assertEquals(1, history.metrics(START).confirmations());
     assertEquals(3, history.metrics(START).impressions());
   }
+  /**
+   * Verifies repeated candidate keeps one effective contribution and reset leaves metrics intact.
+   */
 
   @Test
   void repeatedCandidateKeepsOneEffectiveContributionAndResetLeavesMetricsIntact() {
@@ -177,6 +192,9 @@ final class FeedbackHistoryTest {
     assertEquals(1, history.metrics(START).firstOpens());
     assertEquals(1, history.metrics(START).confirmations());
   }
+  /**
+   * Verifies feedback requires its original viewer and both sessions.
+   */
 
   @Test
   void feedbackRequiresItsOriginalViewerAndBothSessions() {
@@ -205,6 +223,9 @@ final class FeedbackHistoryTest {
     assertTrue(history.affinities().isEmpty());
     assertEquals(APPLIED, history.apply(viewer, like, START));
   }
+  /**
+   * Verifies no shown keys means no learning even from adislike.
+   */
 
   @Test
   void noShownKeysMeansNoLearningEvenFromADislike() {
@@ -212,6 +233,9 @@ final class FeedbackHistoryTest {
     assertTrue(history.affinities().isEmpty());
     assertEquals(1, history.metrics(START).deliberateDislikes());
   }
+  /**
+   * Verifies missing render and duplicate likes are rejected across offers.
+   */
 
   @Test
   void missingRenderAndDuplicateLikesAreRejectedAcrossOffers() {
@@ -246,6 +270,9 @@ final class FeedbackHistoryTest {
     assertEquals(1, ledger.metrics(START).likes());
     assertEquals(1, ledger.metrics(START).observedSessions());
   }
+  /**
+   * Verifies authoritative confirmation rejects unshown exposure and timestamp before accepted replay.
+   */
 
   @Test
   void authoritativeConfirmationRejectsUnshownExposureAndTimestampBeforeAcceptedReplay() {
@@ -282,6 +309,9 @@ final class FeedbackHistoryTest {
     assertEquals(0.70, affinity(HIKING), EPSILON);
     assertEquals(1, history.metrics(acceptedAt).confirmations());
   }
+  /**
+   * Verifies rejects invalid events and offers before they can reach aviewer.
+   */
 
   @Test
   void rejectsInvalidEventsAndOffersBeforeTheyCanReachAViewer() {
@@ -315,6 +345,9 @@ final class FeedbackHistoryTest {
     assertTrue(history.capture(viewer, offer));
     assertFalse(history.capture(viewer, offer));
   }
+  /**
+   * Verifies authoritative replay and confirmation reject the same receipt with conflicting payloads.
+   */
 
   @Test
   void authoritativeReplayAndConfirmationRejectTheSameReceiptWithConflictingPayloads() {
@@ -346,6 +379,9 @@ final class FeedbackHistoryTest {
                 acceptedAt)));
     assertEquals(0.70, affinity(HIKING), EPSILON);
   }
+  /**
+   * Verifies delayed likes preserve receipts but do not reactivate evicted or reset learning.
+   */
 
   @Test
   void delayedLikesPreserveReceiptsButDoNotReactivateEvictedOrResetLearning() {
@@ -378,16 +414,37 @@ final class FeedbackHistoryTest {
     assertTrue(history.affinities().isEmpty());
     assertEquals(2, history.metrics(START).likes());
   }
+  /**
+   * Handles affinity behavior.
+   *
+   * @param key the key value
+   *
+   * @return the affinity result
+   */
 
   private double affinity(String key) {
     return history.affinities().get(key);
   }
+  /**
+   * Verifies act.
+   *
+   * @param id the id value
+   * @param type the type value
+   */
 
   private void act(UUID id, FeedbackEvent.Type type) {
     assertEquals(
         APPLIED,
         history.apply(viewer, FeedbackEvent.reaction(UUID.randomUUID(), id, 2, type), START));
   }
+  /**
+   * Handles show behavior.
+   *
+   * @param id the id value
+   * @param shown the shown value
+   *
+   * @return the show result
+   */
 
   private UUID show(ProfileId id, Set<String> shown) {
     UUID exposure = UUID.randomUUID();

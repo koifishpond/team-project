@@ -113,6 +113,13 @@ class DiscoveryEngineTest {
     data.addSession(
         candidateToken, new ResolvedViewer(candidateId, UUID.randomUUID(), UUID.randomUUID()));
   }
+  /**
+   * Handles minimum behavior.
+   *
+   * @param name the name value
+   *
+   * @return the minimum result
+   */
 
   private ProfileFields.Input minimum(String name) {
     ProfileFields.Input in = new ProfileFields.Input();
@@ -121,6 +128,13 @@ class DiscoveryEngineTest {
     in.audience = "ANY";
     return in;
   }
+  /**
+   * Handles success behavior.
+   *
+   * @param result the result value
+   *
+   * @return the success result
+   */
 
   private DiscoveryProfile success(ProfileCommitResult result) {
     assertEquals(
@@ -129,18 +143,37 @@ class DiscoveryEngineTest {
         () -> result.getFieldErrors().toString());
     return result.getProfile().orElseThrow();
   }
+  /**
+   * Verifies publish.
+   *
+   * @param token the token value
+   * @param id the id value
+   * @param fields the fields value
+   */
 
   private void publish(UUID token, ProfileId id, ProfileFields.Input fields) {
     success(data.createDraft(token));
     success(data.commit(token, id, 1, SAVE, fields));
     success(data.commit(token, id, 2, PUBLISH, null));
   }
+  /**
+   * Verifies ready.
+   *
+   * @param candidate the candidate value
+   */
 
   private void ready(ProfileFields.Input candidate) {
     publish(viewerToken, viewerId, minimum("Viewer"));
     publish(candidateToken, candidateId, candidate);
     data.setPairState(viewer, candidateId, PairState.clear());
   }
+  /**
+   * Handles next behavior.
+   *
+   * @param token the token value
+   *
+   * @return the next result
+   */
 
   private DiscoveryViewModel next(UUID token) {
     int before = models.size();
@@ -154,6 +187,9 @@ class DiscoveryEngineTest {
     assertEquals(model.getStatus() == SELECTED, model.getCard().isPresent());
     return model;
   }
+  /**
+   * Verifies minimum profile selected with placeholder and no optional rows.
+   */
 
   @Test
   void minimumProfileSelectedWithPlaceholderAndNoOptionalRows() {
@@ -170,6 +206,9 @@ class DiscoveryEngineTest {
     assertTrue(card.getBioExcerpt().isEmpty());
     assertTrue(card.getInterestLabels().isEmpty());
   }
+  /**
+   * Verifies public preview formats unicode excerpt photo catalog order and coarse distance.
+   */
 
   @Test
   void publicPreviewFormatsUnicodeExcerptPhotoCatalogOrderAndCoarseDistance() {
@@ -210,6 +249,9 @@ class DiscoveryEngineTest {
     assertThrows(UnsupportedOperationException.class, () -> card.getInterestLabels().clear());
     assertThrows(UnsupportedOperationException.class, () -> out.getPreviewInterestTags().clear());
   }
+  /**
+   * Verifies repeated request is read only and preserves correlation.
+   */
 
   @Test
   void repeatedRequestIsReadOnlyAndPreservesCorrelation() {
@@ -241,6 +283,9 @@ class DiscoveryEngineTest {
         snapshot.getCandidates().get(0).getProfile().getProfileRevision(),
         before.getProfileRevision());
   }
+  /**
+   * Verifies empty expired unavailable and retryable outcomes use real adapters.
+   */
 
   @Test
   void emptyExpiredUnavailableAndRetryableOutcomesUseRealAdapters() {
@@ -260,6 +305,9 @@ class DiscoveryEngineTest {
     data.expireSession(viewerToken);
     assertEquals(SESSION_EXPIRED, next(viewerToken).getStatus());
   }
+  /**
+   * Verifies edits pause resume and viewer availability affect later discovery.
+   */
 
   @Test
   void editsPauseResumeAndViewerAvailabilityAffectLaterDiscovery() {
@@ -290,6 +338,9 @@ class DiscoveryEngineTest {
     success(data.commit(viewerToken, viewerId, 4, RESUME, null));
     assertEquals(SELECTED, next(viewerToken).getStatus());
   }
+  /**
+   * Verifies committed hard rules immediately change eligibility.
+   */
 
   @Test
   void committedHardRulesImmediatelyChangeEligibility() {
@@ -305,6 +356,9 @@ class DiscoveryEngineTest {
     success(data.commit(candidateToken, candidateId, 4, SAVE, c));
     assertEquals(SELECTED, next(viewerToken).getStatus());
   }
+  /**
+   * Verifies targeted learning reorders remaining candidates and hard rules still win.
+   */
 
   @Test
   void targetedLearningReordersRemainingCandidatesAndHardRulesStillWin() {
@@ -362,6 +416,9 @@ class DiscoveryEngineTest {
         viewer, caseyId, new PairState(false, true, false, false, false, false, false));
     assertEquals(EMPTY, next(viewerToken).getStatus());
   }
+  /**
+   * Verifies accepted like and backend match learn frozen evidence for only the original viewer.
+   */
 
   @Test
   void acceptedLikeAndBackendMatchLearnFrozenEvidenceForOnlyTheOriginalViewer() {
@@ -406,6 +463,9 @@ class DiscoveryEngineTest {
     assertEquals(
         0, affinity(data.load(reverse, date).getSnapshot().orElseThrow(), "interest:BOOKS"));
   }
+  /**
+   * Verifies fixture exposure and feedback respect session and availability.
+   */
 
   @Test
   void fixtureExposureAndFeedbackRespectSessionAndAvailability() {
@@ -430,6 +490,9 @@ class DiscoveryEngineTest {
         InteractionOutputData.Status.SESSION_EXPIRED, send(viewerToken, opened).getStatus());
     assertEquals(0, affinity(data.load(viewer, date).getSnapshot().orElseThrow(), "age:27"));
   }
+  /**
+   * Verifies swipes and neutral close suppress only for the current discovery session.
+   */
 
   @Test
   void swipesAndNeutralCloseSuppressOnlyForTheCurrentDiscoverySession() {
@@ -476,6 +539,9 @@ class DiscoveryEngineTest {
         1e-12);
     assertEquals(1, data.engagementMetrics(viewerId).returnSessions());
   }
+  /**
+   * Verifies pending backend match attaches exactly once and excludes both people after session restart.
+   */
 
   @Test
   void pendingBackendMatchAttachesExactlyOnceAndExcludesBothPeopleAfterSessionRestart() {
@@ -519,6 +585,9 @@ class DiscoveryEngineTest {
             new BackendMatchConfirmation(
                 UUID.randomUUID(), viewerId, candidateId, exposure, like, clock.instant())));
   }
+  /**
+   * Verifies non accepted actions and mismatched match links do not change eligibility.
+   */
 
   @Test
   void nonAcceptedActionsAndMismatchedMatchLinksDoNotChangeEligibility() {
@@ -548,6 +617,11 @@ class DiscoveryEngineTest {
     assertEquals(0, data.engagementMetrics(viewerId).confirmations());
     assertEquals(SELECTED, next(candidateToken).getStatus());
   }
+  /**
+   * Verifies both participants get one upgrade with either backend delivery order.
+   *
+   * @param confirmationFirst the confirmationFirst value
+   */
 
   @ParameterizedTest
   @ValueSource(booleans = {true, false})
@@ -650,6 +724,9 @@ class DiscoveryEngineTest {
     assertEquals(1, data.engagementMetrics(viewerId).matureMatches());
     assertEquals(1, data.engagementMetrics(candidateId).matureMatches());
   }
+  /**
+   * Verifies conflicting backend links cannot consume the canonical pending match.
+   */
 
   @Test
   void conflictingBackendLinksCannotConsumeTheCanonicalPendingMatch() {
@@ -721,6 +798,9 @@ class DiscoveryEngineTest {
     assertEquals(1, data.engagementMetrics(viewerId).confirmations());
     assertEquals(1, data.engagementMetrics(candidateId).confirmations());
   }
+  /**
+   * Verifies pending confirmation does not authorize new ui like during block or outage.
+   */
 
   @Test
   void pendingConfirmationDoesNotAuthorizeNewUiLikeDuringBlockOrOutage() {
@@ -745,6 +825,9 @@ class DiscoveryEngineTest {
     assertEquals(0, data.engagementMetrics(viewerId).likes());
     assertEquals(0, data.engagementMetrics(viewerId).confirmations());
   }
+  /**
+   * Verifies detail authorization and actual rendering are separate and reveal only public evidence.
+   */
 
   @Test
   void detailAuthorizationAndActualRenderingAreSeparateAndRevealOnlyPublicEvidence() {
@@ -810,6 +893,9 @@ class DiscoveryEngineTest {
         0, affinity(data.load(viewer, date).getSnapshot().orElseThrow(), "interest:MUSIC"));
     assertEquals(EMPTY, next(newSession(UUID.randomUUID())).getStatus());
   }
+  /**
+   * Verifies detail and delayed client actions reject achanged profile revision.
+   */
 
   @Test
   void detailAndDelayedClientActionsRejectAChangedProfileRevision() {
@@ -831,6 +917,9 @@ class DiscoveryEngineTest {
     assertNotEquals(exposure, fresh);
     assertEquals(2, data.engagementMetrics(viewerId).impressions());
   }
+  /**
+   * Verifies actual engagement and confirmed outcomes survive learning reset and deduplicate reports.
+   */
 
   @Test
   void actualEngagementAndConfirmedOutcomesSurviveLearningResetAndDeduplicateReports() {
@@ -890,6 +979,11 @@ class DiscoveryEngineTest {
     assertEquals(1, metrics.openRate());
     assertEquals(1, metrics.matureMatchRate());
   }
+  /**
+   * Verifies racing retries commit one receipt one pair change and one learning contribution.
+   *
+   * @throws Exception if racing retries commit one receipt one pair change and one learning contribution fails
+   */
 
   @Test
   void racingRetriesCommitOneReceiptOnePairChangeAndOneLearningContribution() throws Exception {
@@ -920,6 +1014,14 @@ class DiscoveryEngineTest {
     assertEquals(
         -0.20, affinity(data.load(viewer, date).getSnapshot().orElseThrow(), "age:27"), 1e-12);
   }
+  /**
+   * Handles open behavior.
+   *
+   * @param token the token value
+   * @param exposure the exposure value
+   *
+   * @return the open result
+   */
 
   private OpenProfileOutputData open(UUID token, UUID exposure) {
     UUID request = UUID.randomUUID();
@@ -931,6 +1033,13 @@ class DiscoveryEngineTest {
     assertEquals(exposure, detail.getExposureId());
     return detail;
   }
+  /**
+   * Handles new session behavior.
+   *
+   * @param discoverySession the discoverySession value
+   *
+   * @return the new session result
+   */
 
   private UUID newSession(UUID discoverySession) {
     UUID token = UUID.randomUUID();
@@ -945,31 +1054,65 @@ class DiscoveryEngineTest {
     TestClock(Instant start, ZoneId zone) {
       this(new java.util.concurrent.atomic.AtomicReference<>(start), zone);
     }
+  /**
+   * Handles test clock behavior.
+   *
+   * @param now the now value
+   * @param zone the zone value
+   */
 
     private TestClock(java.util.concurrent.atomic.AtomicReference<Instant> now, ZoneId zone) {
       this.now = now;
       this.zone = zone;
     }
+  /**
+   * Verifies advance.
+   *
+   * @param elapsed the elapsed value
+   */
 
     void advance(Duration elapsed) {
       now.updateAndGet(instant -> instant.plus(elapsed));
     }
+  /**
+   * Handles instant behavior.
+   *
+   * @return the instant result
+   */
 
     @Override
     public Instant instant() {
       return now.get();
     }
+  /**
+   * Handles get zone behavior.
+   *
+   * @return the get zone result
+   */
 
     @Override
     public ZoneId getZone() {
       return zone;
     }
+  /**
+   * Handles with zone behavior.
+   *
+   * @param zone the zone value
+   *
+   * @return the with zone result
+   */
 
     @Override
     public Clock withZone(ZoneId zone) {
       return new TestClock(now, zone);
     }
   }
+  /**
+   * Verifies add candidate.
+   *
+   * @param id the id value
+   * @param input the input value
+   */
 
   private void addCandidate(ProfileId id, ProfileFields.Input input) {
     UUID token = UUID.randomUUID();
@@ -977,14 +1120,35 @@ class DiscoveryEngineTest {
     publish(token, id, input);
     data.setPairState(viewer, id, PairState.clear());
   }
+  /**
+   * Handles affinity behavior.
+   *
+   * @param snapshot the snapshot value
+   * @param key the key value
+   *
+   * @return the affinity result
+   */
 
   private double affinity(DiscoverySnapshot snapshot, String key) {
     return snapshot.getViewerPreferences().affinityAt(DiscoveryFeatures.indexOf(key));
   }
+  /**
+   * Handles last selection behavior.
+   *
+   * @return the last selection result
+   */
 
   private SelectedCandidateData lastSelection() {
     return outputs.get(outputs.size() - 1).getSelectedCandidate().orElseThrow();
   }
+  /**
+   * Handles send behavior.
+   *
+   * @param token the token value
+   * @param event the event value
+   *
+   * @return the send result
+   */
 
   private InteractionViewModel send(UUID token, FeedbackEvent event) {
     int count = receipts.size();
@@ -995,6 +1159,14 @@ class DiscoveryEngineTest {
     assertEquals(event.exposureId(), receipt.getExposureId());
     return receipt;
   }
+  /**
+   * Handles show behavior.
+   *
+   * @param token the token value
+   * @param keys the keys value
+   *
+   * @return the show result
+   */
 
   private UUID show(UUID token, Set<String> keys) {
     UUID exposure = UUID.randomUUID();
@@ -1004,6 +1176,9 @@ class DiscoveryEngineTest {
         send(token, FeedbackEvent.previewShown(UUID.randomUUID(), exposure, 1, keys)).getStatus());
     return exposure;
   }
+  /**
+   * Verifies lifecycle revision ordering normalization and failures preserve state.
+   */
 
   @Test
   void lifecycleRevisionOrderingNormalizationAndFailuresPreserveState() {
@@ -1052,6 +1227,9 @@ class DiscoveryEngineTest {
         ProfileCommitResult.Status.PROFILE_UNAVAILABLE,
         data.commit(viewerToken, new ProfileId(100000099), 1, PAUSE, null).getStatus());
   }
+  /**
+   * Verifies photo ownership and independent validation errors are enforced.
+   */
 
   @Test
   void photoOwnershipAndIndependentValidationErrorsAreEnforced() {
@@ -1081,6 +1259,11 @@ class DiscoveryEngineTest {
     assertThrows(IllegalArgumentException.class, () -> data.registerPhoto(owned, candidateId));
     assertTrue(data.getOwnedProfile(candidateToken, viewerId).isEmpty());
   }
+  /**
+   * Verifies competing saves at same revision have exactly one winner.
+   *
+   * @throws Exception if competing saves at same revision have exactly one winner fails
+   */
 
   @Test
   void competingSavesAtSameRevisionHaveExactlyOneWinner() throws Exception {
@@ -1117,6 +1300,9 @@ class DiscoveryEngineTest {
       assertTrue(pool.awaitTermination(5, TimeUnit.SECONDS));
     }
   }
+  /**
+   * Verifies failed commits and session failures cannot mutate published profile.
+   */
 
   @Test
   void failedCommitsAndSessionFailuresCannotMutatePublishedProfile() {
@@ -1152,6 +1338,9 @@ class DiscoveryEngineTest {
     assertEquals(feed, data.getFeedRevision());
     assertEquals(SELECTED, next(viewerToken).getStatus());
   }
+  /**
+   * Verifies full save clears omitted fields and own interests do not become preferences.
+   */
 
   @Test
   void fullSaveClearsOmittedFieldsAndOwnInterestsDoNotBecomePreferences() {
@@ -1180,6 +1369,11 @@ class DiscoveryEngineTest {
     assertTrue(f.getPreferences().getPreferredInterestTags().isEmpty());
     assertEquals(SELECTED, next(viewerToken).getStatus());
   }
+  /**
+   * Verifies active save and read race never mix profile fields and revisions.
+   *
+   * @throws Exception if active save and read race never mix profile fields and revisions fails
+   */
 
   @Test
   void activeSaveAndReadRaceNeverMixProfileFieldsAndRevisions() throws Exception {
@@ -1213,6 +1407,11 @@ class DiscoveryEngineTest {
       assertTrue(pool.awaitTermination(5, TimeUnit.SECONDS));
     }
   }
+  /**
+   * Verifies presenter distance buckets never reveal exact metres.
+   *
+   * @param metres the metres value
+   */
 
   @ParameterizedTest
   @ValueSource(ints = {0, 1, 4999, 5000, 5001, 10000, 10001})
@@ -1221,6 +1420,9 @@ class DiscoveryEngineTest {
         metres == 0 ? "Same area" : "Within " + (5 * (int) Math.ceil(metres / 5000.0)) + " km";
     assertEquals(expected, DiscoveryPresenter.distanceLabel(metres));
   }
+  /**
+   * Verifies malformed controller text cannot invoke use case.
+   */
 
   @Test
   void malformedControllerTextCannotInvokeUseCase() {
@@ -1233,6 +1435,11 @@ class DiscoveryEngineTest {
     input.next(UUID.randomUUID().toString(), viewerToken.toString());
     assertEquals(1, calls[0]);
   }
+  /**
+   * Verifies public boundary types and source dependencies respect privacy and ca.
+   *
+   * @throws Exception if public boundary types and source dependencies respect privacy and ca fails
+   */
 
   @Test
   void publicBoundaryTypesAndSourceDependenciesRespectPrivacyAndCA() throws Exception {

@@ -26,6 +26,11 @@ public class ChatJsonFileStorage {
   private final ProfileDataAccessInterface profileDataAccess;
   private final ObjectMapper objectMapper = new ObjectMapper();
 
+  /**
+   * Creates a new ChatJsonFileStorage instance.
+   *
+   * @param profileDataAccess the profile data access value
+   */
   public ChatJsonFileStorage(
       ChatDataAccessInterface chatDataAccess, ProfileDataAccessInterface profileDataAccess) {
     this.chatDataAccess = chatDataAccess;
@@ -97,6 +102,13 @@ public class ChatJsonFileStorage {
     }
   }
 
+  /**
+   * Performs read conversation.
+   *
+   * @param conversationNode the conversation node value
+   * @return the requested value
+   * @throws IOException if the operation cannot be completed
+   */
   private ChatConversation readConversation(JsonNode conversationNode) throws IOException {
     if (!conversationNode.isObject()) {
       throw new IOException("Each saved conversation must be a JSON object.");
@@ -128,6 +140,12 @@ public class ChatJsonFileStorage {
     return conversation;
   }
 
+  /**
+   * Performs read message.
+   *
+   * @param conversation the conversation value
+   * @throws IOException if the operation cannot be completed
+   */
   private void readMessage(JsonNode messageNode, ChatConversation conversation) throws IOException {
     if (!messageNode.isObject()) {
       throw new IOException("Each saved message must be a JSON object.");

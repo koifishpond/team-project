@@ -23,10 +23,20 @@ public class MatchesPresenter
 
   private final MatchesViewModel viewModel;
 
+  /**
+   * Creates a new MatchesPresenter.
+    *
+   * @param viewModel the view model
+   */
   public MatchesPresenter(MatchesViewModel viewModel) {
     this.viewModel = viewModel;
   }
 
+  /**
+   * Prepares the view for success view.
+    *
+   * @param outputData the output data
+   */
   @Override
   public void prepareSuccessView(ListMatchesOutputData outputData) {
     List<MatchesViewModel.Row> rows = new ArrayList<>();
@@ -41,16 +51,31 @@ public class MatchesPresenter
     viewModel.setState(rows, message, false);
   }
 
+  /**
+   * Prepares the view for success view.
+    *
+   * @param outputData the output data
+   */
   @Override
   public void prepareSuccessView(UnmatchOutputData outputData) {
     removeRowAndShow(outputData.getUnmatchedUserId(), "unmatched");
   }
 
+  /**
+   * Prepares the view for success view.
+    *
+   * @param outputData the output data
+   */
   @Override
   public void prepareSuccessView(BlockOutputData outputData) {
     removeRowAndShow(outputData.getBlockedUserId(), "blocked");
   }
 
+  /**
+   * Prepares the view for fail view.
+    *
+   * @param errorMessage the error message
+   */
   @Override
   public void prepareFailView(String errorMessage) {
     viewModel.setState(viewModel.getState().getRows(), errorMessage, true);

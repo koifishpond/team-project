@@ -24,6 +24,9 @@ class ListMatchesInteractorTest {
   private FakeDataAccess dataAccess;
   private CapturingPresenter presenter;
   private ListMatchesInteractor interactor;
+  /**
+   * Initializes test fixtures before each test.
+   */
 
   @BeforeEach
   void setUp() {
@@ -35,6 +38,9 @@ class ListMatchesInteractorTest {
     presenter = new CapturingPresenter();
     interactor = new ListMatchesInteractor(dataAccess, presenter);
   }
+  /**
+   * Verifies shows active matches newest first.
+   */
 
   @Test
   void showsActiveMatchesNewestFirst() {
@@ -49,6 +55,9 @@ class ListMatchesInteractorTest {
     assertEquals("Bob", result.get(1).getDisplayName());
     assertNull(presenter.error);
   }
+  /**
+   * Verifies leaves out ended matches.
+   */
 
   @Test
   void leavesOutEndedMatches() {
@@ -60,6 +69,9 @@ class ListMatchesInteractorTest {
 
     assertTrue(presenter.output.isEmpty());
   }
+  /**
+   * Verifies leaves out blocked users in either direction.
+   */
 
   @Test
   void leavesOutBlockedUsersInEitherDirection() {
@@ -75,6 +87,9 @@ class ListMatchesInteractorTest {
     assertEquals(1, result.size());
     assertEquals(DAN, result.get(0).getOtherUserId());
   }
+  /**
+   * Verifies messaged matches come first newest message first.
+   */
 
   @Test
   void messagedMatchesComeFirstNewestMessageFirst() {
@@ -95,6 +110,9 @@ class ListMatchesInteractorTest {
     assertEquals(BOB, result.get(1).getOtherUserId());
     assertEquals(DAN, result.get(2).getOtherUserId());
   }
+  /**
+   * Verifies no matches gives an empty list.
+   */
 
   @Test
   void noMatchesGivesAnEmptyList() {
@@ -103,6 +121,9 @@ class ListMatchesInteractorTest {
     assertTrue(presenter.output.isEmpty());
     assertNull(presenter.error);
   }
+  /**
+   * Verifies unknown user fails.
+   */
 
   @Test
   void unknownUserFails() {
@@ -116,6 +137,13 @@ class ListMatchesInteractorTest {
     private final List<Match> matches = new ArrayList<>();
     private final Set<String> blocks = new HashSet<>();
     private final Map<Integer, String> names = new HashMap<>();
+  /**
+   * Handles get matches for behavior.
+   *
+   * @param userId the userId value
+   *
+   * @return the get matches for result
+   */
 
     @Override
     public List<Match> getMatchesFor(int userId) {
@@ -127,11 +155,26 @@ class ListMatchesInteractorTest {
       }
       return result;
     }
+  /**
+   * Handles has blocked behavior.
+   *
+   * @param blockerId the blockerId value
+   * @param blockedId the blockedId value
+   *
+   * @return the has blocked result
+   */
 
     @Override
     public boolean hasBlocked(int blockerId, int blockedId) {
       return blocks.contains(blockerId + ">" + blockedId);
     }
+  /**
+   * Handles get display name behavior.
+   *
+   * @param userId the userId value
+   *
+   * @return the get display name result
+   */
 
     @Override
     public String getDisplayName(int userId) {
@@ -142,11 +185,21 @@ class ListMatchesInteractorTest {
   private static final class CapturingPresenter implements ListMatchesOutputBoundary {
     private ListMatchesOutputData output;
     private String error;
+  /**
+   * Verifies prepare success view.
+   *
+   * @param outputData the outputData value
+   */
 
     @Override
     public void prepareSuccessView(ListMatchesOutputData outputData) {
       output = outputData;
     }
+  /**
+   * Verifies prepare fail view.
+   *
+   * @param errorMessage the errorMessage value
+   */
 
     @Override
     public void prepareFailView(String errorMessage) {

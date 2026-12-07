@@ -203,7 +203,6 @@ public class Main {
                         == usecase.discovery.ProfileCommitResult.Status.SUCCESS) {
 
                       JOptionPane.showMessageDialog(window, "Preferences saved successfully.");
-
                       showCard(window, cardLayout, pages, HOME_CARD, "Home");
 
                     } else {
@@ -230,7 +229,6 @@ public class Main {
 
                       exploreUserId.set(null);
                       loginToken.clear();
-
                       showCard(window, cardLayout, pages, LOGIN_CARD, "Log in");
 
                     } else {
@@ -248,7 +246,6 @@ public class Main {
 
                           editPreferenceView.loadPreference(
                               userId, preferenceDataAccess.getPreference(userId));
-
                           showCard(window, cardLayout, pages, PREFERENCE_CARD, "Edit Preferences");
 
                         } else {
@@ -290,13 +287,11 @@ public class Main {
 
                                         exploreUserId.set(null);
                                         loginToken.clear();
-
                                         showCard(window, cardLayout, pages, LOGIN_CARD, "Log in");
                                       }));
 
                               exploreUserId.set(userId);
                             }
-
                             showCard(window, cardLayout, pages, EXPLORE_CARD, "Explore");
                           }
                         }
@@ -387,6 +382,12 @@ public class Main {
       this.dataAccess = new InMemoryDiscoveryDataAccess(clock, matchStore, eligibility);
     }
 
+    /**
+     * Performs connect signed in.
+     *
+     * @param requestLogin the request login value
+     * @return the requested value
+     */
     ExploreIntegration connectSignedIn(
         ExploreView view, SignedInDiscovery session, Runnable requestLogin) {
       return ExploreIntegration.connectSignedIn(
@@ -402,6 +403,11 @@ public class Main {
     }
   }
 
+  /**
+   * Performs show card.
+   *
+   * @param windowTitle the window title value
+   */
   private static void showCard(
       JFrame window, CardLayout cardLayout, JPanel pages, String cardName, String windowTitle) {
     cardLayout.show(pages, cardName);

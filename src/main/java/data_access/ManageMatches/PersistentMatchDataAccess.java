@@ -28,6 +28,11 @@ public class PersistentMatchDataAccess extends MatchDataAccessObject {
   private final Set<String> blockKeys = new LinkedHashSet<>();
   private boolean loading;
 
+  /**
+   * Creates a new PersistentMatchDataAccess instance.
+   *
+   * @param saveFile the save file value
+   */
   public PersistentMatchDataAccess(ProfileDataAccessInterface profiles, Path saveFile) {
     super(profiles);
     this.saveFile = saveFile;
@@ -147,6 +152,7 @@ public class PersistentMatchDataAccess extends MatchDataAccessObject {
     }
   }
 
+  /** Performs save. */
   private void save() {
     if (loading) {
       return;
@@ -158,6 +164,12 @@ public class PersistentMatchDataAccess extends MatchDataAccessObject {
     }
   }
 
+  /**
+   * Performs write.
+   *
+   * @param endedMatch the ended match value
+   * @throws IOException if the operation cannot be completed
+   */
   private void write(Set<String> blocks, Match endedMatch) throws IOException {
     ObjectNode root = objectMapper.createObjectNode();
     ArrayNode matches = root.putArray("matches");

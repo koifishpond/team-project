@@ -12,10 +12,20 @@ import usecase.discovery.NextPreviewOutputData;
 public final class DiscoveryPresenter implements NextPreviewOutputBoundary {
   private final Consumer<DiscoveryViewModel> view;
 
+  /**
+   * Creates a new DiscoveryPresenter.
+    *
+   * @param view the view
+   */
   public DiscoveryPresenter(Consumer<DiscoveryViewModel> view) {
     this.view = Objects.requireNonNull(view);
   }
 
+  /**
+   * Performs the present operation.
+    *
+   * @param data the data
+   */
   @Override
   public void present(NextPreviewOutputData data) {
     Optional<DiscoveryViewModel.Card> card =

@@ -25,6 +25,11 @@ import usecase.discovery.ProfileCommitResult;
 import view.explore.ExploreView;
 
 class ExploreFeedbackIntegrationTest {
+  /**
+   * Verifies reaction buttons send correct actions.
+   *
+   * @throws Exception if reaction buttons send correct actions fails
+   */
 
   @Test
   void reactionButtonsSendCorrectActions() throws Exception {
@@ -44,6 +49,9 @@ class ExploreFeedbackIntegrationTest {
           assertAction(view, action, "Open Profile", "OPEN_PROFILE");
         });
   }
+  /**
+   * Handles assert action behavior.
+   */
 
   private static void assertAction(
       ExploreView view, AtomicReference<String> action, String buttonText, String expectedAction) {
@@ -57,6 +65,14 @@ class ExploreFeedbackIntegrationTest {
 
     assertEquals(expectedAction, action.get());
   }
+  /**
+   * Handles find button behavior.
+   *
+   * @param parent the parent value
+   * @param text the text value
+   *
+   * @return the find button result
+   */
 
   private static JButton findButton(Container parent, String text) {
     for (Component component : parent.getComponents()) {
@@ -76,6 +92,15 @@ class ExploreFeedbackIntegrationTest {
     }
     return null;
   }
+  /**
+   * Handles publish behavior.
+   *
+   * @param data the data value
+   * @param owner the owner value
+   * @param name the name value
+   *
+   * @return the publish result
+   */
 
   private static UUID publish(InMemoryDiscoveryDataAccess data, ProfileId owner, String name) {
 
@@ -100,6 +125,11 @@ class ExploreFeedbackIntegrationTest {
 
     return token;
   }
+  /**
+   * Verifies like retry reuses original event.
+   *
+   * @throws Exception if like retry reuses original event fails
+   */
 
   @Test
   void likeRetryReusesOriginalEvent() throws Exception {
@@ -149,6 +179,11 @@ class ExploreFeedbackIntegrationTest {
         () -> {
           view[0] =
               new ExploreView() {
+  /**
+   * Handles is showing behavior.
+   *
+   * @return the is showing result
+   */
                 @Override
                 public boolean isShowing() {
                   return true;
@@ -192,6 +227,14 @@ class ExploreFeedbackIntegrationTest {
       SwingUtilities.invokeAndWait(binding[0]::close);
     }
   }
+  /**
+   * Handles click when ready behavior.
+   *
+   * @param view the view value
+   * @param text the text value
+   *
+   * @throws Exception if click when ready fails
+   */
 
   private static void clickWhenReady(ExploreView view, String text) throws Exception {
 

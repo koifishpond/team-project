@@ -18,6 +18,12 @@ public final class EditPreferenceInteractor implements EditPreferenceInputBounda
     this.dataAccess = gateway;
   }
 
+  /**
+   * Performs the execute operation.
+    *
+   * @param preference the preference
+   * @return the execute
+   */
   @Override
   public ProfileCommitResult execute(final Preference preference) {
     return dataAccess.saveAndPublish(preference);

@@ -19,6 +19,9 @@ final class BackendDeliveryBoundaryTest {
   private final UUID request = UUID.randomUUID();
   private final FeedbackEvent like =
       FeedbackEvent.reaction(UUID.randomUUID(), exposure, 2, FeedbackEvent.Type.LIKE);
+  /**
+   * Verifies unavailable profile store presents exactly one correlated retry with no detail.
+   */
 
   @Test
   void unavailableProfileStorePresentsExactlyOneCorrelatedRetryWithNoDetail() {
@@ -37,6 +40,9 @@ final class BackendDeliveryBoundaryTest {
     assertEquals(exposure, output.get(0).getExposureId());
     assertEquals(java.util.Optional.empty(), output.get(0).getDetail());
   }
+  /**
+   * Verifies authoritative commands remain retryable when their store fails.
+   */
 
   @Test
   void authoritativeCommandsRemainRetryableWhenTheirStoreFails() {
@@ -61,6 +67,9 @@ final class BackendDeliveryBoundaryTest {
                 })
             .execute(confirmation));
   }
+  /**
+   * Verifies rejects self replay and wrong event kinds and protects client from pending backend status.
+   */
 
   @Test
   void rejectsSelfReplayAndWrongEventKindsAndProtectsClientFromPendingBackendStatus() {

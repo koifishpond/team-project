@@ -9,6 +9,9 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class PreferenceProfileMapperTest {
+  /**
+   * Verifies maps existing user preferences.
+   */
 
   @Test
   void mapsExistingUserPreferences() {
@@ -33,6 +36,9 @@ class PreferenceProfileMapperTest {
     assertEquals("LONG_TERM", input.relationshipIntent);
     assertEquals(preference.description, input.bio);
   }
+  /**
+   * Verifies incomplete preferences do not invent information.
+   */
 
   @Test
   void incompletePreferencesDoNotInventInformation() {

@@ -17,6 +17,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 final class OpenMeteoGeocodingDataAccessTest {
+  /**
+   * Verifies accepts only verified public ontario cities and caches successful coordinates.
+   */
   @TempDir Path directory;
 
   @Test
@@ -73,6 +76,9 @@ final class OpenMeteoGeocodingDataAccessTest {
     assertEquals(43.70, outage.loadCoordinates().get(LocationArea.TORONTO).latitude());
     assertEquals(2, outage.loadCoordinates().size());
   }
+  /**
+   * Verifies malformed response and offline with no cache leave city unknown to adapter.
+   */
 
   @Test
   void malformedResponseAndOfflineWithNoCacheLeaveCityUnknownToAdapter() {
@@ -81,10 +87,32 @@ final class OpenMeteoGeocodingDataAccessTest {
         new OpenMeteoGeocodingDataAccess(cache, uri -> "{bad json").loadCoordinates().isEmpty());
     assertTrue(new OpenMeteoGeocodingDataAccess(cache, true).loadCoordinates().isEmpty());
   }
+  /**
+   * Handles response behavior.
+   *
+   * @param id the id value
+   * @param country the country value
+   * @param province the province value
+   * @param lat the lat value
+   * @param lon the lon value
+   *
+   * @return the response result
+   */
 
   private static String response(int id, String country, String province, String lat, String lon) {
     return "{\"results\":[" + result(id, country, province, lat, lon) + "]}";
   }
+  /**
+   * Handles result behavior.
+   *
+   * @param id the id value
+   * @param country the country value
+   * @param province the province value
+   * @param lat the lat value
+   * @param lon the lon value
+   *
+   * @return the result result
+   */
 
   private static String result(int id, String country, String province, String lat, String lon) {
     return String.format(

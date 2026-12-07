@@ -14,18 +14,38 @@ public class ChatViewModel {
   private ChatOutputData conversation;
   private String errorMessage;
 
+  /**
+   * Returns the profiles.
+    *
+   * @return the profiles
+   */
   public List<ChatParticipantData> getProfiles() {
     return profiles;
   }
 
+  /**
+   * Returns the matched participants.
+    *
+   * @return the matched participants
+   */
   public List<ChatParticipantData> getMatchedParticipants() {
     return matchedParticipants;
   }
 
+  /**
+   * Returns the conversation.
+    *
+   * @return the conversation
+   */
   public ChatOutputData getConversation() {
     return conversation;
   }
 
+  /**
+   * Returns the error message.
+    *
+   * @return the error message
+   */
   public String getErrorMessage() {
     return errorMessage;
   }
@@ -54,6 +74,11 @@ public class ChatViewModel {
     propertyChangeSupport.firePropertyChange("conversation", null, conversation);
   }
 
+  /**
+   * Sets the error message.
+    *
+   * @param errorMessage the error message
+   */
   public void setErrorMessage(String errorMessage) {
     this.errorMessage = errorMessage;
     propertyChangeSupport.firePropertyChange("error", null, errorMessage);
@@ -66,6 +91,11 @@ public class ChatViewModel {
     propertyChangeSupport.firePropertyChange("unavailable", null, errorMessage);
   }
 
+  /**
+   * Performs the add property change listener operation.
+    *
+   * @param listener the listener
+   */
   public void addPropertyChangeListener(PropertyChangeListener listener) {
     propertyChangeSupport.addPropertyChangeListener(listener);
   }

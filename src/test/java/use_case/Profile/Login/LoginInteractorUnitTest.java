@@ -7,6 +7,9 @@ import entity.Profile;
 import org.junit.jupiter.api.Test;
 
 class LoginInteractorUnitTest {
+  /**
+   * Verifies successful login returns the matching profile identity.
+   */
 
   @Test
   void successfulLoginReturnsTheMatchingProfileIdentity() {
@@ -21,6 +24,9 @@ class LoginInteractorUnitTest {
     assertEquals(profile.getUserId(), output.successData.getUserId());
     assertNull(output.failureMessage);
   }
+  /**
+   * Verifies invalid credentials produce afailure without auser identity.
+   */
 
   @Test
   void invalidCredentialsProduceAFailureWithoutAUserIdentity() {
@@ -37,10 +43,22 @@ class LoginInteractorUnitTest {
 
   private static final class FakeLoginDataAccess implements LoginDataAccessInterface {
     private final Profile profile;
+  /**
+   * Handles fake login data access behavior.
+   *
+   * @param profile the profile value
+   */
 
     private FakeLoginDataAccess(Profile profile) {
       this.profile = profile;
     }
+  /**
+   * Handles get profile behavior.
+   *
+   * @param username the username value
+   *
+   * @return the get profile result
+   */
 
     @Override
     public Profile getProfile(String username) {
@@ -51,12 +69,22 @@ class LoginInteractorUnitTest {
   private static final class CapturingLoginOutput implements LoginOutputBoundary {
     private LoginOutputData successData;
     private String failureMessage;
+  /**
+   * Verifies prepare success view.
+   *
+   * @param outputData the outputData value
+   */
 
     @Override
     public void prepareSuccessView(LoginOutputData outputData) {
       successData = outputData;
       failureMessage = null;
     }
+  /**
+   * Verifies prepare fail view.
+   *
+   * @param errorMessage the errorMessage value
+   */
 
     @Override
     public void prepareFailView(String errorMessage) {

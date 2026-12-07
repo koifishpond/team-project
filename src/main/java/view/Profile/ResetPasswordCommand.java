@@ -21,6 +21,9 @@ public final class ResetPasswordCommand implements ProfileCommand {
     this.email = email;
     this.newPassword = newPassword;
   }
+  /**
+   * Verifies execute.
+   */
 
   @Override
   public void execute() {

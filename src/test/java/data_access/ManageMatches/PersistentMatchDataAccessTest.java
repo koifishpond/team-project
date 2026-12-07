@@ -19,12 +19,28 @@ import org.junit.jupiter.api.io.TempDir;
 import usecase.managematches.MatchStorageException;
 
 class PersistentMatchDataAccessTest {
+  /**
+   * Handles open behavior.
+   *
+   * @param file the file value
+   *
+   * @return the open result
+   *
+   * @throws IOException if open fails
+   */
   private static PersistentMatchDataAccess open(Path file) throws IOException {
     PersistentMatchDataAccess store =
         new PersistentMatchDataAccess(new ProfileDataAccessObject(new ProfileDatabase()), file);
     store.load();
     return store;
   }
+  /**
+   * Verifies matches ended matches and blocks survive restart.
+   *
+   * @param temp the temp value
+   *
+   * @throws IOException if matches ended matches and blocks survive restart fails
+   */
 
   @Test
   void matchesEndedMatchesAndBlocksSurviveRestart(@TempDir Path temp) throws IOException {
@@ -47,6 +63,13 @@ class PersistentMatchDataAccessTest {
     assertTrue(after.hasBlocked(1, 3));
     assertFalse(after.hasBlocked(3, 1));
   }
+  /**
+   * Verifies rematch after unmatch is kept and nothing is duplicated.
+   *
+   * @param temp the temp value
+   *
+   * @throws IOException if rematch after unmatch is kept and nothing is duplicated fails
+   */
 
   @Test
   void rematchAfterUnmatchIsKeptAndNothingIsDuplicated(@TempDir Path temp) throws IOException {
@@ -64,6 +87,13 @@ class PersistentMatchDataAccessTest {
     assertEquals(Instant.parse("2026-12-03T10:00:00Z"), after.getActiveMatch(1, 2).getMatchedAt());
     assertEquals(1, open(file).getMatchesFor(2).stream().filter(Match::isActive).count());
   }
+  /**
+   * Verifies missing file starts empty and corrupt file is reported.
+   *
+   * @param temp the temp value
+   *
+   * @throws IOException if missing file starts empty and corrupt file is reported fails
+   */
 
   @Test
   void missingFileStartsEmptyAndCorruptFileIsReported(@TempDir Path temp) throws IOException {
@@ -75,6 +105,13 @@ class PersistentMatchDataAccessTest {
     Files.writeString(bad, "[1]");
     assertThrows(IOException.class, () -> open(bad));
   }
+  /**
+   * Verifies failed save throws and changes nothing.
+   *
+   * @param temp the temp value
+   *
+   * @throws IOException if failed save throws and changes nothing fails
+   */
 
   @Test
   void failedSaveThrowsAndChangesNothing(@TempDir Path temp) throws IOException {
@@ -92,6 +129,15 @@ class PersistentMatchDataAccessTest {
     assertFalse(store.hasBlocked(1, 2));
     assertTrue(match.isActive());
   }
+  /**
+   * Verifies failed match save can be retried.
+   *
+   * @param temp the temp value
+   *
+   * @throws IOException if failed match save can be retried fails
+   *
+   * @throws MatchStorageException if failed match save can be retried fails
+   */
 
   @Test
   void failedMatchSaveCanBeRetried(@TempDir Path temp) throws IOException, MatchStorageException {

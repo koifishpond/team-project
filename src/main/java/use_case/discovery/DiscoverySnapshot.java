@@ -60,26 +60,56 @@ public final class DiscoverySnapshot {
     }
   }
 
+  /**
+   * Returns the feed revision.
+    *
+   * @return the feed revision
+   */
   public long getFeedRevision() {
     return feedRevision;
   }
 
+  /**
+   * Returns the schema version.
+    *
+   * @return the schema version
+   */
   public int getSchemaVersion() {
     return schemaVersion;
   }
 
+  /**
+   * Returns the effective date.
+    *
+   * @return the effective date
+   */
   public LocalDate getEffectiveDate() {
     return effectiveDate;
   }
 
+  /**
+   * Returns the viewer.
+    *
+   * @return the viewer
+   */
   public MatchingProfile getViewer() {
     return viewer;
   }
 
+  /**
+   * Returns the viewer preferences.
+    *
+   * @return the viewer preferences
+   */
   public ViewerPreferenceVector getViewerPreferences() {
     return viewerPreferences;
   }
 
+  /**
+   * Returns the candidates.
+    *
+   * @return the candidates
+   */
   public List<CandidateSnapshot> getCandidates() {
     return candidates;
   }

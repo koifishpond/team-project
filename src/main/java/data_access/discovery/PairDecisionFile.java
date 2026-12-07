@@ -21,6 +21,11 @@ public class PairDecisionFile {
   private final Path saveFile;
   private final ObjectMapper objectMapper = new ObjectMapper();
 
+  /**
+   * Creates a new PairDecisionFile instance.
+   *
+   * @param saveFile the save file value
+   */
   public PairDecisionFile(Path saveFile) {
     this.saveFile = saveFile;
   }
@@ -30,10 +35,20 @@ public class PairDecisionFile {
     private final Set<List<Integer>> likes = new LinkedHashSet<>();
     private final Set<List<Integer>> dislikes = new LinkedHashSet<>();
 
+    /**
+     * Returns the likes.
+     *
+     * @return the requested value
+     */
     public Set<List<Integer>> getLikes() {
       return likes;
     }
 
+    /**
+     * Returns the dislikes.
+     *
+     * @return the requested value
+     */
     public Set<List<Integer>> getDislikes() {
       return dislikes;
     }
@@ -64,6 +79,13 @@ public class PairDecisionFile {
     Files.move(temp, saveFile, StandardCopyOption.REPLACE_EXISTING);
   }
 
+  /**
+   * Performs read.
+   *
+   * @param array the array value
+   * @param target the target value
+   * @throws IOException if the operation cannot be completed
+   */
   private static void read(JsonNode array, Set<List<Integer>> target) throws IOException {
     for (JsonNode node : array) {
       if (!node.path("viewerId").canConvertToInt() || !node.path("candidateId").canConvertToInt()) {
@@ -73,6 +95,12 @@ public class PairDecisionFile {
     }
   }
 
+  /**
+   * Performs write.
+   *
+   * @param array the array value
+   * @param source the source value
+   */
   private static void write(ArrayNode array, Set<List<Integer>> source) {
     for (List<Integer> pair : new ArrayList<>(source)) {
       ObjectNode node = array.addObject();

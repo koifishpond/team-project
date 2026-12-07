@@ -32,6 +32,11 @@ import usecase.discovery.ProfileCommitResult;
 import view.explore.ExploreView;
 
 class MainDiscoveryWiringTest {
+  /**
+   * Verifies signed in binding can start while city coordinates load.
+   *
+   * @throws Exception if signed in binding can start while city coordinates load fails
+   */
 
   @Test
   void signedInBindingCanStartWhileCityCoordinatesLoad() throws Exception {
@@ -62,10 +67,20 @@ class MainDiscoveryWiringTest {
           binding[0] =
               wiring.connectSignedIn(
                   new ExploreView() {
+  /**
+   * Handles is showing behavior.
+   *
+   * @return the is showing result
+   */
                     @Override
                     public boolean isShowing() {
                       return true;
                     }
+  /**
+   * Verifies display discovery result.
+   *
+   * @param model the model value
+   */
 
                     @Override
                     public void displayDiscoveryResult(DiscoveryViewModel model) {
@@ -111,6 +126,9 @@ class MainDiscoveryWiringTest {
           });
     }
   }
+  /**
+   * Handles publish behavior.
+   */
 
   private static void publish(
       InMemoryDiscoveryDataAccess discovery,

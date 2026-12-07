@@ -52,30 +52,65 @@ public final class PublicProfileSummary {
     }
   }
 
+  /**
+   * Returns the profile id.
+   *
+   * @return the requested value
+   */
   public ProfileId getProfileId() {
     return profileId;
   }
 
+  /**
+   * Returns the profile revision.
+   *
+   * @return the requested value
+   */
   public long getProfileRevision() {
     return profileRevision;
   }
 
+  /**
+   * Returns the display name.
+   *
+   * @return the requested value
+   */
   public String getDisplayName() {
     return displayName;
   }
 
+  /**
+   * Returns the age years.
+   *
+   * @return the requested value
+   */
   public int getAgeYears() {
     return ageYears;
   }
 
+  /**
+   * Returns the primary photo id.
+   *
+   * @return the requested value
+   */
   public Optional<UUID> getPrimaryPhotoId() {
     return primaryPhotoId;
   }
 
+  /**
+   * Returns the bio.
+   *
+   * @return the requested value
+   */
   public Optional<String> getBio() {
     return bio;
   }
 
+  /**
+   * Returns the interest tags.
+   *
+   * @return the requested value
+   */
   public Optional<Set<InterestTag>> getInterestTags() {
     return interestTags;
   }

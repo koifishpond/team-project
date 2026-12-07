@@ -19,14 +19,30 @@ public final class ViewerPreferenceVector {
     }
   }
 
+  /**
+   * Performs version.
+   *
+   * @return the requested value
+   */
   public int version() {
     return version;
   }
 
+  /**
+   * Performs dimension.
+   *
+   * @return the requested value
+   */
   public int dimension() {
     return affinities.length;
   }
 
+  /**
+   * Performs affinity at.
+   *
+   * @param index the index value
+   * @return the requested value
+   */
   public double affinityAt(int index) {
     return affinities[index];
   }

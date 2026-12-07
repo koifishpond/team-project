@@ -15,6 +15,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 class ProfilePreferenceDataAccessTest {
+  /**
+   * Verifies profile database stores profiles by username and user id.
+   */
 
   @TempDir Path temporaryDirectory;
 
@@ -34,6 +37,9 @@ class ProfilePreferenceDataAccessTest {
     Profile generatedProfile = new Profile("generated", "pw", "generated@example.com", "555-1111");
     assertTrue(generatedProfile.getUserId() > reservedUserId);
   }
+  /**
+   * Verifies duplicate username does not corrupt profile indexes.
+   */
 
   @Test
   void duplicateUsernameDoesNotCorruptProfileIndexes() {
@@ -49,6 +55,9 @@ class ProfilePreferenceDataAccessTest {
     assertSame(existingProfile, profileDatabase.getProfileByUserId(existingProfile.getUserId()));
     assertNull(profileDatabase.getProfileByUserId(conflictingProfile.getUserId()));
   }
+  /**
+   * Verifies profile database rejects duplicate email and phone number.
+   */
 
   @Test
   void profileDatabaseRejectsDuplicateEmailAndPhoneNumber() {
@@ -69,6 +78,11 @@ class ProfilePreferenceDataAccessTest {
     assertEquals(1, profileDatabase.getAllProfiles().size());
     assertSame(existingProfile, profileDatabase.getProfile("alice"));
   }
+  /**
+   * Verifies writes all profiles to json file.
+   *
+   * @throws IOException if writes all profiles to json file fails
+   */
 
   @Test
   void writesAllProfilesToJsonFile() throws IOException {
@@ -87,6 +101,11 @@ class ProfilePreferenceDataAccessTest {
     assertTrue(containsUsername(profiles, "alice"));
     assertTrue(containsUsername(profiles, "bob"));
   }
+  /**
+   * Verifies loads profiles from json into fresh database.
+   *
+   * @throws IOException if loads profiles from json into fresh database fails
+   */
 
   @Test
   void loadsProfilesFromJsonIntoFreshDatabase() throws IOException {
@@ -112,6 +131,11 @@ class ProfilePreferenceDataAccessTest {
     assertSame(loadedAlice, loadedDatabase.getProfileByUserId(savedAlice.getUserId()));
     assertNotNull(loadedDatabase.getProfile("saved-bob"));
   }
+  /**
+   * Verifies missing profile save file leaves database empty.
+   *
+   * @throws IOException if missing profile save file leaves database empty fails
+   */
 
   @Test
   void missingProfileSaveFileLeavesDatabaseEmpty() throws IOException {
@@ -123,6 +147,14 @@ class ProfilePreferenceDataAccessTest {
 
     assertTrue(profileDatabase.getAllProfiles().isEmpty());
   }
+  /**
+   * Handles contains username behavior.
+   *
+   * @param profiles the profiles value
+   * @param username the username value
+   *
+   * @return the contains username result
+   */
 
   private boolean containsUsername(JsonNode profiles, String username) {
     for (JsonNode profile : profiles) {
@@ -132,6 +164,9 @@ class ProfilePreferenceDataAccessTest {
     }
     return false;
   }
+  /**
+   * Verifies preference database stores preferences by user id.
+   */
 
   @Test
   void preferenceDatabaseStoresPreferencesByUserId() {

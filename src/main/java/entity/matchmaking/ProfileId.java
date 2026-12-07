@@ -12,6 +12,11 @@ public final class ProfileId implements Comparable<ProfileId> {
     this.value = value;
   }
 
+  /**
+   * Returns the value.
+   *
+   * @return the requested value
+   */
   public int getValue() {
     return value;
   }

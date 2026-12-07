@@ -21,6 +21,9 @@ final class VectorRankingTest {
   private static final double TOLERANCE = 1e-12;
   private static final LocalDate TODAY = LocalDate.of(2026, 11, 19);
   private final ViewerScorer scorer = new ViewerScorer();
+  /**
+   * Verifies independent masked dot product includes signed terms and one hot budget.
+   */
 
   @Test
   void independentMaskedDotProductIncludesSignedTermsAndOneHotBudget() {
@@ -51,6 +54,9 @@ final class VectorRankingTest {
             new CandidateAttributeVector(1, attributes, known)),
         TOLERANCE);
   }
+  /**
+   * Verifies vectors copy inputs and reject invalid shape and incompatible schemas.
+   */
 
   @Test
   void vectorsCopyInputsAndRejectInvalidShapeAndIncompatibleSchemas() {
@@ -81,6 +87,9 @@ final class VectorRankingTest {
     assertThrows(
         IllegalArgumentException.class, () -> new CandidateAttributeVector(0, values, known));
   }
+  /**
+   * Verifies unknown interests are neutral but known empty can disagree with apreference.
+   */
 
   @Test
   void unknownInterestsAreNeutralButKnownEmptyCanDisagreeWithAPreference() {
@@ -104,6 +113,9 @@ final class VectorRankingTest {
     assertEquals(match, scorer.score(preference, attributes(candidate, OptionalInt.empty())));
     assertEquals(0.5, scorer.score(preferences(profileInput("No settings")), unknown));
   }
+  /**
+   * Verifies age distance intent and both lifestyle attributes use distinct coordinates.
+   */
 
   @Test
   void ageDistanceIntentAndBothLifestyleAttributesUseDistinctCoordinates() {
@@ -138,6 +150,9 @@ final class VectorRankingTest {
     assertEquals(0, preference.affinityAt(index("distance:15")));
     assertEquals(0, preference.affinityAt(index("intent:LONG_TERM")));
   }
+  /**
+   * Verifies direction uses viewer preferences and candidate own attributes.
+   */
 
   @Test
   void directionUsesViewerPreferencesAndCandidateOwnAttributes() {
@@ -165,6 +180,9 @@ final class VectorRankingTest {
         scorer.score(preferences(alex), taylorAttributes),
         scorer.score(preferences(alex), attributes(taylor, OptionalInt.empty())));
   }
+  /**
+   * Verifies intent and lifestyle leave scores unchanged and affinities stay bounded.
+   */
 
   @Test
   void intentAndLifestyleLeaveScoresUnchangedAndAffinitiesStayBounded() {
@@ -186,10 +204,24 @@ final class VectorRankingTest {
     candidate.smoking = "REGULARLY";
     assertEquals(baseline, scorer.score(learned, attributes(candidate, OptionalInt.empty())));
   }
+  /**
+   * Handles index behavior.
+   *
+   * @param key the key value
+   *
+   * @return the index result
+   */
 
   private static int index(String key) {
     return DiscoveryFeatures.indexOf(key);
   }
+  /**
+   * Handles profile input behavior.
+   *
+   * @param name the name value
+   *
+   * @return the profile input result
+   */
 
   private static ProfileFields.Input profileInput(String name) {
     ProfileFields.Input input = new ProfileFields.Input();
@@ -198,16 +230,35 @@ final class VectorRankingTest {
     input.dateOfBirth = TODAY.minusYears(28);
     return input;
   }
+  /**
+   * Handles profile behavior.
+   *
+   * @param input the input value
+   *
+   * @return the profile result
+   */
 
   private static MatchingProfile profile(ProfileFields.Input input) {
     return new DiscoveryProfile(
             new ProfileId(100000001), 1, DiscoveryStatus.ACTIVE, ProfileFields.from(input, TODAY))
         .matchingOn(TODAY);
   }
+  /**
+   * Handles preferences behavior.
+   *
+   * @param input the input value
+   *
+   * @return the preferences result
+   */
 
   private static ViewerPreferenceVector preferences(ProfileFields.Input input) {
     return DiscoveryFeatures.preferences(profile(input).getPreferences());
   }
+  /**
+   * Handles attributes behavior.
+   *
+   * @return the attributes result
+   */
 
   private static CandidateAttributeVector attributes(
       ProfileFields.Input input, OptionalInt distance) {

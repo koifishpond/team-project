@@ -27,11 +27,23 @@ public final class DiscoveryReadResult {
   private final Status status;
   private final DiscoverySnapshot snapshot;
 
+  /**
+   * Creates a new DiscoveryReadResult.
+    *
+   * @param status the status
+   * @param snapshot the snapshot
+   */
   private DiscoveryReadResult(Status status, DiscoverySnapshot snapshot) {
     this.status = status;
     this.snapshot = snapshot;
   }
 
+  /**
+   * Performs the success operation.
+    *
+   * @param snapshot the snapshot
+   * @return the success
+   */
   public static DiscoveryReadResult success(DiscoverySnapshot snapshot) {
     return new DiscoveryReadResult(Status.LOADED, Objects.requireNonNull(snapshot));
   }
@@ -44,10 +56,20 @@ public final class DiscoveryReadResult {
     return new DiscoveryReadResult(status, null);
   }
 
+  /**
+   * Returns the status.
+    *
+   * @return the status
+   */
   public Status getStatus() {
     return status;
   }
 
+  /**
+   * Returns the snapshot.
+    *
+   * @return the snapshot
+   */
   public Optional<DiscoverySnapshot> getSnapshot() {
     return Optional.ofNullable(snapshot);
   }
