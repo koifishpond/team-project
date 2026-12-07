@@ -1,7 +1,9 @@
 import java.time.Clock;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicReference;
+import data_access.ManageMatches.MatchDataAccessObject;
 import data_access.discovery.InMemoryDiscoveryDataAccess;
+import data_access.discovery.OpenMeteoGeocodingDataAccess;
 import use_case.discovery.EligibilityPolicy;
 import view.Explore.ExploreView;
 
@@ -68,6 +70,8 @@ public class Main {
     private static final Path MATCH_SAVE_FILE = Path.of("matches.json");
     private static final Path PREFERENCE_SAVE_FILE = Path.of("preferences.json");
     private static final Path DISCOVERY_SAVE_FILE = Path.of("discovery.json");
+    private static final Path GEOCODING_CACHE_FILE =
+            Path.of("build", "explore-demo", "geocoding-cache.properties");
     private static final String LOGIN_CARD = "login";
     private static final String HOME_CARD = "home";
     private static final String PROFILE_CARD = "profile";
@@ -78,6 +82,8 @@ public class Main {
     private static final String PREFERENCE_CARD = "preferences";
 
     public static void main(String[] args) {
+        EligibilityPolicy eligibility = new EligibilityPolicy(new OpenMeteoGeocodingDataAccess(
+                GEOCODING_CACHE_FILE, Boolean.getBoolean("team.project.offline")));
         SwingUtilities.invokeLater(() -> {
             ProfileDatabase profileDatabase = new ProfileDatabase();
             ProfileDataAccessObject profileDataAccess = new ProfileDataAccessObject(profileDatabase);
@@ -89,8 +95,8 @@ public class Main {
             PersistentPreferenceDataAccess preferenceDataAccess =
                     new PersistentPreferenceDataAccess(PREFERENCE_SAVE_FILE);
             Clock discoveryClock = Clock.systemUTC();
-            InMemoryDiscoveryDataAccess discoveryDataAccess =
-                    new InMemoryDiscoveryDataAccess(discoveryClock, matchStore);
+            DiscoveryWiring discovery = new DiscoveryWiring(discoveryClock, matchStore, eligibility);
+            InMemoryDiscoveryDataAccess discoveryDataAccess = discovery.dataAccess;
             try {
                 profileJsonFileStorage.loadProfilesFromJson(PROFILE_SAVE_FILE);
                 chatDataAccess.load();
@@ -253,15 +259,9 @@ public class Main {
                                         "Complete your preferences before exploring.")
                         );
 
-                        exploreBinding.set(ExploreIntegration.connectSignedIn(
+                        exploreBinding.set(discovery.connectSignedIn(
                                 exploreView,
                                 signedInDiscovery,
-                                discoveryDataAccess,
-                                discoveryDataAccess,
-                                discoveryDataAccess,
-                                discoveryDataAccess,
-                                new EligibilityPolicy(),
-                                discoveryClock,
                                 () -> {
                                     ExploreIntegration previous = exploreBinding.getAndSet(null);
 
@@ -338,6 +338,24 @@ public class Main {
             window.setLocationRelativeTo(null);
             window.setVisible(true);
         });
+    }
+
+    /** Keeps one distance policy for authenticated selection and card validation. */
+    static final class DiscoveryWiring {
+        final InMemoryDiscoveryDataAccess dataAccess;
+        private final Clock clock;
+        private final EligibilityPolicy eligibility;
+
+        DiscoveryWiring(Clock clock, MatchDataAccessObject matchStore, EligibilityPolicy eligibility) {
+            this.clock = clock;
+            this.eligibility = eligibility;
+            this.dataAccess = new InMemoryDiscoveryDataAccess(clock, matchStore, eligibility);
+        }
+
+        ExploreIntegration connectSignedIn(ExploreView view, SignedInDiscovery session, Runnable requestLogin) {
+            return ExploreIntegration.connectSignedIn(view, session, dataAccess, dataAccess, dataAccess,
+                    dataAccess, eligibility, clock, requestLogin);
+        }
     }
 
     private static void showCard(JFrame window, CardLayout cardLayout, JPanel pages,

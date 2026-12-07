@@ -46,6 +46,7 @@ public class PersistentPreferenceDataAccess implements PreferenceDataAccessInter
             preference.firstName = text(node, "firstName");
             preference.lastName = text(node, "lastName");
             preference.gender = text(node, "gender");
+            preference.locationArea = text(node, "locationArea");
             preference.intent = node.hasNonNull("intent") ? node.get("intent").asText() : "NA";
             preference.description = text(node, "description");
             preference.age = node.path("age").asInt(-1);
@@ -113,6 +114,7 @@ public class PersistentPreferenceDataAccess implements PreferenceDataAccessInter
                 node.put("firstName", preference.firstName);
                 node.put("lastName", preference.lastName);
                 node.put("gender", preference.gender);
+                node.put("locationArea", preference.locationArea);
                 node.put("intent", preference.intent);
                 node.put("description", preference.description);
                 node.put("age", preference.age);

@@ -1,6 +1,7 @@
 package view.Profile.EditPreference;
 
 import entity.Preference;
+import entity.matchmaking.LocationArea;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -39,6 +40,8 @@ public final class EditPreferenceView extends JPanel {
     /** Number of columns in the bio text area. */
     private static final int BIO_COLUMNS = 25;
 
+    private static final LocationArea[] CITIES = LocationArea.values();
+
     /** Input for the user's first name. */
     private final JTextField firstName = new JTextField();
 
@@ -63,6 +66,8 @@ public final class EditPreferenceView extends JPanel {
     /** Selection of relationship intent. */
     private final JComboBox<String> intent =
             new JComboBox<>(new String[]{"NA", "Short", "Long"});
+
+    private final JComboBox<String> city = new JComboBox<>();
 
     /** Input for the user's profile description. */
     private final JTextArea description =
@@ -110,6 +115,13 @@ public final class EditPreferenceView extends JPanel {
         form.add(new JLabel("Relationship intent"));
         form.add(intent);
 
+        city.addItem("Not specified");
+        for (LocationArea area : CITIES) {
+            city.addItem(area.getLabel());
+        }
+        form.add(new JLabel("City (optional)"));
+        form.add(city);
+
         description.setLineWrap(true);
         description.setWrapStyleWord(true);
 
@@ -154,6 +166,10 @@ public final class EditPreferenceView extends JPanel {
 
         preference.gender = (String) gender.getSelectedItem();
         preference.intent = (String) intent.getSelectedItem();
+        int cityIndex = city.getSelectedIndex();
+        if (cityIndex > 0) {
+            preference.locationArea = CITIES[cityIndex - 1].name();
+        }
         preference.description = description.getText();
 
         preference.attractedTo = new HashSet<>();
@@ -192,6 +208,13 @@ public final class EditPreferenceView extends JPanel {
 
         gender.setSelectedItem(loaded.gender);
         intent.setSelectedItem(loaded.intent);
+        city.setSelectedIndex(0);
+        for (int index = 0; index < CITIES.length; index++) {
+            if (CITIES[index].name().equals(loaded.locationArea)) {
+                city.setSelectedIndex(index + 1);
+                break;
+            }
+        }
         description.setText(loaded.description);
 
         attractedToMale.setSelected(

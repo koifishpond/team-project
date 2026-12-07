@@ -33,6 +33,7 @@ public final class PreferenceProfileMapper {
         input.dateOfBirth = preference.dateOfBirth;
         input.bio = preference.description;
         input.gender = mapGender(preference.gender);
+        input.locationArea = preference.locationArea;
 
         if ("Long".equals(preference.intent)) {
             input.relationshipIntent = "LONG_TERM";
