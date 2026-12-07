@@ -28,6 +28,15 @@ public class MatchDataAccessObject implements ListMatchesDataAccessInterface,
         this.profiles = profiles;
     }
 
+    /**
+     * Saves a new match, allowing persistent implementations
+     * to report storage failures.
+     */
+    public void saveMatchSafely(int firstUserId, int secondUserId,
+                                Instant matchedAt) throws MatchStorageException {
+        saveMatch(firstUserId, secondUserId, matchedAt);
+    }
+
     /** Records a new match. Does nothing if the two users already have an active match. */
     public void saveMatch(int firstUserId, int secondUserId, Instant matchedAt) {
         if (getActiveMatch(firstUserId, secondUserId) != null) {

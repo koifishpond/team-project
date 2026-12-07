@@ -32,4 +32,3 @@ public class UnmatchInteractor implements UnmatchInputBoundary {
         presenter.prepareSuccessView(new UnmatchOutputData(otherUserId));
     }
 }
-

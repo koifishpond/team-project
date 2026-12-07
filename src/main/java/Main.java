@@ -1,3 +1,10 @@
+import java.time.Clock;
+import java.util.Objects;
+import java.util.concurrent.atomic.AtomicReference;
+import data_access.discovery.InMemoryDiscoveryDataAccess;
+import use_case.discovery.EligibilityPolicy;
+import view.Explore.ExploreView;
+
 import java.awt.CardLayout;
 import java.awt.BorderLayout;
 import java.awt.event.WindowAdapter;
@@ -18,6 +25,9 @@ import data_access.ManageMatches.PersistentMatchDataAccess;
 import data_access.Profile.ProfileDataAccessObject;
 import data_access.Profile.ProfileDatabase;
 import data_access.Profile.ProfileJsonFileStorage;
+import data_access.PreferenceDataAccessObject;
+import data_access.PreferenceDatabase;
+import data_access.discovery.EditPreferenceDataAccess;
 import interface_adapter.Chat.ChatController;
 import interface_adapter.Chat.ChatPresenter;
 import interface_adapter.Chat.ChatViewModel;
@@ -34,6 +44,7 @@ import interface_adapter.Profile.Login.LoginViewModel;
 import interface_adapter.Profile.ResetPassword.ResetPasswordController;
 import interface_adapter.Profile.ResetPassword.ResetPasswordPresenter;
 import interface_adapter.Profile.ResetPassword.ResetPasswordViewModel;
+import interface_adapter.Profile.EditPreference.EditPreferenceController;
 import use_case.Chat.ChatInteractor;
 import use_case.ManageMatches.Block.BlockInteractor;
 import use_case.ManageMatches.ListMatches.ListMatchesInteractor;
@@ -41,12 +52,14 @@ import use_case.ManageMatches.Unmatch.UnmatchInteractor;
 import use_case.Profile.CreateProfile.ProfileInteractor;
 import use_case.Profile.Login.LoginInteractor;
 import use_case.Profile.ResetPassword.ResetPasswordInteractor;
+import use_case.Profile.EditPreference.EditPreferenceInteractor;
 import view.Chat.ChatView;
 import view.ManageMatches.MatchesView;
 import view.Profile.CreateProfile.ProfileView;
 import view.Profile.Home.ProfileHomeView;
 import view.Profile.Login.LoginView;
 import view.Profile.ResetPassword.ResetPasswordView;
+import view.Profile.EditPreference.EditPreferenceView;
 
 public class Main {
     private static final Path PROFILE_SAVE_FILE = Path.of("profiles.json");
@@ -58,6 +71,8 @@ public class Main {
     private static final String RESET_PASSWORD_CARD = "reset-password";
     private static final String MATCHES_CARD = "matches";
     private static final String CHAT_CARD = "chat";
+    private static final String EXPLORE_CARD = "explore";
+    private static final String PREFERENCE_CARD = "preferences";
 
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
@@ -68,6 +83,9 @@ public class Main {
                     new PersistentChatDataAccess(new ChatDatabase(), profileDataAccess, CHAT_SAVE_FILE);
             PersistentMatchDataAccess matchStore =
                     new PersistentMatchDataAccess(profileDataAccess, MATCH_SAVE_FILE);
+            Clock discoveryClock = Clock.systemUTC();
+            InMemoryDiscoveryDataAccess discoveryDataAccess =
+                    new InMemoryDiscoveryDataAccess(discoveryClock, matchStore);
             try {
                 profileJsonFileStorage.loadProfilesFromJson(PROFILE_SAVE_FILE);
                 chatDataAccess.load();
@@ -86,6 +104,19 @@ public class Main {
 
             LoginViewModel loginViewModel = new LoginViewModel();
             LoginToken loginToken = new LoginToken();
+            PreferenceDataAccessObject preferenceDataAccess =
+                    new PreferenceDataAccessObject(new PreferenceDatabase());
+
+            EditPreferenceController editPreferenceController =
+                    new EditPreferenceController(
+                            new EditPreferenceInteractor(
+                                    new EditPreferenceDataAccess(
+                                            preferenceDataAccess,
+                                            discoveryDataAccess,
+                                            loginToken::getUserId
+                                    )
+                            )
+                    );
             LoginPresenter loginPresenter = new LoginPresenter(loginViewModel, loginToken);
             LoginInteractor loginInteractor = new LoginInteractor(profileDataAccess, loginPresenter);
             LoginController loginController = new LoginController(loginInteractor);
@@ -112,6 +143,22 @@ public class Main {
             CardLayout cardLayout = new CardLayout();
             JPanel pages = new JPanel(cardLayout);
             JFrame window = new JFrame();
+            ExploreView exploreView = new ExploreView();
+
+            AtomicReference<ExploreIntegration> exploreBinding =
+                    new AtomicReference<>();
+
+            AtomicReference<Integer> exploreUserId =
+                    new AtomicReference<>();
+
+            JPanel explorePage = new JPanel(new BorderLayout());
+            JButton backToHomeButton = new JButton("Back to Home");
+
+            backToHomeButton.addActionListener(event ->
+                    showCard(window, cardLayout, pages, HOME_CARD, "Home"));
+
+            explorePage.add(backToHomeButton, BorderLayout.NORTH);
+            explorePage.add(exploreView, BorderLayout.CENTER);
             Runnable showMatches = () -> {
                 matchesController.loadMatches();
                 showCard(window, cardLayout, pages, MATCHES_CARD, "Matches");
@@ -119,9 +166,114 @@ public class Main {
             LoginView loginView = new LoginView(loginController, loginViewModel,
                     () -> showCard(window, cardLayout, pages, PROFILE_CARD, "Create Profile"),
                     () -> showCard(window, cardLayout, pages, RESET_PASSWORD_CARD, "Reset Password"));
+            EditPreferenceView editPreferenceView = new EditPreferenceView(
+                    preference -> {
+                        var result = editPreferenceController.execute(preference);
+
+                        if (result.getStatus()
+                                == use_case.discovery.ProfileCommitResult.Status.SUCCESS) {
+
+                            JOptionPane.showMessageDialog(
+                                    window,
+                                    "Preferences saved successfully."
+                            );
+
+                            showCard(window, cardLayout, pages, HOME_CARD, "Home");
+
+                        } else {
+                            JOptionPane.showMessageDialog(
+                                    window,
+                                    "Unable to save preferences: "
+                                            + result.getStatus()
+                                            + "\n" + result.getFieldErrors(),
+                                    "Preference Error",
+                                    JOptionPane.ERROR_MESSAGE
+                            );
+                        }
+                    },
+                    () -> showCard(window, cardLayout, pages, HOME_CARD, "Home")
+            );
             ProfileHomeView profileHomeView = new ProfileHomeView(section -> {
-                if (section == ProfileHomeView.Section.TEXTING) {
+                if (section == ProfileHomeView.Section.LOGOUT) {
+                    ExploreIntegration previous = exploreBinding.getAndSet(null);
+
+                    if (previous != null) {
+                        previous.close();
+                    }
+
+                    exploreUserId.set(null);
+                    loginToken.clear();
+
+                    showCard(window, cardLayout, pages, LOGIN_CARD, "Log in");
+
+                } else if (section == ProfileHomeView.Section.TEXTING) {
                     showMatches.run();
+
+                } else if (section == ProfileHomeView.Section.EDIT_PREFERENCE) {
+                    Integer userId = loginToken.getUserId();
+
+                    if (userId == null) {
+                        showCard(window, cardLayout, pages, LOGIN_CARD, "Log in");
+                        return;
+                    }
+
+                    editPreferenceView.loadPreference(
+                            userId,
+                            preferenceDataAccess.getPreference(userId)
+                    );
+
+                    showCard(window, cardLayout, pages,
+                            PREFERENCE_CARD, "Edit Preferences");
+
+                } else if (section == ProfileHomeView.Section.MATCHING) {
+                    Integer userId = loginToken.getUserId();
+
+                    if (userId == null) {
+                        showCard(window, cardLayout, pages, LOGIN_CARD, "Log in");
+                        return;
+                    }
+
+                    if (exploreBinding.get() == null
+                            || !Objects.equals(exploreUserId.get(), userId)) {
+
+                        if (exploreBinding.get() != null) {
+                            exploreBinding.get().close();
+                        }
+
+                        SignedInDiscovery signedInDiscovery = new SignedInDiscovery(
+                                loginToken,
+                                discoveryDataAccess,
+                                () -> JOptionPane.showMessageDialog(window,
+                                        "Complete your preferences before exploring.")
+                        );
+
+                        exploreBinding.set(ExploreIntegration.connectSignedIn(
+                                exploreView,
+                                signedInDiscovery,
+                                discoveryDataAccess,
+                                discoveryDataAccess,
+                                discoveryDataAccess,
+                                discoveryDataAccess,
+                                new EligibilityPolicy(),
+                                discoveryClock,
+                                () -> {
+                                    ExploreIntegration previous = exploreBinding.getAndSet(null);
+
+                                    if (previous != null) {
+                                        previous.close();
+                                    }
+
+                                    exploreUserId.set(null);
+                                    loginToken.clear();
+
+                                    showCard(window, cardLayout, pages, LOGIN_CARD, "Log in");
+                                }
+                        ));
+
+                        exploreUserId.set(userId);
+                    }
+
+                    showCard(window, cardLayout, pages, EXPLORE_CARD, "Explore");
                 }
             });
             ProfileView profileView = new ProfileView(profileController, profileViewModel,
@@ -145,6 +297,8 @@ public class Main {
             pages.add(resetPasswordView, RESET_PASSWORD_CARD);
             pages.add(matchesPage, MATCHES_CARD);
             pages.add(chatView, CHAT_CARD);
+            pages.add(explorePage, EXPLORE_CARD);
+            pages.add(editPreferenceView, PREFERENCE_CARD);
             loginViewModel.addPropertyChangeListener(event -> {
                 if (loginViewModel.getState().isSuccess()) {
                     showCard(window, cardLayout, pages, HOME_CARD, "Home");
@@ -159,6 +313,13 @@ public class Main {
                 public void windowClosing(WindowEvent event) {
                     try {
                         profileJsonFileStorage.saveAllProfilesToJson(PROFILE_SAVE_FILE);
+
+                        ExploreIntegration previous = exploreBinding.getAndSet(null);
+
+                        if (previous != null) {
+                            previous.close();
+                        }
+
                         window.dispose();
                     } catch (IOException exception) {
                         JOptionPane.showMessageDialog(window,

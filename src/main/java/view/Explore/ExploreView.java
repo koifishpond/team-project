@@ -1,84 +1,119 @@
 package view.Explore;
 
-import javax.swing.JOptionPane;
-
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.GridLayout;
 import java.util.function.Consumer;
-
-import interface_adapter.discovery.DiscoveryViewModel;
-import use_case.discovery.NextPreviewOutputData;
-
-import interface_adapter.Explore.ExploreState;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
-import java.awt.BorderLayout;
-import java.awt.GridLayout;
-import java.awt.Color;
-import java.awt.Font;
-import java.util.List;
+import javax.swing.SwingUtilities;
 
+import interface_adapter.discovery.DetailViewModel;
+import interface_adapter.discovery.DiscoveryViewModel;
+import use_case.discovery.NextPreviewOutputData;
+
+/**
+ * Displays candidate previews and collects user interactions.
+ */
 public class ExploreView extends JPanel {
 
+    /** Serialization identifier. */
     private static final long serialVersionUID = 1L;
 
-    // Temporary fake candidates
-    private final List<ExploreState> candidates = List.of(
-            new ExploreState("Alex", 21,
-                    "I enjoy hiking and gaming.",
-                    "Hiking, Gaming",
-                    "I study computer science and enjoy exploring new hiking trails."),
-            new ExploreState("Jordan", 22,
-                    "I love travelling and cooking.",
-                    "Travel, Cooking",
-                    "I love visiting new countries and trying different recipes."),
-            new ExploreState("Taylor", 23,
-                    "I enjoy music and playing sports.",
-                    "Music, Sports",
-                    "I play basketball every weekend and enjoy attending concerts.")
-    );
+    /** Main layout spacing. */
+    private static final int LAYOUT_GAP = 10;
 
-    private int currentIndex = 0;
-    private boolean profileOpened = false;
-    private boolean externalCandidate = false;
+    /** Padding around the view. */
+    private static final int PADDING = 15;
 
+    /** Spacing between profile columns. */
+    private static final int PROFILE_GAP = 20;
+
+    /** Spacing between action buttons. */
+    private static final int BUTTON_GAP = 8;
+
+    /** Heading font size. */
+    private static final int TITLE_FONT_SIZE = 24;
+
+    /** Candidate name font size. */
+    private static final int NAME_FONT_SIZE = 28;
+
+    /** Number of profile information rows. */
+    private static final int INFO_ROWS = 3;
+
+    /** Number of primary action buttons. */
+    private static final int PRIMARY_ACTIONS = 3;
+
+    /** Candidate photo placeholder. */
     private final JLabel picture;
+
+    /** Candidate name and age. */
     private final JLabel name;
+
+    /** Candidate biography. */
     private final JLabel bio;
+
+    /** Candidate interests and distance. */
     private final JLabel interests;
 
+    /** Opens the full profile. */
     private final JButton openButton;
+
+    /** Passes on the current candidate. */
     private final JButton passButton;
+
+    /** Likes the current candidate. */
     private final JButton likeButton;
+
+    /** Retries a failed interaction. */
     private final JButton retryButton;
 
+    /** Requests fewer similar recommendations. */
+    private final JButton recommendLessButton;
+
+    /** Dislikes the current candidate. */
+    private final JButton dislikeButton;
+
+    /** Skips the candidate or refreshes the feed. */
+    private final JButton refreshButton;
+
+    /** Callback receiving user interactions. */
     private Consumer<String> interactionListener;
 
+    /**
+     * Creates the Explore view and its interaction controls.
+     */
     public ExploreView() {
-        setLayout(new BorderLayout(10, 10));
-        setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
+        setLayout(new BorderLayout(LAYOUT_GAP, LAYOUT_GAP));
+        setBorder(BorderFactory.createEmptyBorder(
+                PADDING, PADDING, PADDING, PADDING));
 
-        // Heading
         JLabel title = new JLabel("Explore", SwingConstants.CENTER);
-        title.setFont(new Font("SansSerif", Font.BOLD, 24));
+        title.setFont(new Font(
+                "SansSerif", Font.BOLD, TITLE_FONT_SIZE));
         add(title, BorderLayout.NORTH);
 
-        // Profile information
-        JPanel profilePanel = new JPanel(new GridLayout(1, 2, 20, 0));
+        JPanel profilePanel = new JPanel(
+                new GridLayout(1, 2, PROFILE_GAP, 0));
 
-        picture = new JLabel("Profile Picture", SwingConstants.CENTER);
+        picture = new JLabel(
+                "No photo available", SwingConstants.CENTER);
         picture.setOpaque(true);
         picture.setBackground(Color.LIGHT_GRAY);
 
         name = new JLabel("", SwingConstants.CENTER);
-        name.setFont(new Font("SansSerif", Font.BOLD, 28));
+        name.setFont(new Font(
+                "SansSerif", Font.BOLD, NAME_FONT_SIZE));
 
         bio = new JLabel("", SwingConstants.CENTER);
         interests = new JLabel("", SwingConstants.CENTER);
 
-        JPanel infoPanel = new JPanel(new GridLayout(3, 1));
+        JPanel infoPanel = new JPanel(new GridLayout(INFO_ROWS, 1));
         infoPanel.add(name);
         infoPanel.add(bio);
         infoPanel.add(interests);
@@ -88,83 +123,113 @@ public class ExploreView extends JPanel {
 
         add(profilePanel, BorderLayout.CENTER);
 
-        // Buttons
         openButton = new JButton("Open Profile");
         passButton = new JButton("Pass");
         likeButton = new JButton("Like");
+        recommendLessButton = new JButton("Recommend Less");
+        dislikeButton = new JButton("Dislike");
         retryButton = new JButton("Retry");
+        refreshButton = new JButton("Refresh");
         retryButton.setVisible(false);
-        retryButton.addActionListener(event -> {
-            if (interactionListener != null) {
-                interactionListener.accept("RETRY");
-            }
-        });
 
-        JPanel buttonPanel = new JPanel(new GridLayout(1, 3));
+        JPanel buttonPanel = new JPanel(
+                new GridLayout(2, 1, 0, BUTTON_GAP));
 
-        buttonPanel.add(openButton);
-        buttonPanel.add(passButton);
-        buttonPanel.add(likeButton);
-        buttonPanel.add(retryButton);
+        JPanel primaryActions = new JPanel(
+                new GridLayout(1, PRIMARY_ACTIONS, BUTTON_GAP, 0));
+        primaryActions.add(passButton);
+        primaryActions.add(openButton);
+        primaryActions.add(likeButton);
+
+        JPanel secondaryActions = new JPanel(
+                new GridLayout(1, 0, BUTTON_GAP, 0));
+        secondaryActions.add(recommendLessButton);
+        secondaryActions.add(dislikeButton);
+        secondaryActions.add(refreshButton);
+        secondaryActions.add(retryButton);
+
+        buttonPanel.add(primaryActions);
+        buttonPanel.add(secondaryActions);
 
         add(buttonPanel, BorderLayout.SOUTH);
 
-        // Button actions
-        openButton.addActionListener(event -> toggleProfile());
+        openButton.addActionListener(
+                event -> notifyInteraction("OPEN_PROFILE"));
 
+        passButton.addActionListener(
+                event -> notifyInteraction("PASS"));
 
-        passButton.addActionListener(event -> {
-            if (externalCandidate) {
-                if (interactionListener != null) {
-                    interactionListener.accept("PASS");
-                }
-                return;
-            }
+        likeButton.addActionListener(
+                event -> notifyInteraction("LIKE"));
 
-            System.out.println("Passed: " + candidates.get(currentIndex).getName());
-            nextProfile();
-        });
+        recommendLessButton.addActionListener(
+                event -> notifyInteraction("RECOMMEND_LESS"));
 
-        likeButton.addActionListener(event -> {
-            if (externalCandidate) {
-                if (interactionListener != null) {
-                    interactionListener.accept("LIKE");
-                }
-                return;
-            }
+        dislikeButton.addActionListener(
+                event -> notifyInteraction("DISLIKE"));
 
-            System.out.println("Liked: " + candidates.get(currentIndex).getName());
-            nextProfile();
-        });
+        retryButton.addActionListener(
+                event -> notifyInteraction("RETRY"));
 
+        refreshButton.addActionListener(
+                event -> notifyInteraction("REFRESH"));
 
-        // Display the first candidate
-        displayProfile();
+        displayEmptyFeed();
     }
 
-    public void showCandidate(String displayName, int age,
-                              String bioExcerpt, String interestText,
-                              String distanceText) {
-        externalCandidate = true;
-        picture.setText("Profile Picture");
-        retryButton.setVisible(false);
+    /**
+     * Forwards an interaction to the registered listener.
+     *
+     * @param action the interaction identifier
+     */
+    private void notifyInteraction(final String action) {
+        if (interactionListener != null) {
+            interactionListener.accept(action);
+        }
+    }
 
-        name.putClientProperty("html.disable", Boolean.TRUE);
-        bio.putClientProperty("html.disable", Boolean.TRUE);
+    /**
+     * Displays a candidate preview.
+     *
+     * @param displayName the candidate's name
+     * @param age the candidate's age
+     * @param bioExcerpt the candidate's biography excerpt
+     * @param interestText the candidate's interests
+     * @param distanceText the candidate's distance
+     */
+    public void showCandidate(
+            final String displayName,
+            final int age,
+            final String bioExcerpt,
+            final String interestText,
+            final String distanceText) {
+
+        picture.setText("No photo available");
         name.setText(displayName + ", " + age);
         bio.setText(bioExcerpt);
         interests.setText("<html><center>Interests: " + interestText
                 + "<br>" + distanceText + "</center></html>");
 
-        profileOpened = false;
         openButton.setText("Open Profile");
+        refreshButton.setText("Skip");
 
         openButton.setEnabled(true);
         passButton.setEnabled(true);
         likeButton.setEnabled(true);
+        recommendLessButton.setEnabled(true);
+        dislikeButton.setEnabled(true);
+        refreshButton.setEnabled(true);
+        retryButton.setVisible(false);
     }
 
-    public void displayDiscoveryResult(DiscoveryViewModel model) {
+    /**
+     * Displays the result of a discovery request.
+     *
+     * @param model the discovery view model
+     */
+    public void displayDiscoveryResult(
+            final DiscoveryViewModel model) {
+
         if (model.getCard().isPresent()) {
             DiscoveryViewModel.Card card = model.getCard().get();
 
@@ -173,40 +238,25 @@ public class ExploreView extends JPanel {
                     card.getAgeYears(),
                     card.getBioExcerpt().orElse("No bio available"),
                     String.join(", ", card.getInterestLabels()),
-                    card.getDistanceLabel().orElse("Distance unavailable")
+                    card.getDistanceLabel().orElse(
+                            "Distance unavailable")
             );
-        } else if (model.getStatus() == NextPreviewOutputData.Status.EMPTY) {
+
+        } else if (model.getStatus()
+                == NextPreviewOutputData.Status.EMPTY) {
             displayEmptyFeed();
+
         } else {
             displayError(model.getMessage());
         }
     }
 
-    private void displayProfile() {
-        externalCandidate = false;
-
-        ExploreState candidate = candidates.get(currentIndex);
-
-        name.setText(candidate.getName() + ", " + candidate.getAge());
-        bio.setText(candidate.getBio());
-        interests.setText("Interests: " + candidate.getInterests());
-    }
-
-    private void nextProfile() {
-        profileOpened = false;
-        openButton.setText("Open Profile");
-        currentIndex++;
-
-        if (currentIndex < candidates.size()) {
-            displayProfile();
-        } else {
-            displayEmptyFeed();
-        }
-    }
-
+    /**
+     * Displays an empty feed and allows the user to refresh.
+     */
     public void displayEmptyFeed() {
-        profileOpened = false;
         openButton.setText("Open Profile");
+        refreshButton.setText("Refresh");
 
         name.setText("No more profiles available");
         bio.setText("");
@@ -216,80 +266,82 @@ public class ExploreView extends JPanel {
         openButton.setEnabled(false);
         passButton.setEnabled(false);
         likeButton.setEnabled(false);
+        recommendLessButton.setEnabled(false);
+        dislikeButton.setEnabled(false);
+        refreshButton.setEnabled(true);
         retryButton.setVisible(false);
     }
 
-    public void displayError(String message) {
-        displayEmptyFeed();
-        name.setText("");
+    /**
+     * Displays an error and disables candidate interactions.
+     *
+     * @param message the error message
+     */
+    public void displayError(final String message) {
+        name.setText("Unable to load profiles");
         bio.setText(message);
-        bio.putClientProperty("html.disable", Boolean.TRUE);
+        interests.setText("");
+        picture.setText("");
+
+        openButton.setEnabled(false);
+        passButton.setEnabled(false);
+        likeButton.setEnabled(false);
+        recommendLessButton.setEnabled(false);
+        dislikeButton.setEnabled(false);
+        refreshButton.setEnabled(false);
+        retryButton.setVisible(false);
     }
 
-    public void displayRetryableError(String message) {
+    /**
+     * Displays an error with an available retry action.
+     *
+     * @param message the error message
+     */
+    public void displayRetryableError(final String message) {
         displayError(message);
+
+        retryButton.setEnabled(true);
         retryButton.setVisible(true);
     }
 
-    public void setActionsEnabled(boolean enabled) {
+    /**
+     * Enables or disables the interaction controls.
+     *
+     * @param enabled whether interactions should be enabled
+     */
+    public void setActionsEnabled(final boolean enabled) {
         openButton.setEnabled(enabled);
         passButton.setEnabled(enabled);
         likeButton.setEnabled(enabled);
+        recommendLessButton.setEnabled(enabled);
+        dislikeButton.setEnabled(enabled);
+        refreshButton.setEnabled(enabled);
+        retryButton.setEnabled(enabled);
     }
 
-    private void toggleProfile() {
-        if (externalCandidate) {
-            if (interactionListener != null) {
-                interactionListener.accept("OPEN_PROFILE");
-            }
-            return;
-        }
-
-        ExploreState candidate = candidates.get(currentIndex);
-
-        profileOpened = !profileOpened;
-
-        if (profileOpened) {
-            bio.setText("<html><center>" + candidate.getFullBio()
-                    + "</center></html>");
-            openButton.setText("Back");
-            System.out.println("Opened: " + candidate.getName());
-        } else {
-            bio.setText(candidate.getBio());
-            openButton.setText("Open Profile");
-        }
-    }
-
-    public void setInteractionListener(Consumer<String> listener) {
+    /**
+     * Registers the callback for user interactions.
+     *
+     * @param listener the interaction callback
+     */
+    public void setInteractionListener(
+            final Consumer<String> listener) {
         this.interactionListener = listener;
     }
 
-    public void showFullProfile(String displayName, int age,
-                                String bio, String area,
-                                String interests) {
+    /**
+     * Creates a dialog displaying the candidate's full profile.
+     *
+     * @param model the full profile view model
+     * @return the full profile dialog
+     */
+    public FullProfileDialog createDetailDialog(
+            final DetailViewModel model) {
 
-        String details =
-                displayName + ", " + age
-                        + "\n\nBio: " + bio
-                        + "\n\nLocation: " + area
-                        + "\n\nInterests: " + interests;
-
-        JOptionPane.showMessageDialog(
-                this,
-                details,
-                "Full Profile",
-                JOptionPane.INFORMATION_MESSAGE
+        return new FullProfileDialog(
+                SwingUtilities.getWindowAncestor(this),
+                model.getHeading(),
+                model.getLines()
         );
     }
-
-    public void showDetail(String publicText) {
-        Object[] lines = publicText.lines().map(line -> {
-            JLabel label = new JLabel();
-            label.putClientProperty("html.disable", Boolean.TRUE);
-            label.setText(line.isEmpty() ? " " : line);
-            return label;
-        }).toArray();
-        JOptionPane.showMessageDialog(this, lines, "Full Profile", JOptionPane.INFORMATION_MESSAGE);
-    }
-
 }

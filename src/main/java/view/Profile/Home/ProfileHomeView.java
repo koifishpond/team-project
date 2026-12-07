@@ -10,7 +10,8 @@ public class ProfileHomeView extends JPanel {
     public enum Section {
         TEXTING,
         MATCHING,
-        EDIT_PREFERENCE
+        EDIT_PREFERENCE,
+        LOGOUT
     }
 
     @FunctionalInterface
@@ -19,10 +20,11 @@ public class ProfileHomeView extends JPanel {
     }
 
     public ProfileHomeView(NavigationHandler navigationHandler) {
-        setLayout(new GridLayout(1, 3, 8, 8));
+        setLayout(new GridLayout(1, 4, 8, 8));
         add(createButton("Texting", Section.TEXTING, navigationHandler));
         add(createButton("Matching", Section.MATCHING, navigationHandler));
         add(createButton("Edit Preference", Section.EDIT_PREFERENCE, navigationHandler));
+        add(createButton("Log out", Section.LOGOUT, navigationHandler));
     }
 
     private JButton createButton(String label, Section section, NavigationHandler navigationHandler) {
