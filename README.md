@@ -259,6 +259,10 @@ how the application's features work together.
 - Invalid match access and message-save failures produce meaningful errors.
 - The feature does not claim to provide networking or real-time messaging.
 
+**Screenshots**
+
+![Chat with a matched user](docs/images/chat-conversation.png)
+
 ## Domain entities
 
 | Entity | Instance fields | Relevant methods |
