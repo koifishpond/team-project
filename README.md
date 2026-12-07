@@ -192,6 +192,12 @@ with sample profiles.
 - Blocks are stored.
 - The list shows an empty state when there are no matches, Swing interface remains responsive.
 
+**Screenshots**
+
+![Matches list with a match selected](docs/images/matches-list.png)
+![Block asks for confirmation](docs/images/matches-block-confirm.png)
+![After blocking, the match is removed](docs/images/matches-after-block.png)
+
 ## Chat
 
 ### User stories
