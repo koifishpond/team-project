@@ -37,7 +37,12 @@ public final class InMemoryDiscoveryDataAccess implements ViewerSessionDataAcces
     }
 
     public InMemoryDiscoveryDataAccess(Clock clock, MatchDataAccessObject matchStore) {
-        this(clock);
+        this(clock, matchStore, new EligibilityPolicy());
+    }
+
+    public InMemoryDiscoveryDataAccess(Clock clock, MatchDataAccessObject matchStore,
+                                       EligibilityPolicy eligibility) {
+        this(clock, eligibility);
         this.matchStore = Objects.requireNonNull(matchStore);
     }
 

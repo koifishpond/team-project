@@ -247,7 +247,11 @@ with sample profiles.
 
 Open-Meteo geocodes the cities used in Explore. `OpenMeteoGeocodingDataAccess` sends a city name and country code and reads the city's latitude and longitude. Explore uses the calculated distance for distance limits, ranking, and the approximate distance on the profile card. [Open-Meteo Geocoding API documentation](https://open-meteo.com/en/docs/geocoding-api)
 
-The team successfully called the live API in a separate Swing test. Its Toronto–Mississauga example displayed **Within 30 km**. The checked-in `ExploreDemo` uses bundled city coordinates so it can run offline. The main app integrates account management, preference editing, Explore, Matches and Chat into a single application. ExploreDemo remains available as a standalone demonstration.
+`Main` looks up the supported Ontario city centres before starting Swing. It reuses the last verified city coordinates in `build/explore-demo/geocoding-cache.properties` when a lookup fails, then falls back to bundled centres for cities absent from the cache. The same straight-line distance feeds selection, the card, and full profile. Distance is unavailable when either profile has no city.
+
+Set the VM option `-Dteam.project.offline=true` to skip live requests. For a cold offline comparison, use a fresh working directory with the same sample account and preference files and no geocoding cache.
+
+In a signed-in Toronto–Mississauga rehearsal, both the card and full profile displayed **Within 30 km** after a successful live lookup and **Within 25 km** on a cold offline run.
 
 ## Run the app and demos
 
@@ -255,24 +259,25 @@ Use **JDK 11** and Maven. Import `pom.xml` as a Maven project in IntelliJ IDEA a
 
 | Entry point | What to try |
 | --- | --- |
-| `Main` | Create an account or sign in. Complete Edit Preference to publish a profile. Choose **Matching** to browse recommended profiles. Reciprocal Likes create a mutual match. Choose **Texting** to view matches and open conversations. Use **Log out** to switch accounts. Accounts, matches, blocks and messages are stored in local JSON files. |
+| `Main` | Sign in, publish preferences with an optional city, and choose **Matching** to browse profiles and see distance. Reciprocal Likes create a mutual match. Choose **Texting** to view matches and open conversations. Use **Log out** to switch accounts. |
 | `ExploreDemo` | Browse sample profiles, open full profile details, and try the available feedback controls. This standalone demo uses sample profiles. |
 | `app.ManageMatchesDemo` | Select a sample match, choose **Open chat**, and send a message. You can also return to Matches and try Unmatch or Block. The demo's matches and messages reset when it closes. |
 
 ### Try the integrated application
 
 1. Run `Main` and create two sample accounts.
-2. Sign into the first account and complete Edit Preference.
-3. Log out, sign into the second account and complete compatible preferences.
-4. Open Matching and Like the first account.
+2. Sign into the first account, choose **Edit Preference**, select Toronto as the optional city, and click **Save and Publish**.
+3. Log out, sign into the second account, and publish compatible preferences with Mississauga as the city.
+4. Open **Matching**, compare the card and **Open Profile** distances, return to Explore, and Like the first account.
 5. Log out, return to the first account, open Matching and Like the second account.
 6. Open Texting to view the mutual match and start a conversation.
 7. Send a message, switch accounts and reply.
-8. Close and restart the application to verify that the match and messages have been saved.
+8. Close and restart the application in the same working directory to verify that the cities, match, and messages reload.
 
 ### Persistence
 
 - `profiles.json`: registered accounts.
 - `matches.json`: matches, match status and blocks.
 - `chats.json`: conversation history.
-- Discovery profiles, preferences and pending Likes currently remain in memory during an application run.
+- `preferences.json`: saved preferences, including an optional stable city code such as `TORONTO`. Older records can omit the code. Saved preferences are republished to Explore at startup.
+- `discovery.json`: saved Explore Likes and Dislikes.
