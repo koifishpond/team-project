@@ -120,7 +120,8 @@ public final class PreferenceDiscoveryBridge {
                         ProfileCommitResult.Status.RETRYABLE_FAILURE);
             }
 
-            if (session.getStatus() == SessionReadResult.Status.SESSION_EXPIRED) {
+            if (session.getStatus()
+                    == SessionReadResult.Status.SESSION_EXPIRED) {
                 return ProfileCommitResult.failure(
                         ProfileCommitResult.Status.SESSION_EXPIRED);
             }

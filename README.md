@@ -2,7 +2,14 @@
 
 **Domain:** Local dating and matchmaking.
 
-Group 13's Java Swing app lets people create an account, browse recommended profiles, manage matches, and chat with people they have matched with. Explore shows one profile at a time and respects both people's deal-breakers. The main app saves accounts, match and block records, and messages in local JSON files. Explore has a separate demo with sample profiles.
+Group 13's Java Swing app lets people create an account, edit their
+preferences, browse recommended profiles, manage matches, and chat
+with people they have matched with. Explore shows one profile at a
+time and respects both people's deal-breakers. Reciprocal Likes
+automatically create a mutual match, allowing both users to open a
+conversation. The main app saves accounts, match and block records,
+and messages in local JSON files. Explore also has a separate demo
+with sample profiles.
 
 ## Account and profile
 
@@ -83,6 +90,57 @@ Group 13's Java Swing app lets people create an account, browse recommended prof
 - Blocks and hard preferences are enforced in both directions. Unknown data required by a hard preference prevents selection.
 - Ranking is viewer-oriented and deterministic; equal scores use a stable profile-ID tie-breaker. Missing optional fields have defined fallbacks.
 - The request produces one preview, an empty-feed result or an actionable error. The Swing interface remains responsive.
+
+## Explore and profile interaction
+
+### User stories
+
+| ID | User story | Scope | Lead |
+| --- | --- | --- | --- |
+| EX-1 | As a user, I want to browse recommended profiles and open their full details so that I can make informed decisions about potential matches. | MVP: interactive profile previews and a full-profile dialog. | Hayden |
+| EX-2 | As a user, I want to like or pass on recommended profiles so that I can express my interest and form mutual matches. | MVP: Like and Pass controls, automatic mutual-match creation, and integration with Matches and Chat. | Hayden |
+| EX-3 | As a user, I want to provide additional feedback on recommendations so that future recommendations better reflect my preferences. | MVP: Recommend Less and Dislike controls connected to the matchmaking system. | Hayden |
+
+### Use case: Explore profiles and form a mutual match
+
+**Related stories:** EX-1, EX-2, EX-3
+
+**Primary actor:** Signed-in user with a published profile
+
+**Lead:** Hayden
+
+**Preconditions:** The user is authenticated and has completed and published their profile preferences.
+
+**Trigger:** The user selects Matching from the home screen.
+
+**Success outcome:** The user can interact with recommended profiles and form a mutual match when both users like each other.
+
+**Main success scenario**
+
+1. The user opens Explore from the home screen.
+2. The system displays an eligible recommended profile.
+3. The user opens the full profile to view additional public information.
+4. The user returns to Explore and selects Like.
+5. The system records the feedback and checks for reciprocal interest.
+6. If both users have liked each other, the system creates and persists a single mutual match.
+7. Both users can access the match through Texting and open a conversation.
+
+**Extensions**
+
+- The user selects Pass, Recommend Less, Dislike, or Skip instead of Like.
+- If no eligible candidates remain, the system displays an empty-feed message.
+- If saving a mutual match fails temporarily, the user can retry without creating a duplicate match.
+- If the user logs out, the Explore session is closed and a new session is established for the next signed-in account.
+
+**MVP acceptance criteria**
+
+- Explore is accessible from the main application.
+- Recommendations and interactions are associated with the active account.
+- Profile interactions are delivered to the matchmaking system.
+- Pending Likes are retained when switching accounts during the same application run.
+- Reciprocal Likes create exactly one persistent match.
+- Completed matches are accessible through Matches and Chat.
+- Temporary storage failures support retry without duplicate matches.
 
 ## Manage matches
 
@@ -189,7 +247,7 @@ Group 13's Java Swing app lets people create an account, browse recommended prof
 
 Open-Meteo geocodes the cities used in Explore. `OpenMeteoGeocodingDataAccess` sends a city name and country code and reads the city's latitude and longitude. Explore uses the calculated distance for distance limits, ranking, and the approximate distance on the profile card. [Open-Meteo Geocoding API documentation](https://open-meteo.com/en/docs/geocoding-api)
 
-The team successfully called the live API in a separate Swing test. Its Toronto–Mississauga example displayed **Within 30 km**. The checked-in `ExploreDemo` uses bundled city coordinates so it can run offline. The main app currently launches account, Matches and Chat screens. Explore runs in its own demo.
+The team successfully called the live API in a separate Swing test. Its Toronto–Mississauga example displayed **Within 30 km**. The checked-in `ExploreDemo` uses bundled city coordinates so it can run offline. The main app integrates account management, preference editing, Explore, Matches and Chat into a single application. ExploreDemo remains available as a standalone demonstration.
 
 ## Run the app and demos
 
@@ -197,27 +255,24 @@ Use **JDK 11** and Maven. Import `pom.xml` as a Maven project in IntelliJ IDEA a
 
 | Entry point | What to try |
 | --- | --- |
-| `Main` | Create a sample account or sign in. Choose **Texting** to open Matches. Select an active match and choose **Open chat**. The app loads `profiles.json`, `matches.json` and `chats.json` from the working directory. Profiles are saved when the window closes. A fresh directory starts without matches. |
-| `ExploreDemo` | Taylor appears first. Choose **Open Profile**, dismiss the details and select **Pass**. Casey appears next. To try Like, pass on Casey and like Morgan. This demo uses sample profiles and in-memory feedback. |
+| `Main` | Create an account or sign in. Complete Edit Preference to publish a profile. Choose **Matching** to browse recommended profiles. Reciprocal Likes create a mutual match. Choose **Texting** to view matches and open conversations. Use **Log out** to switch accounts. Accounts, matches, blocks and messages are stored in local JSON files. |
+| `ExploreDemo` | Browse sample profiles, open full profile details, and try the available feedback controls. This standalone demo uses sample profiles. |
 | `app.ManageMatchesDemo` | Select a sample match, choose **Open chat**, and send a message. You can also return to Matches and try Unmatch or Block. The demo's matches and messages reset when it closes. |
 
-### Try chat persistence with sample accounts
+### Try the integrated application
 
-1. Run `Main` with a fresh working directory. Create two sample accounts, then close the window so the app writes `profiles.json`.
-2. In the same directory, create `matches.json` using the two accounts' `userId` values from `profiles.json`. The IDs below are examples. Keep the `blocks` array empty for this demo.
+1. Run `Main` and create two sample accounts.
+2. Sign into the first account and complete Edit Preference.
+3. Log out, sign into the second account and complete compatible preferences.
+4. Open Matching and Like the first account.
+5. Log out, return to the first account, open Matching and Like the second account.
+6. Open Texting to view the mutual match and start a conversation.
+7. Send a message, switch accounts and reply.
+8. Close and restart the application to verify that the match and messages have been saved.
 
-   ```json
-   {
-     "matches": [
-       {
-         "firstUserId": 100000000,
-         "secondUserId": 100000001,
-         "matchedAt": "2026-12-01T18:00:00Z",
-         "active": true
-       }
-     ],
-     "blocks": []
-   }
-   ```
+### Persistence
 
-3. Launch `Main` from that directory again, sign in, and choose **Texting → Open chat** for the sample match. Send a message, restart the app, and reopen the conversation to see the saved message.
+- `profiles.json`: registered accounts.
+- `matches.json`: matches, match status and blocks.
+- `chats.json`: conversation history.
+- Discovery profiles, preferences and pending Likes currently remain in memory during an application run.

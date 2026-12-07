@@ -9,23 +9,40 @@ import use_case.discovery.ProfileCommitResult;
 import java.util.UUID;
 import java.util.function.Supplier;
 
-public class EditPreferenceDataAccess
+/**
+ * Connects preference storage to discovery profile publication.
+ */
+public final class EditPreferenceDataAccess
         implements EditPreferenceDataAccessInterface {
 
+    /** Storage for user preferences. */
     private final PreferenceDataAccessInterface preferences;
+
+    /** Discovery profile and session storage. */
     private final InMemoryDiscoveryDataAccess discovery;
+
+    /** Bridge between preferences and discovery profiles. */
     private final PreferenceDiscoveryBridge bridge;
+
+    /** Supplier of the currently authenticated user's ID. */
     private final Supplier<Integer> currentUserId;
 
+    /**
+     * Creates the preference data access adapter.
+     *
+     * @param preferenceStore the preference storage gateway
+     * @param discoveryStore the discovery data access object
+     * @param userIdSupplier the authenticated user ID supplier
+     */
     public EditPreferenceDataAccess(
-            final PreferenceDataAccessInterface preferences,
-            final InMemoryDiscoveryDataAccess discovery,
-            final Supplier<Integer> currentUserId) {
+            final PreferenceDataAccessInterface preferenceStore,
+            final InMemoryDiscoveryDataAccess discoveryStore,
+            final Supplier<Integer> userIdSupplier) {
 
-        this.preferences = preferences;
-        this.discovery = discovery;
-        this.bridge = new PreferenceDiscoveryBridge(discovery);
-        this.currentUserId = currentUserId;
+        this.preferences = preferenceStore;
+        this.discovery = discoveryStore;
+        this.bridge = new PreferenceDiscoveryBridge(discoveryStore);
+        this.currentUserId = userIdSupplier;
     }
 
     @Override

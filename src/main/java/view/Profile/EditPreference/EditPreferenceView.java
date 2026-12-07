@@ -2,7 +2,16 @@ package view.Profile.EditPreference;
 
 import entity.Preference;
 
-import javax.swing.*;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JCheckBox;
+import javax.swing.JComboBox;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
+import javax.swing.JTextField;
 import java.awt.BorderLayout;
 import java.awt.GridLayout;
 import java.time.LocalDate;
@@ -10,35 +19,74 @@ import java.time.format.DateTimeParseException;
 import java.util.HashSet;
 import java.util.function.Consumer;
 
-public class EditPreferenceView extends JPanel {
+/**
+ * Displays the form for editing and publishing user preferences.
+ */
+public final class EditPreferenceView extends JPanel {
 
+    /** Spacing between the main layout components. */
+    private static final int LAYOUT_GAP = 10;
+
+    /** Padding around the preference form. */
+    private static final int PADDING = 15;
+
+    /** Spacing between form fields. */
+    private static final int FORM_GAP = 8;
+
+    /** Number of rows in the bio text area. */
+    private static final int BIO_ROWS = 4;
+
+    /** Number of columns in the bio text area. */
+    private static final int BIO_COLUMNS = 25;
+
+    /** Input for the user's first name. */
     private final JTextField firstName = new JTextField();
+
+    /** Input for the user's last name. */
     private final JTextField lastName = new JTextField();
+
+    /** Input for the user's date of birth. */
     private final JTextField dateOfBirth = new JTextField();
 
+    /** Selection of the user's gender. */
     private final JComboBox<String> gender =
             new JComboBox<>(new String[]{"Male", "Female"});
 
+    /** Selection of interest in male profiles. */
     private final JCheckBox attractedToMale =
             new JCheckBox("Male");
 
+    /** Selection of interest in female profiles. */
     private final JCheckBox attractedToFemale =
             new JCheckBox("Female");
 
+    /** Selection of relationship intent. */
     private final JComboBox<String> intent =
             new JComboBox<>(new String[]{"NA", "Short", "Long"});
 
-    private final JTextArea description = new JTextArea(4, 25);
+    /** Input for the user's profile description. */
+    private final JTextArea description =
+            new JTextArea(BIO_ROWS, BIO_COLUMNS);
 
+    /** ID of the user currently editing preferences. */
     private int userId;
 
-    public EditPreferenceView(Consumer<Preference> onSave,
-                              Runnable onReturnHome) {
+    /**
+     * Creates the preference editing form.
+     *
+     * @param onSave callback for saving preferences
+     * @param onReturnHome callback for returning to the home screen
+     */
+    public EditPreferenceView(
+            final Consumer<Preference> onSave,
+            final Runnable onReturnHome) {
 
-        setLayout(new BorderLayout(10, 10));
-        setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
+        setLayout(new BorderLayout(LAYOUT_GAP, LAYOUT_GAP));
+        setBorder(BorderFactory.createEmptyBorder(
+                PADDING, PADDING, PADDING, PADDING));
 
-        JPanel form = new JPanel(new GridLayout(0, 2, 8, 8));
+        JPanel form = new JPanel(
+                new GridLayout(0, 2, FORM_GAP, FORM_GAP));
 
         form.add(new JLabel("First name"));
         form.add(firstName);
@@ -90,6 +138,11 @@ public class EditPreferenceView extends JPanel {
         add(buttons, BorderLayout.SOUTH);
     }
 
+    /**
+     * Reads the current form values into a preference entity.
+     *
+     * @return preferences entered by the user
+     */
     private Preference readPreference() {
         Preference preference = new Preference(userId);
 
@@ -116,34 +169,46 @@ public class EditPreferenceView extends JPanel {
         return preference;
     }
 
-    public void loadPreference(int userId, Preference preference) {
-        this.userId = userId;
+    /**
+     * Loads the current user's preferences into the form.
+     *
+     * @param activeUserId the authenticated user's ID
+     * @param preference the existing preferences, if available
+     */
+    public void loadPreference(
+            final int activeUserId,
+            final Preference preference) {
 
-        if (preference == null) {
-            preference = new Preference(userId);
-        }
+        this.userId = activeUserId;
 
-        firstName.setText(preference.firstName);
-        lastName.setText(preference.lastName);
+        Preference loaded = preference == null
+                ? new Preference(activeUserId) : preference;
 
-        dateOfBirth.setText(preference.dateOfBirth == null
-                ? "" : preference.dateOfBirth.toString());
+        firstName.setText(loaded.firstName);
+        lastName.setText(loaded.lastName);
 
-        gender.setSelectedItem(preference.gender);
-        intent.setSelectedItem(preference.intent);
+        dateOfBirth.setText(loaded.dateOfBirth == null
+                ? "" : loaded.dateOfBirth.toString());
 
-        description.setText(preference.description);
+        gender.setSelectedItem(loaded.gender);
+        intent.setSelectedItem(loaded.intent);
+        description.setText(loaded.description);
 
         attractedToMale.setSelected(
-                preference.attractedTo != null
-                        && preference.attractedTo.contains("Male"));
+                loaded.attractedTo != null
+                        && loaded.attractedTo.contains("Male"));
 
         attractedToFemale.setSelected(
-                preference.attractedTo != null
-                        && preference.attractedTo.contains("Female"));
+                loaded.attractedTo != null
+                        && loaded.attractedTo.contains("Female"));
     }
 
-    public void showError(String message) {
+    /**
+     * Displays an error encountered while editing preferences.
+     *
+     * @param message the error message to display
+     */
+    public void showError(final String message) {
         JOptionPane.showMessageDialog(
                 this,
                 message,

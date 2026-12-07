@@ -97,8 +97,10 @@ public final class ExploreIntegration implements AutoCloseable {
             final EligibilityPolicy eligibility,
             final Clock clock,
             final Runnable requestLogin) {
-        return new ExploreIntegration(view, login::token, login.sessions(), profiles, offers, details, feedback,
-                eligibility, clock, requestLogin, login::requestSetup, login::close);
+        return new ExploreIntegration(
+                view, login::token, login.sessions(), profiles,
+                offers, details, feedback, eligibility, clock,
+                requestLogin, login::requestSetup, login::close);
     }
 
     /** Compatibility for the existing Explore fixture driver. */
@@ -141,11 +143,19 @@ public final class ExploreIntegration implements AutoCloseable {
         this.requestLogin = requestLogin;
         this.requestSetup = requestSetup;
         this.endSession = endSession;
-        previews = new DiscoveryController(new NextPreviewInteractor(sessions, profiles,
-                new DiscoveryPresenter(present(this::showPreview)), eligibility, new ViewerScorer(), clock, offers));
+        previews = new DiscoveryController(
+                new NextPreviewInteractor(
+                        sessions, profiles,
+                        new DiscoveryPresenter(present(this::showPreview)),
+                        eligibility, new ViewerScorer(), clock, offers));
+
         interactions = new DiscoveryInteractionController(
-                new RecordFeedbackInteractor(feedback, new InteractionPresenter(present(this::showReceipt))),
-                new OpenProfileInteractor(details, new DetailPresenter(present(this::showDetails))));
+                new RecordFeedbackInteractor(
+                        feedback,
+                        new InteractionPresenter(present(this::showReceipt))),
+                new OpenProfileInteractor(
+                        details,
+                        new DetailPresenter(present(this::showDetails))));
         view.setInteractionListener(this::action);
         view.addHierarchyListener(visibility);
         resumeIfVisible();
@@ -227,7 +237,10 @@ public final class ExploreIntegration implements AutoCloseable {
                         acknowledgedViewMillis = 0;
                         pendingViewMillis = 0;
                         dialogBaseMillis = 0;
-                        deliver(FeedbackEvent.previewShown(UUID.randomUUID(), token(), ++sequence,
+                        deliver(FeedbackEvent.previewShown(
+                                UUID.randomUUID(),
+                                token(),
+                                ++sequence,
                                 model.getCard().orElseThrow().getRenderedKeys()));
                     }
                 });
@@ -442,7 +455,8 @@ public final class ExploreIntegration implements AutoCloseable {
                 || !event.exposureId().equals(receipt.getExposureId())) {
             return;
         }
-        if (receipt.getStatus() == InteractionOutputData.Status.RETRYABLE_FAILURE) {
+        if (receipt.getStatus()
+                == InteractionOutputData.Status.RETRYABLE_FAILURE) {
             showRetry(receipt.getMessage());
             closeActiveDialog();
             return;
@@ -506,7 +520,8 @@ public final class ExploreIntegration implements AutoCloseable {
                 }
                 break;
             default:
-                throw new IllegalStateException("Unexpected interaction status");
+                throw new IllegalStateException(
+                        "Unexpected interaction status");
         }
     }
 
@@ -542,7 +557,10 @@ public final class ExploreIntegration implements AutoCloseable {
         }.execute();
     }
 
-    /** Disconnect the view on the event-dispatch thread when the owner ends the session. */
+    /**
+     * Disconnects the view on the event-dispatch thread
+     * when the owner ends the session.
+     */
     @Override
     public void close() {
         closed = true;
