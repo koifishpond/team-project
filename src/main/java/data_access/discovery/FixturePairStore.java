@@ -60,6 +60,25 @@ final class FixturePairStore {
 
     void like(ProfileId viewer, ProfileId candidate) { likes.add(directed(viewer, candidate)); }
 
+    void restore(Set<List<Integer>> savedLikes, Set<List<Integer>> savedDislikes) {
+        for (List<Integer> pair : savedLikes) likes.add(toIds(pair));
+        for (List<Integer> pair : savedDislikes) dislikes.add(toIds(pair));
+    }
+
+    Set<List<Integer>> likeIds() { return toValues(likes); }
+
+    Set<List<Integer>> dislikeIds() { return toValues(dislikes); }
+
+    private static List<ProfileId> toIds(List<Integer> pair) {
+        return List.of(new ProfileId(pair.get(0)), new ProfileId(pair.get(1)));
+    }
+
+    private static Set<List<Integer>> toValues(Set<List<ProfileId>> pairs) {
+        Set<List<Integer>> result = new LinkedHashSet<>();
+        for (List<ProfileId> pair : pairs) result.add(List.of(pair.get(0).getValue(), pair.get(1).getValue()));
+        return result;
+    }
+
     boolean hasLiked(ProfileId viewer, ProfileId candidate) {
         return likes.contains(directed(viewer, candidate));
     }
