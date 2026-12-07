@@ -2,6 +2,9 @@ package view.Profile.Login;
 
 import interface_adapter.Profile.Login.LoginController;
 import interface_adapter.Profile.Login.LoginViewModel;
+import view.Profile.LoginCommand;
+import view.Profile.NavigateCommand;
+import view.Profile.ProfileCommand;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -27,6 +30,9 @@ public class LoginView extends JPanel {
     private final JTextField usernameField = new JTextField(20);
     private final JPasswordField passwordField = new JPasswordField(20);
     private final JLabel statusLabel = new JLabel(" ");
+    private final ProfileCommand loginCommand;
+    private final ProfileCommand createProfileCommand;
+    private final ProfileCommand forgotPasswordCommand;
 
     public LoginView(LoginController loginController, LoginViewModel loginViewModel,
                      Runnable onCreateProfile, Runnable onForgotPassword) {
@@ -34,6 +40,13 @@ public class LoginView extends JPanel {
         this.loginViewModel = loginViewModel;
         this.onCreateProfile = onCreateProfile;
         this.onForgotPassword = onForgotPassword;
+        this.loginCommand = new LoginCommand(
+                loginController,
+                usernameField::getText,
+                () -> new String(passwordField.getPassword())
+        );
+        this.createProfileCommand = new NavigateCommand(onCreateProfile);
+        this.forgotPasswordCommand = new NavigateCommand(onForgotPassword);
 
         setLayout(new BorderLayout(8, 8));
         setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
@@ -43,11 +56,11 @@ public class LoginView extends JPanel {
         addField(fieldsPanel, "Password", passwordField);
 
         JButton loginButton = new JButton("Log in");
-        loginButton.addActionListener(event -> login());
+        loginButton.addActionListener(event -> loginCommand.execute());
         JButton createProfileButton = new JButton("Create profile");
-        createProfileButton.addActionListener(event -> onCreateProfile.run());
+        createProfileButton.addActionListener(event -> createProfileCommand.execute());
         JButton forgotPasswordButton = new JButton("Forgot your password?");
-        forgotPasswordButton.addActionListener(event -> onForgotPassword.run());
+        forgotPasswordButton.addActionListener(event -> forgotPasswordCommand.execute());
 
         JPanel buttonsPanel = new JPanel();
         buttonsPanel.add(loginButton);
@@ -66,10 +79,6 @@ public class LoginView extends JPanel {
     private void addField(JPanel panel, String label, JComponent field) {
         panel.add(new JLabel(label));
         panel.add(field);
-    }
-
-    private void login() {
-        loginController.login(usernameField.getText(), new String(passwordField.getPassword()));
     }
 
     private void updateStatus() {

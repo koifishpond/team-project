@@ -2,6 +2,10 @@ package view.Profile.ResetPassword;
 
 import interface_adapter.Profile.ResetPassword.ResetPasswordController;
 import interface_adapter.Profile.ResetPassword.ResetPasswordViewModel;
+import view.Profile.NavigateCommand;
+import view.Profile.ProfileCommand;
+import view.Profile.ResetPasswordCommand;
+import view.Profile.VerifyAccountCommand;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -32,6 +36,9 @@ public class ResetPasswordView extends JPanel {
     private final JTextField emailField = new JTextField(20);
     private final JPasswordField newPasswordField = new JPasswordField(20);
     private final JLabel statusLabel = new JLabel(" ");
+    private final ProfileCommand returnToLoginCommand;
+    private final ProfileCommand verifyAccountCommand;
+    private final ProfileCommand resetPasswordCommand;
 
     public ResetPasswordView(ResetPasswordController controller,
                              ResetPasswordViewModel viewModel,
@@ -39,6 +46,18 @@ public class ResetPasswordView extends JPanel {
         this.controller = controller;
         this.viewModel = viewModel;
         this.onReturnToLogin = onReturnToLogin;
+        this.returnToLoginCommand = new NavigateCommand(onReturnToLogin);
+        this.verifyAccountCommand = new VerifyAccountCommand(
+                controller,
+                usernameField::getText,
+                emailField::getText
+        );
+        this.resetPasswordCommand = new ResetPasswordCommand(
+                controller,
+                usernameField::getText,
+                emailField::getText,
+                () -> new String(newPasswordField.getPassword())
+        );
 
         setLayout(new BorderLayout(8, 8));
         setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
@@ -56,9 +75,9 @@ public class ResetPasswordView extends JPanel {
         addField(fields, "Email", emailField);
 
         JButton verifyButton = new JButton("Continue");
-        verifyButton.addActionListener(event -> verifyAccount());
+        verifyButton.addActionListener(event -> verifyAccountCommand.execute());
         JButton backButton = new JButton("Back to login");
-        backButton.addActionListener(event -> onReturnToLogin.run());
+        backButton.addActionListener(event -> returnToLoginCommand.execute());
 
         JPanel buttons = new JPanel();
         buttons.add(backButton);
@@ -74,9 +93,9 @@ public class ResetPasswordView extends JPanel {
         addField(fields, "New password", newPasswordField);
 
         JButton backButton = new JButton("Back to login");
-        backButton.addActionListener(event -> onReturnToLogin.run());
+        backButton.addActionListener(event -> returnToLoginCommand.execute());
         JButton resetButton = new JButton("Reset password");
-        resetButton.addActionListener(event -> resetPassword());
+        resetButton.addActionListener(event -> resetPasswordCommand.execute());
 
         JPanel buttons = new JPanel();
         buttons.add(backButton);
@@ -89,18 +108,6 @@ public class ResetPasswordView extends JPanel {
     private void addField(JPanel panel, String label, JComponent field) {
         panel.add(new JLabel(label));
         panel.add(field);
-    }
-
-    private void verifyAccount() {
-        controller.verifyAccount(usernameField.getText(), emailField.getText());
-    }
-
-    private void resetPassword() {
-        controller.resetPassword(
-                usernameField.getText(),
-                emailField.getText(),
-                new String(newPasswordField.getPassword())
-        );
     }
 
     private void updateView() {

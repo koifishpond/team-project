@@ -2,6 +2,9 @@ package view.Profile.CreateProfile;
 
 import interface_adapter.Profile.CreateProfile.ProfileController;
 import interface_adapter.Profile.CreateProfile.ProfileViewModel;
+import view.Profile.CreateProfileCommand;
+import view.Profile.NavigateCommand;
+import view.Profile.ProfileCommand;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -29,12 +32,22 @@ public class ProfileView extends JPanel {
     private final JTextField emailField = new JTextField(20);
     private final JTextField phoneNumberField = new JTextField(20);
     private final JLabel statusLabel = new JLabel(" ");
+    private final ProfileCommand createProfileCommand;
+    private final ProfileCommand returnToLoginCommand;
 
     public ProfileView(ProfileController profileController, ProfileViewModel profileViewModel,
                        Runnable onReturnToLogin) {
         this.profileController = profileController;
         this.profileViewModel = profileViewModel;
         this.onReturnToLogin = onReturnToLogin;
+        this.createProfileCommand = new CreateProfileCommand(
+                profileController,
+                usernameField::getText,
+                () -> new String(passwordField.getPassword()),
+                emailField::getText,
+                phoneNumberField::getText
+        );
+        this.returnToLoginCommand = new NavigateCommand(onReturnToLogin);
 
         setLayout(new BorderLayout(8, 8));
         setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
@@ -46,9 +59,9 @@ public class ProfileView extends JPanel {
         addField(fieldsPanel, "Phone number", phoneNumberField);
 
         JButton createButton = new JButton("Create profile");
-        createButton.addActionListener(event -> createProfile());
+        createButton.addActionListener(event -> createProfileCommand.execute());
         JButton returnButton = new JButton("Back to login");
-        returnButton.addActionListener(event -> onReturnToLogin.run());
+        returnButton.addActionListener(event -> returnToLoginCommand.execute());
 
         JPanel actionPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         actionPanel.add(returnButton);
@@ -63,15 +76,6 @@ public class ProfileView extends JPanel {
     private void addField(JPanel panel, String label, JComponent field) {
         panel.add(new JLabel(label));
         panel.add(field);
-    }
-
-    private void createProfile() {
-        profileController.createProfile(
-                usernameField.getText(),
-                new String(passwordField.getPassword()),
-                emailField.getText(),
-                phoneNumberField.getText()
-        );
     }
 
     private void updateStatus() {
