@@ -30,6 +30,7 @@ public final class InMemoryDiscoveryDataAccess implements ViewerSessionDataAcces
     private final int learningWindow;
     private long feedRevision = 1;
     private boolean available = true;
+    private PairDecisionFile decisionFile;
 
     public InMemoryDiscoveryDataAccess(Clock clock) {
         this(clock, FeedbackHistory.DEFAULT_WINDOW);
@@ -54,6 +55,23 @@ public final class InMemoryDiscoveryDataAccess implements ViewerSessionDataAcces
         this.clock = Objects.requireNonNull(clock).withZone(ZoneId.of("America/Toronto"));
         this.learningWindow = learningWindow;
     }
+
+    /** Loads saved likes and dislikes and keeps the file up to date from now on. Call once at startup. */
+    public synchronized void usePersistentDecisions(PairDecisionFile file) throws java.io.IOException {
+        PairDecisionFile.Decisions saved = file.load();
+        pairs.restore(saved.getLikes(), saved.getDislikes());
+        this.decisionFile = file;
+    }
+
+    private void saveDecisions() {
+        if (decisionFile == null) return;
+        try {
+            decisionFile.save(pairs.likeIds(), pairs.dislikeIds());
+        } catch (java.io.IOException exception) {
+            System.err.println("Could not save likes and dislikes: " + exception.getMessage());
+        }
+    }
+
     @Override
     public synchronized UUID startSession(ProfileId accountId) {
         UUID token = UUID.randomUUID();
@@ -203,7 +221,10 @@ public final class InMemoryDiscoveryDataAccess implements ViewerSessionDataAcces
         FeedbackResult result = history.apply(viewer, event, now);
         if (result == FeedbackResult.APPLIED) {
             feedRevision = nextRevision;
-            if (history.wasShown(event.exposureId())) pairs.apply(viewer, exposure.candidate(), event.type());
+            if (history.wasShown(event.exposureId())) {
+                pairs.apply(viewer, exposure.candidate(), event.type());
+                saveDecisions();
+            }
             if (event.type() == FeedbackEvent.Type.LIKE) {
                 reconcileLike(viewer.getViewerId(), event, history);
                 try {
@@ -244,6 +265,8 @@ public final class InMemoryDiscoveryDataAccess implements ViewerSessionDataAcces
             feedRevision = nextRevision;
         }
 
+        if (result == FeedbackResult.APPLIED) saveDecisions();
+
         if (result == FeedbackResult.APPLIED
                 || result == FeedbackResult.DUPLICATE) {
             try {
@@ -277,6 +300,7 @@ public final class InMemoryDiscoveryDataAccess implements ViewerSessionDataAcces
         FeedbackHistory candidateHistory = feedback.get(candidate);
 
         if (viewerHistory == null || candidateHistory == null) {
+            saveRestoredMutualMatch(viewer, candidate);
             return;
         }
 
@@ -286,6 +310,7 @@ public final class InMemoryDiscoveryDataAccess implements ViewerSessionDataAcces
                 candidateHistory.getAcceptedLike(viewer);
 
         if (viewerLike.isEmpty() || candidateLike.isEmpty()) {
+            saveRestoredMutualMatch(viewer, candidate);
             return;
         }
 
@@ -346,6 +371,22 @@ public final class InMemoryDiscoveryDataAccess implements ViewerSessionDataAcces
 
             savedMatchIds.add(matchId);
         }
+    }
+
+    /**
+     * Completes a match when one of the two likes was loaded from the save file, so this run
+     * holds no feedback record of it. Skips blocked pairs and pairs that already have a match record.
+     */
+    private void saveRestoredMutualMatch(ProfileId viewer, ProfileId candidate) {
+        if (decisionFile == null) return;
+        int viewerId = viewer.getValue();
+        int candidateId = candidate.getValue();
+        if (matchStore.hasBlocked(viewerId, candidateId) || matchStore.hasBlocked(candidateId, viewerId)
+                || matchStore.getMatchesFor(viewerId).stream().anyMatch(match -> match.involves(candidateId))) {
+            return;
+        }
+        matchStore.saveMatch(viewerId, candidateId, clock.instant());
+        pairs.match(viewer, candidate);
     }
 
     private void reconcileLike(ProfileId viewer, FeedbackEvent event, FeedbackHistory history) {

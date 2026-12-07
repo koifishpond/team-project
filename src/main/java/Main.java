@@ -25,8 +25,9 @@ import data_access.ManageMatches.PersistentMatchDataAccess;
 import data_access.Profile.ProfileDataAccessObject;
 import data_access.Profile.ProfileDatabase;
 import data_access.Profile.ProfileJsonFileStorage;
-import data_access.PreferenceDataAccessObject;
-import data_access.PreferenceDatabase;
+import data_access.PersistentPreferenceDataAccess;
+import data_access.discovery.PairDecisionFile;
+import data_access.discovery.StoredPreferencePublisher;
 import data_access.discovery.EditPreferenceDataAccess;
 import interface_adapter.Chat.ChatController;
 import interface_adapter.Chat.ChatPresenter;
@@ -65,6 +66,8 @@ public class Main {
     private static final Path PROFILE_SAVE_FILE = Path.of("profiles.json");
     private static final Path CHAT_SAVE_FILE = Path.of("chats.json");
     private static final Path MATCH_SAVE_FILE = Path.of("matches.json");
+    private static final Path PREFERENCE_SAVE_FILE = Path.of("preferences.json");
+    private static final Path DISCOVERY_SAVE_FILE = Path.of("discovery.json");
     private static final String LOGIN_CARD = "login";
     private static final String HOME_CARD = "home";
     private static final String PROFILE_CARD = "profile";
@@ -83,6 +86,8 @@ public class Main {
                     new PersistentChatDataAccess(new ChatDatabase(), profileDataAccess, CHAT_SAVE_FILE);
             PersistentMatchDataAccess matchStore =
                     new PersistentMatchDataAccess(profileDataAccess, MATCH_SAVE_FILE);
+            PersistentPreferenceDataAccess preferenceDataAccess =
+                    new PersistentPreferenceDataAccess(PREFERENCE_SAVE_FILE);
             Clock discoveryClock = Clock.systemUTC();
             InMemoryDiscoveryDataAccess discoveryDataAccess =
                     new InMemoryDiscoveryDataAccess(discoveryClock, matchStore);
@@ -90,6 +95,9 @@ public class Main {
                 profileJsonFileStorage.loadProfilesFromJson(PROFILE_SAVE_FILE);
                 chatDataAccess.load();
                 matchStore.load();
+                preferenceDataAccess.load();
+                StoredPreferencePublisher.publishAll(discoveryDataAccess, preferenceDataAccess.all());
+                discoveryDataAccess.usePersistentDecisions(new PairDecisionFile(DISCOVERY_SAVE_FILE));
             } catch (IOException exception) {
                 JOptionPane.showMessageDialog(null,
                         "Could not load application data: " + exception.getMessage(),
@@ -104,8 +112,6 @@ public class Main {
 
             LoginViewModel loginViewModel = new LoginViewModel();
             LoginToken loginToken = new LoginToken();
-            PreferenceDataAccessObject preferenceDataAccess =
-                    new PreferenceDataAccessObject(new PreferenceDatabase());
 
             EditPreferenceController editPreferenceController =
                     new EditPreferenceController(
