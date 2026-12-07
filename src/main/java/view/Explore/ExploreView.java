@@ -17,6 +17,11 @@ import interface_adapter.discovery.DetailViewModel;
 import interface_adapter.discovery.DiscoveryViewModel;
 import use_case.discovery.NextPreviewOutputData;
 
+import java.awt.Image;
+import java.net.URL;
+import java.util.Locale;
+import javax.swing.ImageIcon;
+
 /**
  * Displays candidate previews and collects user interactions.
  */
@@ -48,6 +53,9 @@ public class ExploreView extends JPanel {
 
     /** Number of primary action buttons. */
     private static final int PRIMARY_ACTIONS = 3;
+
+    /** Maximum profile photo dimension. */
+    private static final int PHOTO_SIZE = 400;
 
     /** Candidate photo placeholder. */
     private final JLabel picture;
@@ -189,6 +197,32 @@ public class ExploreView extends JPanel {
     }
 
     /**
+     * Displays a bundled candidate photo when available.
+     *
+     * @param displayName the candidate's name
+     */
+    private void displayPhoto(final String displayName) {
+        picture.setIcon(null);
+        picture.setText("No photo available");
+
+        String filename = displayName.toLowerCase(Locale.ROOT)
+                .replace(" ", "-") + ".jpg";
+
+        URL resource = getClass().getResource(
+                "/profile-photos/" + filename);
+
+        if (resource != null) {
+            ImageIcon original = new ImageIcon(resource);
+
+            Image scaled = original.getImage().getScaledInstance(
+                    PHOTO_SIZE, PHOTO_SIZE, Image.SCALE_SMOOTH);
+
+            picture.setText("");
+            picture.setIcon(new ImageIcon(scaled));
+        }
+    }
+
+    /**
      * Displays a candidate preview.
      *
      * @param displayName the candidate's name
@@ -204,7 +238,7 @@ public class ExploreView extends JPanel {
             final String interestText,
             final String distanceText) {
 
-        picture.setText("No photo available");
+        displayPhoto(displayName);
         name.setText(displayName + ", " + age);
         bio.setText(bioExcerpt);
         interests.setText("<html><center>Interests: " + interestText
@@ -262,6 +296,7 @@ public class ExploreView extends JPanel {
         bio.setText("");
         interests.setText("");
         picture.setText("");
+        picture.setIcon(null);
 
         openButton.setEnabled(false);
         passButton.setEnabled(false);
@@ -282,6 +317,7 @@ public class ExploreView extends JPanel {
         bio.setText(message);
         interests.setText("");
         picture.setText("");
+        picture.setIcon(null);
 
         openButton.setEnabled(false);
         passButton.setEnabled(false);
