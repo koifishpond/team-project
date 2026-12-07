@@ -377,7 +377,8 @@ public final class InMemoryDiscoveryDataAccess implements ViewerSessionDataAcces
      * Completes a match when one of the two likes was loaded from the save file, so this run
      * holds no feedback record of it. Skips blocked pairs and pairs that already have a match record.
      */
-    private void saveRestoredMutualMatch(ProfileId viewer, ProfileId candidate) {
+    private void saveRestoredMutualMatch(ProfileId viewer, ProfileId candidate)
+            throws MatchStorageException {
         if (decisionFile == null) return;
         int viewerId = viewer.getValue();
         int candidateId = candidate.getValue();
@@ -385,7 +386,7 @@ public final class InMemoryDiscoveryDataAccess implements ViewerSessionDataAcces
                 || matchStore.getMatchesFor(viewerId).stream().anyMatch(match -> match.involves(candidateId))) {
             return;
         }
-        matchStore.saveMatch(viewerId, candidateId, clock.instant());
+        matchStore.saveMatchSafely(viewerId, candidateId, clock.instant());
         pairs.match(viewer, candidate);
     }
 

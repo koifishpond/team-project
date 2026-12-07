@@ -1,5 +1,8 @@
 package integration;
 
+import static org.junit.jupiter.api.Assertions.assertNull;
+import java.nio.file.Files;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -62,6 +65,53 @@ final class PersistentDiscoveryDecisionsTest {
         // The match itself was saved too.
         App third = start();
         assertNotNull(third.matches.getActiveMatch(ALEX.getValue(), MORGAN.getValue()));
+    }
+
+    @Test
+    void restoredMutualMatchSaveFailureCanBeRetried() throws IOException {
+        App first = start();
+        first.act(first.alex, first.card(first.alex),
+                FeedbackEvent.Type.LIKE);
+
+        Path blockedParent = temp.resolve("blocked-parent");
+        Path matchFile = blockedParent.resolve("matches.json");
+
+        App second = new App(matchFile, temp.resolve("discovery.json"));
+
+        Files.createFile(blockedParent);
+
+        DiscoveryViewModel.Card card = second.card(second.morgan);
+        UUID exposure = card.getPreviewToken().orElseThrow();
+
+        assertEquals(FeedbackResult.APPLIED,
+                second.data.applyFeedback(second.morgan,
+                        FeedbackEvent.previewShown(UUID.randomUUID(),
+                                exposure, 1, card.getRenderedKeys())));
+
+        FeedbackEvent like = FeedbackEvent.reaction(
+                UUID.randomUUID(), exposure, 2, FeedbackEvent.Type.LIKE);
+
+        assertEquals(FeedbackResult.RETRYABLE_FAILURE,
+                second.data.applyFeedback(second.morgan, like));
+
+        assertNull(second.matches.getActiveMatch(
+                ALEX.getValue(), MORGAN.getValue()));
+
+        Files.delete(blockedParent);
+        Files.createDirectory(blockedParent);
+
+        assertEquals(FeedbackResult.DUPLICATE,
+                second.data.applyFeedback(second.morgan, like));
+
+        assertNotNull(second.matches.getActiveMatch(
+                ALEX.getValue(), MORGAN.getValue()));
+
+        assertEquals(1, second.matches.getMatchesFor(ALEX.getValue()).size());
+
+        App third = new App(matchFile, temp.resolve("discovery.json"));
+
+        assertNotNull(third.matches.getActiveMatch(
+                ALEX.getValue(), MORGAN.getValue()));
     }
 
     @Test
