@@ -7,9 +7,12 @@ preferences, browse recommended profiles, manage matches, and chat
 with people they have matched with. Explore shows one profile at a
 time and respects both people's deal-breakers. Reciprocal Likes
 automatically create a mutual match, allowing both users to open a
-conversation. The main app saves accounts, match and block records,
-and messages in local JSON files. Explore also has a separate demo
-with sample profiles.
+conversation. The main application saves accounts, preferences,
+Explore feedback, matches, blocks, and messages in local JSON files.
+
+The integrated demonstration uses prepared sample accounts, profile
+pictures, existing matches, and conversation history to demonstrate
+how the application's features work together.
 
 ## Account and profile
 
@@ -55,8 +58,7 @@ with sample profiles.
 | ID | User story | Scope | Lead |
 | --- | --- | --- | --- |
 | MM-1 | As a user, I want to receive a recommended profile that satisfies both mine and a potential partner's preferences and deal-breakers, so that I can find a potential match without browsing unsuitable profiles. | MVP: deterministic candidate selection and a displayed preview. | Mike Chen |
-| MM-2 | As a user, I want future recommendations to reflect the profiles I like, pass or explicitly dislike so that the feed becomes more relevant to me. | The Explore demo accepts Pass and Like and uses them to update recommendations. Explicit Dislike and stronger feedback from a confirmed match are implemented in the use-case layer and need app wiring on this branch. | Mike Chen |
-
+| MM-2 | As a user, I want future recommendations to reflect the profiles I like, pass or explicitly dislike so that the feed becomes more relevant to me. | MVP: Like, Pass, Recommend Less and Dislike feedback integrated into the main application's Explore interface, with additional feedback from confirmed mutual matches. | Mike Chen |
 ### Use case: Receive a potential-match recommendation
 
 **Related stories:** MM-1, MM-2
@@ -141,6 +143,24 @@ with sample profiles.
 - Reciprocal Likes create exactly one persistent match.
 - Completed matches are accessible through Matches and Chat.
 - Temporary storage failures support retry without duplicate matches.
+
+### Application screenshots
+
+**Preference management**
+
+![Edit Preferences](docs/images/edit-preferences.png)
+
+**Recommended profile**
+
+![Recommended Profile](docs/images/explore-preview.png)
+
+**Full-profile dialog**
+
+![Full Profile](docs/images/explore-full-profile.png)
+
+**Empty-feed state**
+
+![Empty Feed](docs/images/explore-empty-feed.png)
 
 ## Manage matches
 
@@ -259,26 +279,121 @@ Set the VM option `-Dteam.project.offline=true` to skip live requests. For a col
 
 In a signed-in Toronto–Mississauga rehearsal, both the card and full profile displayed **Within 30 km** after a successful live lookup and **Within 25 km** on a cold offline run.
 
-## Run the app and demos
+## Run the application
 
-Use **JDK 11** and Maven. Import `pom.xml` as a Maven project in IntelliJ IDEA and select JDK 11 for the project. From the project root, run `mvn verify` to build and test the project. In IntelliJ, run the class for the flow you want to try.
+Use **JDK 11** and Maven. Import `pom.xml` as a Maven project in IntelliJ IDEA and select JDK 11 for the project.
 
-| Entry point | What to try |
+From the project root, run `mvn verify` to build and test the project.
+
+Run `src/main/java/Main.java` to launch the integrated application. Ensure that the working directory is the project root so that the application can load and save its local JSON files.
+
+| Entry point | Description |
 | --- | --- |
-| `Main` | Sign in, publish preferences with an optional city, and choose **Matching** to browse profiles and see distance. Reciprocal Likes create a mutual match. Choose **Texting** to view matches and open conversations. Use **Log out** to switch accounts. |
-| `ExploreDemo` | Browse sample profiles, open full profile details, and try the available feedback controls. This standalone demo uses sample profiles. |
-| `app.ManageMatchesDemo` | Select a sample match, choose **Open chat**, and send a message. You can also return to Matches and try Unmatch or Block. The demo's matches and messages reset when it closes. |
+| `Main` | Complete integrated application, including account management, preferences, recommendations, Explore, mutual matching, match management and messaging. |
+| `ExploreDemo` | Standalone Explore demonstration using sample profiles. |
+| `app.ManageMatchesDemo` | Standalone demonstration of match management and messaging using temporary sample data. |
 
-### Try the integrated application
+### Integrated application demonstration
 
-1. Run `Main` and create two sample accounts.
-2. Sign into the first account, choose **Edit Preference**, select Toronto as the optional city, and click **Save and Publish**.
-3. Log out, sign into the second account, and publish compatible preferences with Mississauga as the city.
-4. Open **Matching**, compare the card and **Open Profile** distances, return to Explore, and Like the first account.
-5. Log out, return to the first account, open Matching and Like the second account.
-6. Open Texting to view the mutual match and start a conversation.
-7. Send a message, switch accounts and reply.
-8. Close and restart the application in the same working directory to verify that the cities, match, and messages reload.
+[Download the prepared demonstration package](https://github.com/koifishpond/team-project/releases/tag/v1.0-demo)
+
+The package includes the application source code, five prepared
+sample accounts, profile pictures, existing matches, conversation
+history, and utilities for resetting the demonstration.
+
+Extract the ZIP, open the extracted project in IntelliJ IDEA,
+and run `Main.java` using JDK 11.
+
+#### Demo accounts
+
+| Profile | Username | Password |
+| --- | --- | --- |
+| Alex Morgan | `alex` | `Demo2026!` |
+| Hayden | `hayden` | `Demo2026!` |
+| Nikki Freeman | `nikki` | `Demo2026!` |
+| Bob Burger | `bob` | `Demo2026!` |
+| Anna Banana | `anna` | `Demo2026!` |
+
+Alex Morgan is the primary account used throughout the demonstration.
+
+#### Initial demonstration state
+
+- Alex initially has a preference for female candidates.
+- Alex and Nikki have compatible preferences.
+- Nikki has already liked Alex, but a mutual match has not yet been established.
+- Hayden becomes eligible when Alex expands his preferences to include male candidates.
+- Alex has existing mutual matches with Bob and Anna.
+- Alex and Bob have an existing conversation.
+
+#### 1. Account management
+
+1. Run `Main.java`.
+2. Create a new account to demonstrate account registration.
+3. Demonstrate login and account management functionality.
+4. Log into the prepared Alex account.
+
+#### 2. Preference management and recommendations
+
+1. Select **Edit Preference** from the home screen.
+2. Review Alex's personal information, location and matching preferences.
+3. Save the preferences and return to the home screen.
+4. Open **Matching** to view Nikki's recommended profile.
+5. Observe the candidate's profile information and approximate distance.
+
+#### 3. Explore and mutual matching
+
+1. Return to the home screen and open **Edit Preference**.
+2. Expand Alex's matching preferences to include both male and female candidates.
+3. Save the preferences, log out and log back into Alex to establish a new discovery session.
+4. Open **Matching** and observe that Hayden is now an eligible recommendation.
+5. Review the available interaction controls: Like, Pass, Skip, Recommend Less and Dislike.
+6. Pass on Hayden's profile to continue to Nikki.
+7. Select **Open Profile** to view Nikki's additional public information, including location and relationship intent.
+8. Return to Explore and select **Like**.
+9. Observe the empty-feed state and the option to refresh when no eligible candidates remain.
+10. Return to the home screen and select **Texting**.
+11. Verify that Nikki has been added to Alex's existing matches alongside Bob and Anna.
+
+The reciprocal Likes between Alex and Nikki automatically create a mutual match that is available to both users through Matches and Chat.
+
+#### 4. Manage matches
+
+1. Open Alex's match list.
+2. Verify that Bob, Anna and Nikki are present.
+3. Select Nikki and demonstrate the Unmatch functionality, including its confirmation step.
+4. Select Anna and demonstrate the Block functionality, including its confirmation step.
+5. Verify that the ended matches are removed from the active match list.
+6. Switch accounts as needed to demonstrate that match removal and blocking are respected by both participants.
+
+#### 5. Messaging and persistence
+
+1. Return to Alex's account and open the conversation with Bob.
+2. Review the existing conversation history.
+3. Send a new message.
+4. Log out and sign into Bob's account.
+5. Open the conversation with Alex and send a reply.
+6. Close and restart the application using the same working directory.
+7. Verify that the conversation history, saved preferences and updated match records persist.
+
+### Resetting the demonstration
+
+The prepared demonstration package contains a `demo-reset/` directory with the original JSON files.
+
+Close the application before restoring the demo data.
+
+**Windows:** Run `RESET-DEMO.bat` from the packaged project directory.
+
+**macOS/Linux:** Run the following command from the packaged project root:
+
+```bash
+cp demo-reset/*.json .
+```
+
+Restart the application to return to the original demonstration state.
+
+The demonstration should be reset between rehearsals, but not between individual presenters during the integrated walkthrough.
+
+The prepared demonstration data is distributed separately from the source repository. Running the repository without these files requires creating accounts and publishing preferences manually.
 
 ### Persistence
 
