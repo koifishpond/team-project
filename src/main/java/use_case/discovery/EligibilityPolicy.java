@@ -4,23 +4,38 @@ import entity.matchmaking.*;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.OptionalInt;
+import java.util.concurrent.CompletableFuture;
 import entity.matchmaking.GeoDistance.Coordinates;
 
 /** Discovery-specific mutual hard rules. Scoring cannot bypass this policy. */
 public final class EligibilityPolicy {
-    private final Map<LocationArea, Coordinates> coordinates;
+    private final CompletableFuture<Map<LocationArea, Coordinates>> coordinates;
 
     public EligibilityPolicy() {
         this(Map::of);
     }
 
     public EligibilityPolicy(GeocodingDataAccessInterface geocoding) {
+        this(CompletableFuture.completedFuture(geocoding.loadCoordinates()));
+    }
+
+    /** Only distance lookups wait for the application's background coordinate load. */
+    public static EligibilityPolicy withPendingCoordinates(
+            CompletableFuture<Map<LocationArea, Coordinates>> verifiedCoordinates) {
+        return new EligibilityPolicy(verifiedCoordinates);
+    }
+
+    private EligibilityPolicy(CompletableFuture<Map<LocationArea, Coordinates>> verifiedCoordinates) {
+        coordinates = verifiedCoordinates.thenApply(EligibilityPolicy::withBundledCentres);
+    }
+
+    private static Map<LocationArea, Coordinates> withBundledCentres(Map<LocationArea, Coordinates> verified) {
         Map<LocationArea, Coordinates> areas = new EnumMap<>(LocationArea.class);
         for (LocationArea area : LocationArea.values()) {
             areas.put(area, new Coordinates(area.getLatitude(), area.getLongitude()));
         }
-        areas.putAll(geocoding.loadCoordinates());
-        coordinates = Map.copyOf(areas);
+        areas.putAll(verified);
+        return Map.copyOf(areas);
     }
 
     public boolean available(MatchingProfile profile) {
@@ -32,7 +47,11 @@ public final class EligibilityPolicy {
         }
         LocationArea first = a.getLocationArea().orElseThrow();
         LocationArea second = b.getLocationArea().orElseThrow();
-        return OptionalInt.of(first == second ? 0 : GeoDistance.between(coordinates.get(first), coordinates.get(second)));
+        if (first == second) {
+            return OptionalInt.of(0);
+        }
+        Map<LocationArea, Coordinates> snapshot = coordinates.join();
+        return OptionalInt.of(GeoDistance.between(snapshot.get(first), snapshot.get(second)));
     }
     public boolean eligible(MatchingProfile viewer, MatchingProfile candidate, PairState pair) {
         return eligible(viewer, candidate, pair, distance(viewer, candidate));

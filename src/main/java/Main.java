@@ -1,5 +1,6 @@
 import java.time.Clock;
 import java.util.Objects;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicReference;
 import data_access.ManageMatches.MatchDataAccessObject;
 import data_access.discovery.InMemoryDiscoveryDataAccess;
@@ -82,8 +83,9 @@ public class Main {
     private static final String PREFERENCE_CARD = "preferences";
 
     public static void main(String[] args) {
-        EligibilityPolicy eligibility = new EligibilityPolicy(new OpenMeteoGeocodingDataAccess(
-                GEOCODING_CACHE_FILE, Boolean.getBoolean("team.project.offline")));
+        EligibilityPolicy eligibility = EligibilityPolicy.withPendingCoordinates(
+                CompletableFuture.supplyAsync(() -> new OpenMeteoGeocodingDataAccess(
+                        GEOCODING_CACHE_FILE, Boolean.getBoolean("team.project.offline")).loadCoordinates()));
         SwingUtilities.invokeLater(() -> {
             ProfileDatabase profileDatabase = new ProfileDatabase();
             ProfileDataAccessObject profileDataAccess = new ProfileDataAccessObject(profileDatabase);

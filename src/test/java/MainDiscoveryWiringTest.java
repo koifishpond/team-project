@@ -1,5 +1,6 @@
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import data_access.ManageMatches.MatchDataAccessObject;
 import data_access.Profile.ProfileDataAccessObject;
@@ -19,6 +20,8 @@ import java.time.ZoneOffset;
 import java.util.Map;
 import java.util.OptionalInt;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import javax.swing.SwingUtilities;
@@ -31,11 +34,11 @@ import view.Explore.ExploreView;
 class MainDiscoveryWiringTest {
 
     @Test
-    void signedInSelectionAndOfferRechecksUseTheConfiguredCityDistances() throws Exception {
+    void signedInBindingCanStartWhileCityCoordinatesLoad() throws Exception {
         Coordinates toronto = new Coordinates(43.65, -79.38);
         Coordinates mississauga = new Coordinates(43.65, -79.39);
-        EligibilityPolicy policy = new EligibilityPolicy(() -> Map.of(
-                LocationArea.TORONTO, toronto, LocationArea.MISSISSAUGA, mississauga));
+        CompletableFuture<Map<LocationArea, Coordinates>> verifiedCoordinates = new CompletableFuture<>();
+        EligibilityPolicy policy = EligibilityPolicy.withPendingCoordinates(verifiedCoordinates);
         Clock clock = Clock.fixed(Instant.parse("2026-12-06T16:00:00Z"), ZoneOffset.UTC);
         MatchDataAccessObject matches = new MatchDataAccessObject(new ProfileDataAccessObject(new ProfileDatabase()));
         Main.DiscoveryWiring wiring = new Main.DiscoveryWiring(clock, matches, policy);
@@ -50,20 +53,27 @@ class MainDiscoveryWiringTest {
         SignedInDiscovery session = new SignedInDiscovery(login, wiring.dataAccess, () -> { });
         LinkedBlockingQueue<DiscoveryViewModel> models = new LinkedBlockingQueue<>();
         ExploreIntegration[] binding = new ExploreIntegration[1];
+        CountDownLatch bound = new CountDownLatch(1);
 
-        SwingUtilities.invokeAndWait(() -> binding[0] = wiring.connectSignedIn(new ExploreView() {
-            @Override
-            public boolean isShowing() {
-                return true;
-            }
+        SwingUtilities.invokeLater(() -> {
+            binding[0] = wiring.connectSignedIn(new ExploreView() {
+                @Override
+                public boolean isShowing() {
+                    return true;
+                }
 
-            @Override
-            public void displayDiscoveryResult(DiscoveryViewModel model) {
-                models.add(model);
-            }
-        }, session, () -> { }));
+                @Override
+                public void displayDiscoveryResult(DiscoveryViewModel model) {
+                    models.add(model);
+                }
+            }, session, () -> { });
+            bound.countDown();
+        });
 
         try {
+            assertTrue(bound.await(5, TimeUnit.SECONDS), "Explore setup must not wait for coordinates on Swing");
+            verifiedCoordinates.complete(Map.of(LocationArea.TORONTO, toronto,
+                    LocationArea.MISSISSAUGA, mississauga));
             DiscoveryViewModel issued = models.poll(5, TimeUnit.SECONDS);
             assertNotNull(issued, "The signed-in binding should issue a preview");
             assertEquals(Status.READY, issued.getStatus());
@@ -79,7 +89,12 @@ class MainDiscoveryWiringTest {
                     .getDetail().orElseThrow();
             assertEquals(OptionalInt.of(GeoDistance.between(toronto, mississauga)), detail.getDistanceMetres());
         } finally {
-            SwingUtilities.invokeAndWait(binding[0]::close);
+            verifiedCoordinates.complete(Map.of());
+            SwingUtilities.invokeAndWait(() -> {
+                if (binding[0] != null) {
+                    binding[0].close();
+                }
+            });
         }
     }
 
