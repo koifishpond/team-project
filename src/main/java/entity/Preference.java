@@ -12,6 +12,7 @@ public class Preference {
     public String gender; // Same category as attractedTo.
     public String intent; // "Short", "Long", or "NA".
     public float[] location; // Longitude and latitude, to three decimal places.
+    public String locationArea; // Optional LocationArea code, such as TORONTO.
     public static final String[] LISTOFALLINTEREST = {"Interest"}; // TODO: Add the supported matching interests.
     public String[] interests;
     public String description;

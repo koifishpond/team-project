@@ -7,7 +7,9 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Set;
 
@@ -15,6 +17,14 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import entity.Preference;
+import entity.matchmaking.DiscoveryProfile;
+import entity.matchmaking.LocationArea;
+import entity.matchmaking.ProfileId;
+import data_access.discovery.EditPreferenceDataAccess;
+import data_access.discovery.InMemoryDiscoveryDataAccess;
+import data_access.discovery.StoredPreferencePublisher;
+import use_case.discovery.EligibilityPolicy;
+import use_case.discovery.ProfileCommitResult;
 
 final class PersistentPreferenceDataAccessTest {
     @TempDir
@@ -32,6 +42,7 @@ final class PersistentPreferenceDataAccessTest {
         preference.age = 28;
         preference.intent = "Long";
         preference.location = new float[] {-79.38f, 43.65f};
+        preference.locationArea = "TORONTO";
         preference.interests = new String[] {"Books"};
         before.savePreference(preference);
 
@@ -45,8 +56,55 @@ final class PersistentPreferenceDataAccessTest {
         assertEquals(LocalDate.of(1998, 5, 4), loaded.dateOfBirth);
         assertEquals("Long", loaded.intent);
         assertArrayEquals(new float[] {-79.38f, 43.65f}, loaded.location);
+        assertEquals("TORONTO", loaded.locationArea);
         assertArrayEquals(new String[] {"Books"}, loaded.interests);
         assertTrue(after.existsByUserId(100000001));
         assertFalse(after.existsByUserId(100000002));
+    }
+
+    @Test
+    void publishesSavedCityImmediatelyAndAtStartupWhileLegacyCityRemainsUnknown() throws IOException {
+        Path file = temp.resolve("preferences.json");
+        Files.writeString(file, "{\"preferences\":[{\"userId\":100000002,\"firstName\":\"Morgan\","
+                + "\"dateOfBirth\":\"1998-05-04\",\"gender\":\"Female\",\"attractedTo\":[\"Male\"],"
+                + "\"location\":[-79.64,43.59]}]}");
+        PersistentPreferenceDataAccess store = new PersistentPreferenceDataAccess(file);
+        store.load();
+        assertNull(store.getPreference(100000002).locationArea);
+
+        Clock clock = Clock.systemUTC();
+        InMemoryDiscoveryDataAccess discovery = new InMemoryDiscoveryDataAccess(clock);
+        Preference alex = new Preference(100000001);
+        alex.firstName = "Alex";
+        alex.dateOfBirth = LocalDate.of(1998, 5, 4);
+        alex.gender = "Male";
+        alex.attractedTo = Set.of("Female");
+        alex.locationArea = "TORONTO";
+        ProfileCommitResult saved = new EditPreferenceDataAccess(store, discovery, alex::getUserId)
+                .saveAndPublish(alex);
+        assertEquals(ProfileCommitResult.Status.SUCCESS, saved.getStatus());
+        assertEquals(LocationArea.TORONTO, saved.getProfile().orElseThrow()
+                .getFields().getLocationArea().orElseThrow());
+
+        PersistentPreferenceDataAccess reloaded = new PersistentPreferenceDataAccess(file);
+        reloaded.load();
+        InMemoryDiscoveryDataAccess restarted = new InMemoryDiscoveryDataAccess(clock);
+        assertEquals(2, StoredPreferencePublisher.publishAll(restarted, reloaded.all()));
+        DiscoveryProfile toronto = publishedProfile(restarted, 100000001);
+        DiscoveryProfile legacy = publishedProfile(restarted, 100000002);
+        assertEquals(LocationArea.TORONTO, toronto.getFields().getLocationArea().orElseThrow());
+        assertTrue(legacy.getFields().getLocationArea().isEmpty());
+        LocalDate date = LocalDate.now(clock);
+        assertTrue(new EligibilityPolicy().distance(toronto.matchingOn(date), legacy.matchingOn(date)).isEmpty());
+    }
+
+    private static DiscoveryProfile publishedProfile(InMemoryDiscoveryDataAccess discovery, int userId) {
+        ProfileId id = new ProfileId(userId);
+        var token = discovery.startSession(id);
+        try {
+            return discovery.getOwnedProfile(token, id).orElseThrow();
+        } finally {
+            discovery.endSession(token);
+        }
     }
 }
