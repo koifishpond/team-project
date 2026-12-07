@@ -1,5 +1,6 @@
-package use_case.discovery;
+package usecase.discovery;
 
+/** Defines the RecordInteractionInputBoundary contract. */
 public interface RecordInteractionInputBoundary {
-    void execute(InteractionInputData input);
+  void execute(InteractionInputData input);
 }

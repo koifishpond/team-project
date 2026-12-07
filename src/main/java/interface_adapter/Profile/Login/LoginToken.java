@@ -1,17 +1,18 @@
-package interface_adapter.Profile.Login;
+package interfaceadapter.profile.login;
 
+/** Represents LoginToken. */
 public final class LoginToken {
-    private Integer userId;
+  private Integer userId;
 
-    public Integer getUserId() {
-        return userId;
-    }
+  public Integer getUserId() {
+    return userId;
+  }
 
-    public void setUserId(int userId) {
-        this.userId = userId;
-    }
+  public void setUserId(int userId) {
+    this.userId = userId;
+  }
 
-    public void clear() {
-        userId = null;
-    }
+  public void clear() {
+    userId = null;
+  }
 }

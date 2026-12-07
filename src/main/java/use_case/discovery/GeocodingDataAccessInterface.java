@@ -1,4 +1,4 @@
-package use_case.discovery;
+package usecase.discovery;
 
 import entity.matchmaking.GeoDistance.Coordinates;
 import entity.matchmaking.LocationArea;

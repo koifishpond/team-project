@@ -11,6 +11,7 @@ public final class GeoDistance {
     private final double latitude;
     private final double longitude;
 
+    /** Performs the Coordinates operation. */
     public Coordinates(double latitude, double longitude) {
       if (!Double.isFinite(latitude)
           || !Double.isFinite(longitude)
@@ -36,10 +37,7 @@ public final class GeoDistance {
         first.getLatitude(), first.getLongitude(), second.getLatitude(), second.getLongitude());
   }
 
-  public static int metres(double lat1, double lon1, double lat2, double lon2) {
-    return between(new Coordinates(lat1, lon1), new Coordinates(lat2, lon2));
-  }
-
+  /** Performs the between operation. */
   public static int between(Coordinates first, Coordinates second) {
     double firstLatitude = Math.toRadians(first.latitude());
     double secondLatitude = Math.toRadians(second.latitude());
@@ -49,5 +47,9 @@ public final class GeoDistance {
     double haversine =
         latitudeTerm + Math.cos(firstLatitude) * Math.cos(secondLatitude) * longitudeTerm;
     return (int) Math.round(2 * EARTH_RADIUS_METRES * Math.asin(Math.sqrt(Math.min(1, haversine))));
+  }
+
+  public static int metres(double lat1, double lon1, double lat2, double lon2) {
+    return between(new Coordinates(lat1, lon1), new Coordinates(lat2, lon2));
   }
 }

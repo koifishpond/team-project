@@ -1,5 +1,6 @@
-package use_case.Profile.CreateProfile;
+package usecase.profile.createprofile;
 
+/** Defines the ProfileInputBoundary contract. */
 public interface ProfileInputBoundary {
-    void execute(ProfileInputData profileInputData);
+  void execute(ProfileInputData profileInputData);
 }

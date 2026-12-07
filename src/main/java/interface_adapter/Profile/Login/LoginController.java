@@ -1,16 +1,17 @@
-package interface_adapter.Profile.Login;
+package interfaceadapter.profile.login;
 
-import use_case.Profile.Login.LoginInputBoundary;
-import use_case.Profile.Login.LoginInputData;
+import usecase.profile.login.LoginInputBoundary;
+import usecase.profile.login.LoginInputData;
 
+/** Represents LoginController. */
 public class LoginController {
-    private final LoginInputBoundary loginInputBoundary;
+  private final LoginInputBoundary loginInputBoundary;
 
-    public LoginController(LoginInputBoundary loginInputBoundary) {
-        this.loginInputBoundary = loginInputBoundary;
-    }
+  public LoginController(LoginInputBoundary loginInputBoundary) {
+    this.loginInputBoundary = loginInputBoundary;
+  }
 
-    public void login(String username, String password) {
-        loginInputBoundary.execute(new LoginInputData(username, password));
-    }
+  public void login(String username, String password) {
+    loginInputBoundary.execute(new LoginInputData(username, password));
+  }
 }

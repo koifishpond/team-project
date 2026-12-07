@@ -1,27 +1,29 @@
-package view.Profile;
+package view.profile;
 
-import interface_adapter.Profile.ResetPassword.ResetPasswordController;
-
+import interfaceadapter.profile.resetpassword.ResetPasswordController;
 import java.util.function.Supplier;
 
+/** Submits a new password for a verified account. */
 public final class ResetPasswordCommand implements ProfileCommand {
-    private final ResetPasswordController controller;
-    private final Supplier<String> username;
-    private final Supplier<String> email;
-    private final Supplier<String> newPassword;
+  private final ResetPasswordController controller;
+  private final Supplier<String> username;
+  private final Supplier<String> email;
+  private final Supplier<String> newPassword;
 
-    public ResetPasswordCommand(ResetPasswordController controller,
-                                Supplier<String> username,
-                                Supplier<String> email,
-                                Supplier<String> newPassword) {
-        this.controller = controller;
-        this.username = username;
-        this.email = email;
-        this.newPassword = newPassword;
-    }
+  /** Creates a password reset command using the current form values. */
+  public ResetPasswordCommand(
+      ResetPasswordController controller,
+      Supplier<String> username,
+      Supplier<String> email,
+      Supplier<String> newPassword) {
+    this.controller = controller;
+    this.username = username;
+    this.email = email;
+    this.newPassword = newPassword;
+  }
 
-    @Override
-    public void execute() {
-        controller.resetPassword(username.get(), email.get(), newPassword.get());
-    }
+  @Override
+  public void execute() {
+    controller.resetPassword(username.get(), email.get(), newPassword.get());
+  }
 }

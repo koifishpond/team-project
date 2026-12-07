@@ -1,4 +1,4 @@
-package use_case.discovery;
+package usecase.discovery;
 
 import java.util.Objects;
 import java.util.UUID;

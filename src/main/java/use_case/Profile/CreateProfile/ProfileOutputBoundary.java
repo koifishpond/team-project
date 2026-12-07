@@ -1,7 +1,8 @@
-package use_case.Profile.CreateProfile;
+package usecase.profile.createprofile;
 
+/** Defines the ProfileOutputBoundary contract. */
 public interface ProfileOutputBoundary {
-    void prepareSuccessView(ProfileOutputData profileOutputData);
+  void prepareSuccessView(ProfileOutputData profileOutputData);
 
-    void prepareFailView(String errorMessage);
+  void prepareFailView(String errorMessage);
 }

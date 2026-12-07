@@ -1,4 +1,4 @@
-package data_access.discovery;
+package dataaccess.discovery;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;

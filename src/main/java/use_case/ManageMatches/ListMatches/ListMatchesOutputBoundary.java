@@ -1,7 +1,8 @@
-package use_case.ManageMatches.ListMatches;
+package usecase.managematches.listmatches;
 
+/** Defines the ListMatchesOutputBoundary contract. */
 public interface ListMatchesOutputBoundary {
-    void prepareSuccessView(ListMatchesOutputData outputData);
+  void prepareSuccessView(ListMatchesOutputData outputData);
 
-    void prepareFailView(String errorMessage);
+  void prepareFailView(String errorMessage);
 }

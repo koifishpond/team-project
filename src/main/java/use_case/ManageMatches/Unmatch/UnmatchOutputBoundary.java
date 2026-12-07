@@ -1,7 +1,8 @@
-package use_case.ManageMatches.Unmatch;
+package usecase.managematches.unmatch;
 
+/** Defines the UnmatchOutputBoundary contract. */
 public interface UnmatchOutputBoundary {
-    void prepareSuccessView(UnmatchOutputData outputData);
+  void prepareSuccessView(UnmatchOutputData outputData);
 
-    void prepareFailView(String errorMessage);
+  void prepareFailView(String errorMessage);
 }

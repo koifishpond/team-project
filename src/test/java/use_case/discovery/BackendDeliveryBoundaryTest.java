@@ -1,4 +1,4 @@
-package use_case.discovery;
+package usecase.discovery;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;

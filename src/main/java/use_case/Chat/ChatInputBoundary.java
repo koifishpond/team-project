@@ -1,11 +1,12 @@
-package use_case.Chat;
+package usecase.chat;
 
+/** Defines the ChatInputBoundary contract. */
 public interface ChatInputBoundary {
-    void loadProfiles();
+  void loadProfiles();
 
-    void loadMatchedParticipants(int userId);
+  void loadMatchedParticipants(int userId);
 
-    void openConversation(int currentUserId, int partnerUserId);
+  void openConversation(int currentUserId, int partnerUserId);
 
-    void sendMessage(int senderUserId, int recipientUserId, String content);
+  void sendMessage(int senderUserId, int recipientUserId, String content);
 }

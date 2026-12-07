@@ -1,26 +1,27 @@
-package interface_adapter.Profile.Login;
+package interfaceadapter.profile.login;
 
-import use_case.Profile.Login.LoginOutputBoundary;
-import use_case.Profile.Login.LoginOutputData;
+import usecase.profile.login.LoginOutputBoundary;
+import usecase.profile.login.LoginOutputData;
 
+/** Represents LoginPresenter. */
 public class LoginPresenter implements LoginOutputBoundary {
-    private final LoginViewModel loginViewModel;
-    private final LoginToken loginToken;
+  private final LoginViewModel loginViewModel;
+  private final LoginToken loginToken;
 
-    public LoginPresenter(LoginViewModel loginViewModel, LoginToken loginToken) {
-        this.loginViewModel = loginViewModel;
-        this.loginToken = loginToken;
-    }
+  public LoginPresenter(LoginViewModel loginViewModel, LoginToken loginToken) {
+    this.loginViewModel = loginViewModel;
+    this.loginToken = loginToken;
+  }
 
-    @Override
-    public void prepareSuccessView(LoginOutputData outputData) {
-        loginToken.setUserId(outputData.getUserId());
-        loginViewModel.setState(true, "Login successful.", outputData.getUsername());
-    }
+  @Override
+  public void prepareSuccessView(LoginOutputData outputData) {
+    loginToken.setUserId(outputData.getUserId());
+    loginViewModel.setState(true, "Login successful.", outputData.getUsername());
+  }
 
-    @Override
-    public void prepareFailView(String errorMessage) {
-        loginToken.clear();
-        loginViewModel.setState(false, errorMessage, null);
-    }
+  @Override
+  public void prepareFailView(String errorMessage) {
+    loginToken.clear();
+    loginViewModel.setState(false, errorMessage, null);
+  }
 }

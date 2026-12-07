@@ -1,19 +1,20 @@
-package use_case.Profile.ResetPassword;
+package usecase.profile.resetpassword;
 
+/** Represents ResetPasswordVerificationInputData. */
 public class ResetPasswordVerificationInputData {
-    private final String username;
-    private final String email;
+  private final String username;
+  private final String email;
 
-    public ResetPasswordVerificationInputData(String username, String email) {
-        this.username = username;
-        this.email = email;
-    }
+  public ResetPasswordVerificationInputData(String username, String email) {
+    this.username = username;
+    this.email = email;
+  }
 
-    public String getUsername() {
-        return username;
-    }
+  public String getUsername() {
+    return username;
+  }
 
-    public String getEmail() {
-        return email;
-    }
+  public String getEmail() {
+    return email;
+  }
 }

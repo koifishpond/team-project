@@ -1,5 +1,6 @@
-package use_case.ManageMatches.Block;
+package usecase.managematches.block;
 
+/** Defines the BlockInputBoundary contract. */
 public interface BlockInputBoundary {
-    void execute(BlockInputData inputData);
+  void execute(BlockInputData inputData);
 }

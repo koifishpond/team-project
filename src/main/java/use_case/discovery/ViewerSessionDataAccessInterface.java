@@ -1,5 +1,6 @@
-package use_case.discovery;
+package usecase.discovery;
 
+/** Defines the ViewerSessionDataAccessInterface contract. */
 public interface ViewerSessionDataAccessInterface {
-    SessionReadResult resolve(java.util.UUID sessionToken);
+  SessionReadResult resolve(java.util.UUID sessionToken);
 }

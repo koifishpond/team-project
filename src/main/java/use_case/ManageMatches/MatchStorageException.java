@@ -1,6 +1,8 @@
-package use_case.ManageMatches;
+package usecase.managematches;
 
-public class MatchStorageException extends Exception{
-    public MatchStorageException(String message, Throwable cause) {
-        super(message, cause);
-    }}
+/** Represents MatchStorageException. */
+public class MatchStorageException extends Exception {
+  public MatchStorageException(String message, Throwable cause) {
+    super(message, cause);
+  }
+}

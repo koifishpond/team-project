@@ -1,5 +1,6 @@
-package use_case.Profile.Login;
+package usecase.profile.login;
 
+/** Defines the LoginInputBoundary contract. */
 public interface LoginInputBoundary {
-    void execute(LoginInputData inputData);
+  void execute(LoginInputData inputData);
 }

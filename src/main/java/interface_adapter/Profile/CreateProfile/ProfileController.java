@@ -1,16 +1,17 @@
-package interface_adapter.Profile.CreateProfile;
+package interfaceadapter.profile.createprofile;
 
-import use_case.Profile.CreateProfile.ProfileInputBoundary;
-import use_case.Profile.CreateProfile.ProfileInputData;
+import usecase.profile.createprofile.ProfileInputBoundary;
+import usecase.profile.createprofile.ProfileInputData;
 
+/** Represents ProfileController. */
 public class ProfileController {
-    private final ProfileInputBoundary profileInputBoundary;
+  private final ProfileInputBoundary profileInputBoundary;
 
-    public ProfileController(ProfileInputBoundary profileInputBoundary) {
-        this.profileInputBoundary = profileInputBoundary;
-    }
+  public ProfileController(ProfileInputBoundary profileInputBoundary) {
+    this.profileInputBoundary = profileInputBoundary;
+  }
 
-    public void createProfile(String username, String password, String email, String phoneNumber) {
-        profileInputBoundary.execute(new ProfileInputData(username, password, email, phoneNumber));
-    }
+  public void createProfile(String username, String password, String email, String phoneNumber) {
+    profileInputBoundary.execute(new ProfileInputData(username, password, email, phoneNumber));
+  }
 }

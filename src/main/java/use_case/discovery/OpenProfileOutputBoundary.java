@@ -1,5 +1,6 @@
-package use_case.discovery;
+package usecase.discovery;
 
+/** Defines the OpenProfileOutputBoundary contract. */
 public interface OpenProfileOutputBoundary {
-    void present(OpenProfileOutputData output);
+  void present(OpenProfileOutputData output);
 }

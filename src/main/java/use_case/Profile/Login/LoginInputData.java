@@ -1,19 +1,20 @@
-package use_case.Profile.Login;
+package usecase.profile.login;
 
+/** Represents LoginInputData. */
 public class LoginInputData {
-    private final String username;
-    private final String password;
+  private final String username;
+  private final String password;
 
-    public LoginInputData(String username, String password) {
-        this.username = username;
-        this.password = password;
-    }
+  public LoginInputData(String username, String password) {
+    this.username = username;
+    this.password = password;
+  }
 
-    public String getUsername() {
-        return username;
-    }
+  public String getUsername() {
+    return username;
+  }
 
-    public String getPassword() {
-        return password;
-    }
+  public String getPassword() {
+    return password;
+  }
 }

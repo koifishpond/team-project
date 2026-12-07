@@ -1,4 +1,4 @@
-package interface_adapter.discovery;
+package interfaceadapter.discovery;
 
 import entity.matchmaking.InterestTag;
 import java.util.ArrayList;
@@ -6,10 +6,11 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
-import use_case.discovery.OpenProfileOutputBoundary;
-import use_case.discovery.OpenProfileOutputData;
-import use_case.discovery.PublicProfileDetailData;
+import usecase.discovery.OpenProfileOutputBoundary;
+import usecase.discovery.OpenProfileOutputData;
+import usecase.discovery.PublicProfileDetailData;
 
+/** Represents DetailPresenter. */
 public final class DetailPresenter implements OpenProfileOutputBoundary {
   private final Consumer<DetailViewModel> view;
 

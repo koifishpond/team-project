@@ -1,6 +1,6 @@
-package use_case.discovery;
+package usecase.discovery;
 
 /** Backend-only transaction for replay of an already-authenticated acceptance. */
 public interface AcceptedLikeDataAccessInterface {
-    FeedbackResult replayAcceptedLike(BackendAcceptedLike accepted);
+  FeedbackResult replayAcceptedLike(BackendAcceptedLike accepted);
 }

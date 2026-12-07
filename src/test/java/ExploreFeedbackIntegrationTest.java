@@ -1,233 +1,219 @@
 import static org.junit.jupiter.api.Assertions.*;
 
-import data_access.discovery.InMemoryDiscoveryDataAccess;
+import dataaccess.discovery.InMemoryDiscoveryDataAccess;
 import entity.matchmaking.PairState;
 import entity.matchmaking.ProfileFields;
 import entity.matchmaking.ProfileId;
-import interface_adapter.Profile.Login.LoginToken;
+import interfaceadapter.profile.login.LoginToken;
+import java.awt.Component;
+import java.awt.Container;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.UUID;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
-import use_case.discovery.EligibilityPolicy;
-import use_case.discovery.FeedbackDataAccessInterface;
-import use_case.discovery.FeedbackResult;
-import use_case.discovery.ProfileCommitResult;
-
-import java.awt.Component;
-import java.awt.Container;
-import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 import javax.swing.JButton;
 import javax.swing.SwingUtilities;
-
 import org.junit.jupiter.api.Test;
-import use_case.discovery.FeedbackEvent;
-import view.Explore.ExploreView;
+import usecase.discovery.EligibilityPolicy;
+import usecase.discovery.FeedbackDataAccessInterface;
+import usecase.discovery.FeedbackEvent;
+import usecase.discovery.FeedbackResult;
+import usecase.discovery.ProfileCommitResult;
+import view.explore.ExploreView;
 
 class ExploreFeedbackIntegrationTest {
 
-    @Test
-    void reactionButtonsSendCorrectActions() throws Exception {
-        SwingUtilities.invokeAndWait(() -> {
-            ExploreView view = new ExploreView();
-            AtomicReference<String> action = new AtomicReference<>();
+  @Test
+  void reactionButtonsSendCorrectActions() throws Exception {
+    SwingUtilities.invokeAndWait(
+        () -> {
+          ExploreView view = new ExploreView();
+          AtomicReference<String> action = new AtomicReference<>();
 
-            view.setInteractionListener(action::set);
-            view.showCandidate(
-                    "Taylor", 28, "Example bio",
-                    "Music", "Within 10 km"
-            );
+          view.setInteractionListener(action::set);
+          view.showCandidate("Taylor", 28, "Example bio", "Music", "Within 10 km");
 
-            assertAction(view, action, "Like", "LIKE");
-            assertAction(view, action, "Pass", "PASS");
-            assertAction(view, action, "Recommend Less", "RECOMMEND_LESS");
-            assertAction(view, action, "Dislike", "DISLIKE");
-            assertAction(view, action, "Skip", "REFRESH");
-            assertAction(view, action, "Open Profile", "OPEN_PROFILE");
+          assertAction(view, action, "Like", "LIKE");
+          assertAction(view, action, "Pass", "PASS");
+          assertAction(view, action, "Recommend Less", "RECOMMEND_LESS");
+          assertAction(view, action, "Dislike", "DISLIKE");
+          assertAction(view, action, "Skip", "REFRESH");
+          assertAction(view, action, "Open Profile", "OPEN_PROFILE");
         });
-    }
+  }
 
-    private static void assertAction(
-            ExploreView view,
-            AtomicReference<String> action,
-            String buttonText,
-            String expectedAction) {
+  private static void assertAction(
+      ExploreView view, AtomicReference<String> action, String buttonText, String expectedAction) {
 
-        JButton button = findButton(view, buttonText);
-        assertNotNull(button, "Missing button: " + buttonText);
-        assertTrue(button.isEnabled());
+    JButton button = findButton(view, buttonText);
+    assertNotNull(button, "Missing button: " + buttonText);
+    assertTrue(button.isEnabled());
 
-        action.set(null);
-        button.doClick(0);
+    action.set(null);
+    button.doClick(0);
 
-        assertEquals(expectedAction, action.get());
-    }
+    assertEquals(expectedAction, action.get());
+  }
 
-    private static JButton findButton(Container parent, String text) {
-        for (Component component : parent.getComponents()) {
-            if (component instanceof JButton) {
-                JButton button = (JButton) component;
-                if (text.equals(button.getText())) {
-                    return button;
-                }
-            }
-
-            if (component instanceof Container) {
-                JButton result = findButton((Container) component, text);
-                if (result != null) {
-                    return result;
-                }
-            }
+  private static JButton findButton(Container parent, String text) {
+    for (Component component : parent.getComponents()) {
+      if (component instanceof JButton) {
+        JButton button = (JButton) component;
+        if (text.equals(button.getText())) {
+          return button;
         }
-        return null;
+      }
+
+      if (component instanceof Container) {
+        JButton result = findButton((Container) component, text);
+        if (result != null) {
+          return result;
+        }
+      }
     }
+    return null;
+  }
 
-    private static UUID publish(
-            InMemoryDiscoveryDataAccess data,
-            ProfileId owner,
-            String name) {
+  private static UUID publish(InMemoryDiscoveryDataAccess data, ProfileId owner, String name) {
 
-        UUID token = data.startSession(owner);
+    UUID token = data.startSession(owner);
 
-        ProfileFields.Input fields = new ProfileFields.Input();
-        fields.displayName = name;
-        fields.dateOfBirth = LocalDate.of(1998, 1, 1);
-        fields.audience = "ANY";
+    ProfileFields.Input fields = new ProfileFields.Input();
+    fields.displayName = name;
+    fields.dateOfBirth = LocalDate.of(1998, 1, 1);
+    fields.audience = "ANY";
 
-        assertEquals(ProfileCommitResult.Status.SUCCESS,
-                data.createDraft(token).getStatus());
+    assertEquals(ProfileCommitResult.Status.SUCCESS, data.createDraft(token).getStatus());
 
-        assertEquals(ProfileCommitResult.Status.SUCCESS,
-                data.commit(token, owner, 1,
-                        InMemoryDiscoveryDataAccess.Operation.SAVE,
-                        fields).getStatus());
+    assertEquals(
+        ProfileCommitResult.Status.SUCCESS,
+        data.commit(token, owner, 1, InMemoryDiscoveryDataAccess.Operation.SAVE, fields)
+            .getStatus());
 
-        assertEquals(ProfileCommitResult.Status.SUCCESS,
-                data.commit(token, owner, 2,
-                        InMemoryDiscoveryDataAccess.Operation.PUBLISH,
-                        null).getStatus());
+    assertEquals(
+        ProfileCommitResult.Status.SUCCESS,
+        data.commit(token, owner, 2, InMemoryDiscoveryDataAccess.Operation.PUBLISH, null)
+            .getStatus());
 
-        return token;
-    }
+    return token;
+  }
 
-    @Test
-    void likeRetryReusesOriginalEvent() throws Exception {
-        Clock clock = Clock.systemUTC();
-        InMemoryDiscoveryDataAccess data =
-                new InMemoryDiscoveryDataAccess(clock);
+  @Test
+  void likeRetryReusesOriginalEvent() throws Exception {
+    Clock clock = Clock.systemUTC();
+    InMemoryDiscoveryDataAccess data = new InMemoryDiscoveryDataAccess(clock);
 
-        ProfileId viewer = new ProfileId(100000001);
-        ProfileId candidate = new ProfileId(100000002);
+    ProfileId viewer = new ProfileId(100000001);
+    ProfileId candidate = new ProfileId(100000002);
 
-        UUID viewerSetup = publish(data, viewer, "Viewer");
-        publish(data, candidate, "Taylor");
+    UUID viewerSetup = publish(data, viewer, "Viewer");
+    publish(data, candidate, "Taylor");
 
-        data.setPairState(
-                data.resolve(viewerSetup).getViewer().orElseThrow(),
-                candidate,
-                PairState.clear()
-        );
+    data.setPairState(
+        data.resolve(viewerSetup).getViewer().orElseThrow(), candidate, PairState.clear());
 
-        LoginToken login = new LoginToken();
-        login.setUserId(viewer.getValue());
+    LoginToken login = new LoginToken();
+    login.setUserId(viewer.getValue());
 
-        SignedInDiscovery session =
-                new SignedInDiscovery(login, data, () -> { });
+    SignedInDiscovery session = new SignedInDiscovery(login, data, () -> {});
 
-        LinkedBlockingQueue<FeedbackEvent> events =
-                new LinkedBlockingQueue<>();
+    LinkedBlockingQueue<FeedbackEvent> events = new LinkedBlockingQueue<>();
 
-        AtomicBoolean firstLike = new AtomicBoolean(true);
+    AtomicBoolean firstLike = new AtomicBoolean(true);
 
-        FeedbackDataAccessInterface feedback = (token, event) -> {
-            FeedbackResult result = data.applyFeedback(token, event);
+    FeedbackDataAccessInterface feedback =
+        (token, event) -> {
+          FeedbackResult result = data.applyFeedback(token, event);
 
-            if (event.type() == FeedbackEvent.Type.LIKE) {
-                assertEquals(
-                        firstLike.get()
-                                ? FeedbackResult.APPLIED
-                                : FeedbackResult.DUPLICATE,
-                        result
-                );
-            }
+          if (event.type() == FeedbackEvent.Type.LIKE) {
+            assertEquals(
+                firstLike.get() ? FeedbackResult.APPLIED : FeedbackResult.DUPLICATE, result);
+          }
 
-            events.add(event);
+          events.add(event);
 
-            if (event.type() == FeedbackEvent.Type.LIKE
-                    && firstLike.getAndSet(false)) {
-                return FeedbackResult.RETRYABLE_FAILURE;
-            }
+          if (event.type() == FeedbackEvent.Type.LIKE && firstLike.getAndSet(false)) {
+            return FeedbackResult.RETRYABLE_FAILURE;
+          }
 
-            return result;
+          return result;
         };
 
-        ExploreView[] view = new ExploreView[1];
-        ExploreIntegration[] binding = new ExploreIntegration[1];
+    ExploreView[] view = new ExploreView[1];
+    ExploreIntegration[] binding = new ExploreIntegration[1];
 
-        SwingUtilities.invokeAndWait(() -> {
-            view[0] = new ExploreView() {
+    SwingUtilities.invokeAndWait(
+        () -> {
+          view[0] =
+              new ExploreView() {
                 @Override
                 public boolean isShowing() {
-                    return true;
+                  return true;
                 }
-            };
+              };
 
-            binding[0] = ExploreIntegration.connectSignedIn(
-                    view[0], session, data, data, data, feedback,
-                    new EligibilityPolicy(), clock, () -> { }
-            );
+          binding[0] =
+              ExploreIntegration.connectSignedIn(
+                  view[0],
+                  session,
+                  data,
+                  data,
+                  data,
+                  feedback,
+                  new EligibilityPolicy(),
+                  clock,
+                  () -> {});
         });
 
-        try {
-            FeedbackEvent shown = events.poll(5, TimeUnit.SECONDS);
-            assertNotNull(shown);
-            assertEquals(FeedbackEvent.Type.PREVIEW_SHOWN, shown.type());
+    try {
+      FeedbackEvent shown = events.poll(5, TimeUnit.SECONDS);
+      assertNotNull(shown);
+      assertEquals(FeedbackEvent.Type.PREVIEW_SHOWN, shown.type());
 
-            clickWhenReady(view[0], "Like");
+      clickWhenReady(view[0], "Like");
 
-            FeedbackEvent original = events.poll(5, TimeUnit.SECONDS);
-            assertNotNull(original);
-            assertEquals(FeedbackEvent.Type.LIKE, original.type());
-            assertEquals(shown.exposureId(), original.exposureId());
+      FeedbackEvent original = events.poll(5, TimeUnit.SECONDS);
+      assertNotNull(original);
+      assertEquals(FeedbackEvent.Type.LIKE, original.type());
+      assertEquals(shown.exposureId(), original.exposureId());
 
-            clickWhenReady(view[0], "Retry");
+      clickWhenReady(view[0], "Retry");
 
-            FeedbackEvent retried = events.poll(5, TimeUnit.SECONDS);
-            assertNotNull(retried);
-            assertEquals(original.id(), retried.id());
-            assertEquals(original.exposureId(), retried.exposureId());
-            assertEquals(original.type(), retried.type());
+      FeedbackEvent retried = events.poll(5, TimeUnit.SECONDS);
+      assertNotNull(retried);
+      assertEquals(original.id(), retried.id());
+      assertEquals(original.exposureId(), retried.exposureId());
+      assertEquals(original.type(), retried.type());
 
-        } finally {
-            SwingUtilities.invokeAndWait(binding[0]::close);
-        }
+    } finally {
+      SwingUtilities.invokeAndWait(binding[0]::close);
     }
+  }
 
-    private static void clickWhenReady(
-            ExploreView view, String text) throws Exception {
+  private static void clickWhenReady(ExploreView view, String text) throws Exception {
 
-        AtomicBoolean clicked = new AtomicBoolean(false);
-        long deadline = System.nanoTime()
-                + TimeUnit.SECONDS.toNanos(5);
+    AtomicBoolean clicked = new AtomicBoolean(false);
+    long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
 
-        while (!clicked.get() && System.nanoTime() < deadline) {
-            SwingUtilities.invokeAndWait(() -> {
-                JButton button = findButton(view, text);
+    while (!clicked.get() && System.nanoTime() < deadline) {
+      SwingUtilities.invokeAndWait(
+          () -> {
+            JButton button = findButton(view, text);
 
-                if (button != null && button.isVisible()
-                        && button.isEnabled()) {
-                    button.doClick(0);
-                    clicked.set(true);
-                }
-            });
-
-            if (!clicked.get()) {
-                Thread.sleep(20);
+            if (button != null && button.isVisible() && button.isEnabled()) {
+              button.doClick(0);
+              clicked.set(true);
             }
-        }
+          });
 
-        assertTrue(clicked.get(), "Button not ready: " + text);
+      if (!clicked.get()) {
+        Thread.sleep(20);
+      }
     }
+
+    assertTrue(clicked.get(), "Button not ready: " + text);
+  }
 }

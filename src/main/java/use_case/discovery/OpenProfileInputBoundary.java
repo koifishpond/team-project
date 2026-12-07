@@ -1,5 +1,6 @@
-package use_case.discovery;
+package usecase.discovery;
 
+/** Defines the OpenProfileInputBoundary contract. */
 public interface OpenProfileInputBoundary {
-    void execute(OpenProfileInputData input);
+  void execute(OpenProfileInputData input);
 }

@@ -1,4 +1,4 @@
-package data_access.discovery;
+package dataaccess.discovery;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -20,7 +20,7 @@ import java.util.EnumMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Properties;
-import use_case.discovery.GeocodingDataAccessInterface;
+import usecase.discovery.GeocodingDataAccessInterface;
 
 /** Open-Meteo geocoding of the closed Ontario city catalog. */
 public final class OpenMeteoGeocodingDataAccess implements GeocodingDataAccessInterface {

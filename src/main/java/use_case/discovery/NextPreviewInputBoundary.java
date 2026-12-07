@@ -1,5 +1,6 @@
-package use_case.discovery;
+package usecase.discovery;
 
+/** Defines the NextPreviewInputBoundary contract. */
 public interface NextPreviewInputBoundary {
-    void execute(NextPreviewInputData inputData);
+  void execute(NextPreviewInputData inputData);
 }

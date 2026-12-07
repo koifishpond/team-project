@@ -1,10 +1,12 @@
-package use_case.discovery;
+package usecase.discovery;
 
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
+/** Represents NextPreviewOutputData. */
 public final class NextPreviewOutputData {
+  /** Defines the available Status values. */
   public enum Status {
     SELECTED,
     READY,

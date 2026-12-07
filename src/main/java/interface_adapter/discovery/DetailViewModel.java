@@ -1,9 +1,9 @@
-package interface_adapter.discovery;
+package interfaceadapter.discovery;
 
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import use_case.discovery.OpenProfileResult;
+import usecase.discovery.OpenProfileResult;
 
 /** Formatted public fields and exactly the evidence represented by those fields. */
 public final class DetailViewModel {

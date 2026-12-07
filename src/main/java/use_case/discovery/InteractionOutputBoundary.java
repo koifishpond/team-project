@@ -1,5 +1,6 @@
-package use_case.discovery;
+package usecase.discovery;
 
+/** Defines the InteractionOutputBoundary contract. */
 public interface InteractionOutputBoundary {
-    void present(InteractionOutputData output);
+  void present(InteractionOutputData output);
 }

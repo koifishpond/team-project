@@ -1,21 +1,21 @@
-package use_case.Profile;
+package usecase.profile;
 
 import entity.Profile;
-
 import java.util.List;
 
+/** Defines the ProfileDataAccessInterface contract. */
 public interface ProfileDataAccessInterface {
-    Profile getProfile(String username);
+  Profile getProfile(String username);
 
-    Profile getProfileByUserId(int userId);
+  Profile getProfileByUserId(int userId);
 
-    List<Profile> getAllProfiles();
+  List<Profile> getAllProfiles();
 
-    void saveProfile(Profile profile);
+  void saveProfile(Profile profile);
 
-    boolean existsByUsername(String username);
+  boolean existsByUsername(String username);
 
-    boolean existsByEmail(String email);
+  boolean existsByEmail(String email);
 
-    boolean existsByPhoneNumber(String phoneNumber);
+  boolean existsByPhoneNumber(String phoneNumber);
 }

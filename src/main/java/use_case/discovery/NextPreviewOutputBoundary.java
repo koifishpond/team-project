@@ -1,5 +1,6 @@
-package use_case.discovery;
+package usecase.discovery;
 
+/** Defines the NextPreviewOutputBoundary contract. */
 public interface NextPreviewOutputBoundary {
-    void present(NextPreviewOutputData outputData);
+  void present(NextPreviewOutputData outputData);
 }

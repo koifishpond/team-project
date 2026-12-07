@@ -1,14 +1,14 @@
-package use_case.Chat;
+package usecase.chat;
 
 import entity.ChatConversation;
-
 import java.io.IOException;
 import java.util.List;
 
+/** Defines the ChatDataAccessInterface contract. */
 public interface ChatDataAccessInterface {
-    ChatConversation getConversation(int firstUserId, int secondUserId);
+  ChatConversation getConversation(int firstUserId, int secondUserId);
 
-    List<ChatConversation> getAllConversations();
+  List<ChatConversation> getAllConversations();
 
-    void saveConversation(ChatConversation conversation) throws IOException;
+  void saveConversation(ChatConversation conversation) throws IOException;
 }
