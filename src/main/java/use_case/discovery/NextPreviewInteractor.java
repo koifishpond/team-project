@@ -81,32 +81,43 @@ public final class NextPreviewInteractor implements NextPreviewInputBoundary {
 
   private NextPreviewOutputData select(NextPreviewInputData input, LocalDate date) {
     SessionReadResult session = sessions.resolve(input.getSessionToken());
-    if (session.getStatus() == SessionReadResult.Status.SESSION_EXPIRED)
+    if (session.getStatus() == SessionReadResult.Status.SESSION_EXPIRED) {
       return outcome(input, SESSION_EXPIRED);
-    if (session.getStatus() == SessionReadResult.Status.UNAVAILABLE)
+    }
+    if (session.getStatus() == SessionReadResult.Status.UNAVAILABLE) {
       return outcome(input, RETRYABLE_FAILURE);
+    }
     ResolvedViewer resolved = session.getViewer().orElseThrow();
     DiscoveryReadResult read = discovery.load(resolved, date);
-    if (read.getStatus() == DiscoveryReadResult.Status.VIEWER_UNAVAILABLE)
+    if (read.getStatus() == DiscoveryReadResult.Status.VIEWER_UNAVAILABLE) {
       return outcome(input, VIEWER_UNAVAILABLE);
-    if (read.getStatus() == DiscoveryReadResult.Status.UNAVAILABLE)
+    }
+    if (read.getStatus() == DiscoveryReadResult.Status.UNAVAILABLE) {
       return outcome(input, RETRYABLE_FAILURE);
+    }
     DiscoverySnapshot snapshot = read.getSnapshot().orElseThrow();
     if (!date.equals(snapshot.getEffectiveDate())
-        || !resolved.getViewerId().equals(snapshot.getViewer().getProfileId()))
+        || !resolved.getViewerId().equals(snapshot.getViewer().getProfileId())) {
       return outcome(input, RETRYABLE_FAILURE);
+    }
     MatchingProfile viewer = snapshot.getViewer();
-    if (!eligibility.available(viewer)) return outcome(input, VIEWER_UNAVAILABLE);
+    if (!eligibility.available(viewer)) {
+      return outcome(input, VIEWER_UNAVAILABLE);
+    }
     List<RankedCandidate> eligible = new ArrayList<>();
     for (CandidateSnapshot candidate : snapshot.getCandidates()) {
       MatchingProfile profile = candidate.getProfile();
       OptionalInt distance = eligibility.distance(viewer, profile);
-      if (!eligibility.eligible(viewer, profile, candidate.getPairState(), distance)) continue;
+      if (!eligibility.eligible(viewer, profile, candidate.getPairState(), distance)) {
+        continue;
+      }
       CandidateAttributeVector attributes = DiscoveryFeatures.candidate(profile, distance);
       double score = scorer.score(snapshot.getViewerPreferences(), attributes);
       eligible.add(new RankedCandidate(candidate, score, distance));
     }
-    if (eligible.isEmpty()) return outcome(input, EMPTY);
+    if (eligible.isEmpty()) {
+      return outcome(input, EMPTY);
+    }
     eligible.sort(
         Comparator.comparingDouble((RankedCandidate item) -> item.score)
             .reversed()

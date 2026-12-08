@@ -13,7 +13,9 @@ public final class DiscoveryProfile {
   public DiscoveryProfile(
       ProfileId id, long revision, DiscoveryStatus status, ProfileFields fields) {
     profileId = Objects.requireNonNull(id);
-    if (revision < 1) throw new IllegalArgumentException("Revision");
+    if (revision < 1) {
+      throw new IllegalArgumentException("Revision");
+    }
     profileRevision = revision;
     discoveryStatus = Objects.requireNonNull(status);
     this.fields = Objects.requireNonNull(fields);

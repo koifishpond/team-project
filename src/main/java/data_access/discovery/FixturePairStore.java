@@ -27,8 +27,11 @@ final class FixturePairStore {
             state.viewerReportedCandidate(),
             false));
     List<Object> session = sessionPair(viewer, candidate);
-    if (state.suppressedInCurrentSession()) seededSuppression.add(session);
-    else seededSuppression.remove(session);
+    if (state.suppressedInCurrentSession()) {
+      seededSuppression.add(session);
+    } else {
+      seededSuppression.remove(session);
+    }
   }
 
   Optional<PairState> read(ResolvedViewer viewer, ProfileId candidate) {
@@ -44,8 +47,12 @@ final class FixturePairStore {
     if (local == null && remote == null && !allowMissingBaseline) {
       return Optional.empty();
     }
-    if (local == null) local = PairState.clear();
-    if (remote == null) remote = PairState.clear();
+    if (local == null) {
+      local = PairState.clear();
+    }
+    if (remote == null) {
+      remote = PairState.clear();
+    }
     List<Object> session = sessionPair(viewer, candidate);
     return Optional.of(
         new PairState(
@@ -84,8 +91,12 @@ final class FixturePairStore {
   }
 
   void restore(Set<List<Integer>> savedLikes, Set<List<Integer>> savedDislikes) {
-    for (List<Integer> pair : savedLikes) likes.add(toIds(pair));
-    for (List<Integer> pair : savedDislikes) dislikes.add(toIds(pair));
+    for (List<Integer> pair : savedLikes) {
+      likes.add(toIds(pair));
+    }
+    for (List<Integer> pair : savedDislikes) {
+      dislikes.add(toIds(pair));
+    }
   }
 
   Set<List<Integer>> likeIds() {
@@ -102,8 +113,9 @@ final class FixturePairStore {
 
   private static Set<List<Integer>> toValues(Set<List<ProfileId>> pairs) {
     Set<List<Integer>> result = new LinkedHashSet<>();
-    for (List<ProfileId> pair : pairs)
+    for (List<ProfileId> pair : pairs) {
       result.add(List.of(pair.get(0).getValue(), pair.get(1).getValue()));
+    }
     return result;
   }
 

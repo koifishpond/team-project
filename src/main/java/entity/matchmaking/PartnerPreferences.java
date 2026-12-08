@@ -19,8 +19,9 @@ public final class PartnerPreferences {
     acceptedGenders = Set.copyOf(genders);
     preferredInterestTags = Set.copyOf(interests);
     if ((audience == AudienceMode.SELECTED) == acceptedGenders.isEmpty()
-        || preferredInterestTags.size() > 10)
+        || preferredInterestTags.size() > 10) {
       throw new IllegalArgumentException("Audience or interests");
+    }
     agePreference = age;
     distancePreference = distance;
   }
@@ -47,7 +48,9 @@ public final class PartnerPreferences {
 
   @Override
   public boolean equals(Object o) {
-    if (!(o instanceof PartnerPreferences)) return false;
+    if (!(o instanceof PartnerPreferences)) {
+      return false;
+    }
     PartnerPreferences a = (PartnerPreferences) o;
     return audience == a.audience
         && acceptedGenders.equals(a.acceptedGenders)

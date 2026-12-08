@@ -34,8 +34,9 @@ public final class ProfileFields {
     displayName = normalizeText(in.displayName, 40, false, "displayName", errors);
     bio = normalizeText(in.bio, 500, true, "bio", errors);
     dateOfBirth = in.dateOfBirth;
-    if (dateOfBirth != null && dateOfBirth.isAfter(today))
+    if (dateOfBirth != null && dateOfBirth.isAfter(today)) {
       errors.put("dateOfBirth", FieldError.OUT_OF_RANGE);
+    }
     gender = code(Gender.class, in.gender, "gender", errors);
     showGender = in.showGender;
     locationArea = code(LocationArea.class, in.locationArea, "locationArea", errors);
@@ -45,9 +46,12 @@ public final class ProfileFields {
     drinking = code(Frequency.class, in.drinking, "drinking", errors);
     List<UUID> photos =
         in.photoIds == null ? Collections.emptyList() : new ArrayList<>(in.photoIds);
-    if (photos.contains(null) || new HashSet<>(photos).size() != photos.size())
+    if (photos.contains(null) || new HashSet<>(photos).size() != photos.size()) {
       errors.put("photoIds", FieldError.INVALID_VALUE);
-    if (photos.size() > 6) errors.put("photoIds", FieldError.OUT_OF_RANGE);
+    }
+    if (photos.size() > 6) {
+      errors.put("photoIds", FieldError.OUT_OF_RANGE);
+    }
     photoIds = Collections.unmodifiableList(photos);
     interestTags =
         in.interestTags == null
@@ -63,38 +67,53 @@ public final class ProfileFields {
             in.audience == null ? "UNSET" : in.audience,
             "audience.mode",
             errors);
-    if (audience == AudienceMode.SELECTED && accepted.isEmpty())
+    if (audience == AudienceMode.SELECTED && accepted.isEmpty()) {
       errors.put("audience.acceptedGenders", FieldError.REQUIRED);
-    if (audience != null && audience != AudienceMode.SELECTED && !accepted.isEmpty())
+    }
+    if (audience != null && audience != AudienceMode.SELECTED && !accepted.isEmpty()) {
       errors.put("audience.acceptedGenders", FieldError.INVALID_VALUE);
+    }
 
     AgePreference age = null;
     if (in.minYears != null || in.maxYears != null || in.ageMode != null) {
-      if (in.minYears == null) errors.put("agePreference.minYears", FieldError.REQUIRED);
-      if (in.maxYears == null) errors.put("agePreference.maxYears", FieldError.REQUIRED);
+      if (in.minYears == null) {
+        errors.put("agePreference.minYears", FieldError.REQUIRED);
+      }
+      if (in.maxYears == null) {
+        errors.put("agePreference.maxYears", FieldError.REQUIRED);
+      }
       PreferenceMode mode = code(PreferenceMode.class, in.ageMode, "agePreference.mode", errors);
-      if (mode == null && in.ageMode == null) errors.put("agePreference.mode", FieldError.REQUIRED);
-      if (in.minYears != null && (in.minYears < 18 || in.minYears > 120))
+      if (mode == null && in.ageMode == null) {
+        errors.put("agePreference.mode", FieldError.REQUIRED);
+      }
+      if (in.minYears != null && (in.minYears < 18 || in.minYears > 120)) {
         errors.put("agePreference.minYears", FieldError.OUT_OF_RANGE);
+      }
       if (in.maxYears != null
           && (in.maxYears < 18
               || in.maxYears > 120
-              || (in.minYears != null && in.minYears > in.maxYears)))
+              || (in.minYears != null && in.minYears > in.maxYears))) {
         errors.put("agePreference.maxYears", FieldError.OUT_OF_RANGE);
-      if (errors.keySet().stream().noneMatch(k -> k.startsWith("agePreference.")))
+      }
+      if (errors.keySet().stream().noneMatch(k -> k.startsWith("agePreference."))) {
         age = new AgePreference(in.minYears, in.maxYears, mode);
+      }
     }
     DistancePreference distance = null;
     if (in.maxKm != null || in.distanceMode != null) {
-      if (in.maxKm == null) errors.put("distancePreference.maxKm", FieldError.REQUIRED);
-      else if (in.maxKm < 1 || in.maxKm > 500)
+      if (in.maxKm == null) {
+        errors.put("distancePreference.maxKm", FieldError.REQUIRED);
+      } else if (in.maxKm < 1 || in.maxKm > 500) {
         errors.put("distancePreference.maxKm", FieldError.OUT_OF_RANGE);
+      }
       PreferenceMode mode =
           code(PreferenceMode.class, in.distanceMode, "distancePreference.mode", errors);
-      if (mode == null && in.distanceMode == null)
+      if (mode == null && in.distanceMode == null) {
         errors.put("distancePreference.mode", FieldError.REQUIRED);
-      if (errors.keySet().stream().noneMatch(k -> k.startsWith("distancePreference.")))
+      }
+      if (errors.keySet().stream().noneMatch(k -> k.startsWith("distancePreference."))) {
         distance = new DistancePreference(in.maxKm, mode);
+      }
     }
     // No partly validated value is returned. The fallback only allows independent errors to
     // accumulate.
@@ -117,14 +136,20 @@ public final class ProfileFields {
     Map<String, FieldError> errors = new LinkedHashMap<>();
     ProfileFields fields =
         new ProfileFields(Objects.requireNonNull(input), Objects.requireNonNull(today), errors);
-    if (requirePublished) fields.publicationErrors(today).forEach(errors::putIfAbsent);
-    if (!errors.isEmpty()) throw new ProfileValidationException(errors);
+    if (requirePublished) {
+      fields.publicationErrors(today).forEach(errors::putIfAbsent);
+    }
+    if (!errors.isEmpty()) {
+      throw new ProfileValidationException(errors);
+    }
     return fields;
   }
 
   static String normalizeText(
       String value, int max, boolean multiline, String key, Map<String, FieldError> errors) {
-    if (value == null) return null;
+    if (value == null) {
+      return null;
+    }
     String normalized =
         (multiline ? value.replace("\r\n", "\n").replace('\r', '\n') : value).strip();
     // Validate before stripping so control characters cannot disappear at the ends.
@@ -133,16 +158,20 @@ public final class ProfileFields {
         .anyMatch(
             c ->
                 (Character.isISOControl(c) && !(multiline && (c == '\n' || c == '\r')))
-                    || (!multiline && (c == 0x2028 || c == 0x2029))))
+                    || (!multiline && (c == 0x2028 || c == 0x2029)))) {
       errors.put(key, FieldError.INVALID_VALUE);
-    if (normalized.codePointCount(0, normalized.length()) > max)
+    }
+    if (normalized.codePointCount(0, normalized.length()) > max) {
       errors.put(key, FieldError.OUT_OF_RANGE);
+    }
     return normalized.isEmpty() ? null : normalized;
   }
 
   private static <E extends Enum<E>> E code(
       Class<E> type, String value, String key, Map<String, FieldError> errors) {
-    if (value == null) return null;
+    if (value == null) {
+      return null;
+    }
     try {
       return Enum.valueOf(type, value);
     } catch (IllegalArgumentException e) {
@@ -157,26 +186,37 @@ public final class ProfileFields {
     if (values != null) {
       for (String value : new ArrayList<>(values)) {
         E parsed = code(type, value, key, errors);
-        if (parsed == null || !result.add(parsed)) errors.put(key, FieldError.INVALID_VALUE);
+        if (parsed == null || !result.add(parsed)) {
+          errors.put(key, FieldError.INVALID_VALUE);
+        }
       }
-      if (values.size() > max) errors.put(key, FieldError.OUT_OF_RANGE);
+      if (values.size() > max) {
+        errors.put(key, FieldError.OUT_OF_RANGE);
+      }
     }
     return Collections.unmodifiableSet(result);
   }
 
   public Map<String, FieldError> publicationErrors(LocalDate date) {
     Map<String, FieldError> errors = new LinkedHashMap<>();
-    if (displayName == null) errors.put("displayName", FieldError.REQUIRED);
-    if (dateOfBirth == null) errors.put("dateOfBirth", FieldError.REQUIRED);
-    else if (date.isBefore(dateOfBirth.plusYears(18)))
+    if (displayName == null) {
+      errors.put("displayName", FieldError.REQUIRED);
+    }
+    if (dateOfBirth == null) {
+      errors.put("dateOfBirth", FieldError.REQUIRED);
+    } else if (date.isBefore(dateOfBirth.plusYears(18))) {
       errors.put("dateOfBirth", FieldError.OUT_OF_RANGE);
-    if (preferences.getAudience() == AudienceMode.UNSET)
+    }
+    if (preferences.getAudience() == AudienceMode.UNSET) {
       errors.put("audience", FieldError.REQUIRED);
+    }
     return Collections.unmodifiableMap(errors);
   }
 
   public OptionalInt ageOn(LocalDate date) {
-    if (dateOfBirth == null) return OptionalInt.empty();
+    if (dateOfBirth == null) {
+      return OptionalInt.empty();
+    }
     int years = date.getYear() - dateOfBirth.getYear();
     return OptionalInt.of(date.isBefore(dateOfBirth.plusYears(years)) ? years - 1 : years);
   }
@@ -231,7 +271,9 @@ public final class ProfileFields {
 
   @Override
   public boolean equals(Object o) {
-    if (!(o instanceof ProfileFields)) return false;
+    if (!(o instanceof ProfileFields)) {
+      return false;
+    }
     ProfileFields f = (ProfileFields) o;
     return showGender == f.showGender
         && Objects.equals(displayName, f.displayName)

@@ -36,8 +36,9 @@ public final class DiscoveryReadResult {
   }
 
   public static DiscoveryReadResult failure(Status status) {
-    if (Objects.requireNonNull(status) == Status.LOADED)
+    if (Objects.requireNonNull(status) == Status.LOADED) {
       throw new IllegalArgumentException("Success requires data");
+    }
     return new DiscoveryReadResult(status, null);
   }
 

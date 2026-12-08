@@ -5,8 +5,9 @@ public final class ProfileId implements Comparable<ProfileId> {
   private final int value;
 
   public ProfileId(int value) {
-    if (value < 100000000 || value > 999999999)
+    if (value < 100000000 || value > 999999999) {
       throw new IllegalArgumentException("Nine-digit ID required");
+    }
     this.value = value;
   }
 

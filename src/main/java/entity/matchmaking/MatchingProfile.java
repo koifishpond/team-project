@@ -31,8 +31,9 @@ public final class MatchingProfile {
       Optional<Frequency> drinking,
       PartnerPreferences preferences) {
     profileId = Objects.requireNonNull(id);
-    if (revision < 1 || (age.isPresent() && age.getAsInt() < 0))
+    if (revision < 1 || (age.isPresent() && age.getAsInt() < 0)) {
       throw new IllegalArgumentException("Revision or age");
+    }
     profileRevision = revision;
     discoveryStatus = Objects.requireNonNull(status);
     publicationValid = valid;
@@ -40,8 +41,9 @@ public final class MatchingProfile {
     this.gender = Objects.requireNonNull(gender);
     locationArea = Objects.requireNonNull(location);
     interestTags = Objects.requireNonNull(interests).map(Set::copyOf);
-    if (interestTags.isPresent() && interestTags.get().size() > 10)
+    if (interestTags.isPresent() && interestTags.get().size() > 10) {
       throw new IllegalArgumentException("Interests");
+    }
     relationshipIntent = Objects.requireNonNull(intent);
     this.smoking = Objects.requireNonNull(smoking);
     this.drinking = Objects.requireNonNull(drinking);
@@ -49,8 +51,9 @@ public final class MatchingProfile {
     if (valid
         && (!age.isPresent()
             || age.getAsInt() < 18
-            || preferences.getAudience() == AudienceMode.UNSET))
+            || preferences.getAudience() == AudienceMode.UNSET)) {
       throw new IllegalArgumentException("Publication projection");
+    }
   }
 
   public ProfileId getProfileId() {

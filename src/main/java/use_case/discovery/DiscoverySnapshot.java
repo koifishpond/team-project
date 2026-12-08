@@ -34,7 +34,9 @@ public final class DiscoverySnapshot {
       MatchingProfile viewer,
       List<CandidateSnapshot> candidates,
       ViewerPreferenceVector preferences) {
-    if (revision < 1 || schemaVersion != 1) throw new IllegalArgumentException("Snapshot version");
+    if (revision < 1 || schemaVersion != 1) {
+      throw new IllegalArgumentException("Snapshot version");
+    }
     feedRevision = revision;
     this.schemaVersion = schemaVersion;
     effectiveDate = Objects.requireNonNull(date);
@@ -44,8 +46,9 @@ public final class DiscoverySnapshot {
     this.candidates = List.copyOf(candidates);
     Set<ProfileId> ids = new HashSet<>();
     for (CandidateSnapshot candidate : this.candidates) {
-      if (!ids.add(candidate.getProfile().getProfileId()))
+      if (!ids.add(candidate.getProfile().getProfileId())) {
         throw new IllegalArgumentException("Duplicate candidate");
+      }
     }
   }
 

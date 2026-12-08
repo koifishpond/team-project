@@ -36,8 +36,9 @@ public final class FeedbackEvent {
     this.id = Objects.requireNonNull(id);
     exposureId = Objects.requireNonNull(exposure);
     this.type = Objects.requireNonNull(type);
-    if (sequence < 1 || millis < 0)
+    if (sequence < 1 || millis < 0) {
       throw new IllegalArgumentException("Invalid sequence or duration");
+    }
     this.sequence = sequence;
     cumulativeMillis = millis;
     this.shown = Set.copyOf(shown);
@@ -83,8 +84,9 @@ public final class FeedbackEvent {
     if (!(feature.startsWith("distance:")
             || feature.startsWith("smoking:")
             || feature.startsWith("drinking:"))
-        || !DiscoveryFeatures.recognizes(feature))
+        || !DiscoveryFeatures.recognizes(feature)) {
       throw new IllegalArgumentException("Unsupported dislike target");
+    }
     return new FeedbackEvent(id, exposure, sequence, Type.DISLIKE, millis, Set.of(), feature);
   }
 

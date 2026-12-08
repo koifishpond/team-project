@@ -7,8 +7,9 @@ public final class AgePreference {
   private final PreferenceMode mode;
 
   public AgePreference(int minYears, int maxYears, PreferenceMode mode) {
-    if (minYears < 18 || maxYears > 120 || minYears > maxYears)
+    if (minYears < 18 || maxYears > 120 || minYears > maxYears) {
       throw new IllegalArgumentException("Age range");
+    }
     this.minYears = minYears;
     this.maxYears = maxYears;
     this.mode = Objects.requireNonNull(mode);
@@ -28,7 +29,9 @@ public final class AgePreference {
 
   @Override
   public boolean equals(Object o) {
-    if (!(o instanceof AgePreference)) return false;
+    if (!(o instanceof AgePreference)) {
+      return false;
+    }
     AgePreference a = (AgePreference) o;
     return minYears == a.minYears && maxYears == a.maxYears && mode == a.mode;
   }

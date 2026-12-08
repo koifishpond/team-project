@@ -41,8 +41,11 @@ public class Match {
   }
 
   public boolean involves(int userId) {
-    if (firstUserId == userId) return true;
-    else if (secondUserId == userId) return true;
+    if (firstUserId == userId) {
+      return true;
+    } else if (secondUserId == userId) {
+      return true;
+    }
     return false;
   }
 

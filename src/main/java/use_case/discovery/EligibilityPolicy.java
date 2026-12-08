@@ -63,7 +63,9 @@ public final class EligibilityPolicy {
   /** Supplied metres make exact boundary cases independently testable. */
   public boolean eligible(
       MatchingProfile viewer, MatchingProfile candidate, PairState pair, OptionalInt metres) {
-    if (metres.isPresent() && metres.getAsInt() < 0) throw new IllegalArgumentException("Distance");
+    if (metres.isPresent() && metres.getAsInt() < 0) {
+      throw new IllegalArgumentException("Distance");
+    }
     return !viewer.getProfileId().equals(candidate.getProfileId())
         && available(viewer)
         && available(candidate)
@@ -76,18 +78,24 @@ public final class EligibilityPolicy {
     PartnerPreferences p = owner.getPreferences();
     if (p.getAudience() == AudienceMode.SELECTED
         && (!other.getGender().isPresent()
-            || !p.getAcceptedGenders().contains(other.getGender().get()))) return false;
+            || !p.getAcceptedGenders().contains(other.getGender().get()))) {
+      return false;
+    }
     if (p.getAgePreference().isPresent()) {
       AgePreference age = p.getAgePreference().get();
       if (age.getMode() == PreferenceMode.HARD
           && (!other.getAgeYears().isPresent()
               || other.getAgeYears().getAsInt() < age.getMinYears()
-              || other.getAgeYears().getAsInt() > age.getMaxYears())) return false;
+              || other.getAgeYears().getAsInt() > age.getMaxYears())) {
+        return false;
+      }
     }
     if (p.getDistancePreference().isPresent()) {
       DistancePreference distance = p.getDistancePreference().get();
       if (distance.getMode() == PreferenceMode.HARD
-          && (!metres.isPresent() || metres.getAsInt() > distance.getMaxKm() * 1000)) return false;
+          && (!metres.isPresent() || metres.getAsInt() > distance.getMaxKm() * 1000)) {
+        return false;
+      }
     }
     return true;
   }

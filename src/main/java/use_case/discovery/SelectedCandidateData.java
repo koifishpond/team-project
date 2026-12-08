@@ -19,8 +19,9 @@ public final class SelectedCandidateData {
 
   public SelectedCandidateData(
       PublicProfileSummary source, long feedRevision, LocalDate date, OptionalInt metres) {
-    if (feedRevision < 1 || (metres.isPresent() && metres.getAsInt() < 0))
+    if (feedRevision < 1 || (metres.isPresent() && metres.getAsInt() < 0)) {
       throw new IllegalArgumentException("Revision or distance");
+    }
     profileId = source.getProfileId();
     profileRevision = source.getProfileRevision();
     this.feedRevision = feedRevision;

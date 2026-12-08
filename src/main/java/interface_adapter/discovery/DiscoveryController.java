@@ -21,8 +21,9 @@ public final class DiscoveryController {
 
   private UUID parse(String value) {
     UUID parsed = UUID.fromString(Objects.requireNonNull(value));
-    if (!parsed.toString().equalsIgnoreCase(value))
+    if (!parsed.toString().equalsIgnoreCase(value)) {
       throw new IllegalArgumentException("Canonical UUID required");
+    }
     return parsed;
   }
 }

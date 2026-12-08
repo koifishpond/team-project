@@ -30,20 +30,30 @@ public final class DiscoveryFeatures {
 
   static {
     Map<String, Group> schema = new LinkedHashMap<>();
-    for (InterestTag tag : InterestTag.values())
+    for (InterestTag tag : InterestTag.values()) {
       schema.put("interest:" + tag.name(), Group.INTEREST);
-    for (int age = 18; age <= MAX_AGE; age++) schema.put("age:" + age, Group.AGE);
+    }
+    for (int age = 18; age <= MAX_AGE; age++) {
+      schema.put("age:" + age, Group.AGE);
+    }
     schema.put(OLDER, Group.AGE);
-    for (int km = 0; km <= MAX_DISTANCE_KM; km += DISTANCE_STEP_KM)
+    for (int km = 0; km <= MAX_DISTANCE_KM; km += DISTANCE_STEP_KM) {
       schema.put("distance:" + km, Group.DISTANCE);
+    }
     schema.put(FARTHER, Group.DISTANCE);
-    for (RelationshipIntent intent : RelationshipIntent.values())
+    for (RelationshipIntent intent : RelationshipIntent.values()) {
       schema.put("intent:" + intent.name(), Group.INTENT);
-    for (Frequency value : Frequency.values()) schema.put("smoking:" + value.name(), Group.SMOKING);
-    for (Frequency value : Frequency.values())
+    }
+    for (Frequency value : Frequency.values()) {
+      schema.put("smoking:" + value.name(), Group.SMOKING);
+    }
+    for (Frequency value : Frequency.values()) {
       schema.put("drinking:" + value.name(), Group.DRINKING);
+    }
     Map<String, Integer> indexes = new HashMap<>();
-    for (String key : schema.keySet()) indexes.put(key, indexes.size());
+    for (String key : schema.keySet()) {
+      indexes.put(key, indexes.size());
+    }
     INDEX = Map.copyOf(indexes);
     GROUPS = List.copyOf(schema.values());
   }
@@ -56,7 +66,9 @@ public final class DiscoveryFeatures {
 
   public static int indexOf(String feature) {
     Integer index = INDEX.get(feature);
-    if (index == null) throw new IllegalArgumentException("Unknown discovery feature: " + feature);
+    if (index == null) {
+      throw new IllegalArgumentException("Unknown discovery feature: " + feature);
+    }
     return index;
   }
 
@@ -73,8 +85,9 @@ public final class DiscoveryFeatures {
   }
 
   public static void requireCurrent(int version, int dimension) {
-    if (version != VERSION || dimension != dimension())
+    if (version != VERSION || dimension != dimension()) {
       throw new IllegalArgumentException("Unsupported discovery vector schema");
+    }
   }
 
   public static CandidateAttributeVector candidate(MatchingProfile profile, OptionalInt metres) {
@@ -96,7 +109,9 @@ public final class DiscoveryFeatures {
     }
     if (metres.isPresent()) {
       int distance = metres.getAsInt();
-      if (distance < 0) throw new IllegalArgumentException("Negative distance");
+      if (distance < 0) {
+        throw new IllegalArgumentException("Negative distance");
+      }
       setCategory(values, known, Group.DISTANCE, distanceKey(distance));
     }
     profile
@@ -124,8 +139,12 @@ public final class DiscoveryFeatures {
       int age, OptionalInt distance, Collection<InterestTag> interests) {
     Set<String> keys = new HashSet<>();
     keys.add(ageKey(age));
-    if (distance.isPresent()) keys.add(distanceKey(distance.getAsInt()));
-    for (InterestTag tag : interests) keys.add("interest:" + tag.name());
+    if (distance.isPresent()) {
+      keys.add(distanceKey(distance.getAsInt()));
+    }
+    for (InterestTag tag : interests) {
+      keys.add("interest:" + tag.name());
+    }
     return Set.copyOf(keys);
   }
 
@@ -144,7 +163,9 @@ public final class DiscoveryFeatures {
 
   private static void setCategory(double[] values, BitSet known, Group group, String activeKey) {
     for (int i = 0; i < dimension(); i++) {
-      if (groupAt(i) == group) known.set(i);
+      if (groupAt(i) == group) {
+        known.set(i);
+      }
     }
     values[indexOf(activeKey)] = 1;
   }
@@ -156,8 +177,9 @@ public final class DiscoveryFeatures {
   public static ViewerPreferenceVector preferences(
       PartnerPreferences stated, Map<String, Double> learned) {
     double[] values = new double[dimension()];
-    for (InterestTag tag : stated.getPreferredInterestTags())
+    for (InterestTag tag : stated.getPreferredInterestTags()) {
       values[indexOf("interest:" + tag.name())] = 0.5;
+    }
     stated
         .getAgePreference()
         .ifPresent(
@@ -182,8 +204,9 @@ public final class DiscoveryFeatures {
             });
     learned.forEach(
         (key, delta) -> {
-          if (!Double.isFinite(delta))
+          if (!Double.isFinite(delta)) {
             throw new IllegalArgumentException("Nonfinite learned affinity");
+          }
           int index = indexOf(key);
           if (learns(key)) {
             values[index] = clamp(values[index] + clamp(delta));

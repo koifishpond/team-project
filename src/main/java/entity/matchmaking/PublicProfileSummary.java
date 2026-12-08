@@ -21,7 +21,9 @@ public final class PublicProfileSummary {
       Optional<String> bio,
       Optional<Set<InterestTag>> interests) {
     profileId = Objects.requireNonNull(id);
-    if (revision < 1 || age < 18) throw new IllegalArgumentException("Revision or adult age");
+    if (revision < 1 || age < 18) {
+      throw new IllegalArgumentException("Revision or adult age");
+    }
     Map<String, FieldError> errors = new LinkedHashMap<>();
     displayName =
         ProfileFields.normalizeText(Objects.requireNonNull(name), 40, false, "displayName", errors);
@@ -29,14 +31,19 @@ public final class PublicProfileSummary {
         Optional.ofNullable(
             ProfileFields.normalizeText(
                 Objects.requireNonNull(bio).orElse(null), 500, true, "bio", errors));
-    if (displayName == null) errors.put("displayName", FieldError.REQUIRED);
-    if (!errors.isEmpty()) throw new ProfileValidationException(errors);
+    if (displayName == null) {
+      errors.put("displayName", FieldError.REQUIRED);
+    }
+    if (!errors.isEmpty()) {
+      throw new ProfileValidationException(errors);
+    }
     profileRevision = revision;
     ageYears = age;
     primaryPhotoId = Objects.requireNonNull(photo);
     interestTags = Objects.requireNonNull(interests).map(Set::copyOf);
-    if (interestTags.isPresent() && interestTags.get().size() > 10)
+    if (interestTags.isPresent() && interestTags.get().size() > 10) {
       throw new IllegalArgumentException("Interests");
+    }
   }
 
   public ProfileId getProfileId() {

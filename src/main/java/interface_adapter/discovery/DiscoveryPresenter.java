@@ -59,7 +59,9 @@ public final class DiscoveryPresenter implements NextPreviewOutputBoundary {
   }
 
   public static String distanceLabel(int metres) {
-    if (metres < 0) throw new IllegalArgumentException("Distance");
+    if (metres < 0) {
+      throw new IllegalArgumentException("Distance");
+    }
     return metres == 0 ? "Same area" : "Within " + (5 * (long) Math.ceil(metres / 5000.0)) + " km";
   }
 }

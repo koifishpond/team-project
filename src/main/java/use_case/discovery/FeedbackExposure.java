@@ -25,8 +25,9 @@ public final class FeedbackExposure {
       Set<String> previewKeys) {
     this.id = Objects.requireNonNull(id);
     this.candidate = Objects.requireNonNull(candidate);
-    if (viewerRevision < 1 || candidateRevision < 1)
+    if (viewerRevision < 1 || candidateRevision < 1) {
       throw new IllegalArgumentException("Invalid revision");
+    }
     this.viewerRevision = viewerRevision;
     this.candidateRevision = candidateRevision;
     this.date = Objects.requireNonNull(date);
@@ -62,7 +63,9 @@ public final class FeedbackExposure {
     Set<String> known = new TreeSet<>();
     for (String key : offered) {
       int index = DiscoveryFeatures.indexOf(key);
-      if (attributes.isKnown(index) && attributes.valueAt(index) > 0) known.add(key);
+      if (attributes.isKnown(index) && attributes.valueAt(index) > 0) {
+        known.add(key);
+      }
     }
     return Collections.unmodifiableSet(known);
   }

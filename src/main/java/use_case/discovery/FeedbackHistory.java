@@ -34,15 +34,21 @@ public final class FeedbackHistory {
   }
 
   public FeedbackHistory(int window) {
-    if (window < 1) throw new IllegalArgumentException("Window must be positive");
+    if (window < 1) {
+      throw new IllegalArgumentException("Window must be positive");
+    }
     this.window = window;
   }
 
   public boolean capture(ResolvedViewer viewer, FeedbackExposure exposure) {
     if (viewer.getViewerId().equals(exposure.candidate())
         || exposures.containsKey(exposure.id())
-        || (active != null && !active.closed && active.belongsTo(viewer))) return false;
-    if (active != null) active.closed = true;
+        || (active != null && !active.closed && active.belongsTo(viewer))) {
+      return false;
+    }
+    if (active != null) {
+      active.closed = true;
+    }
     active = new ExposureState(viewer, exposure, ++sequence, epoch);
     exposures.put(exposure.id(), active);
     return true;
@@ -74,15 +80,18 @@ public final class FeedbackHistory {
 
   public boolean authorizeDetail(ResolvedViewer viewer, UUID id, Set<String> detailKeys) {
     ExposureState state = exposures.get(id);
-    if (state == null || !state.belongsTo(viewer) || state.closed || state.shownAt == null)
+    if (state == null || !state.belongsTo(viewer) || state.closed || state.shownAt == null) {
       return false;
+    }
     state.detailOffer = Set.copyOf(detailKeys);
     return true;
   }
 
   public Optional<FeedbackResult> replay(ResolvedViewer viewer, FeedbackEvent event) {
     ExposureState state = exposures.get(event.exposureId);
-    if (state == null || !state.belongsTo(viewer)) return Optional.of(FeedbackResult.REJECTED);
+    if (state == null || !state.belongsTo(viewer)) {
+      return Optional.of(FeedbackResult.REJECTED);
+    }
     FeedbackEvent prior = accepted.get(event.id);
     return prior == null
         ? Optional.empty()
@@ -92,7 +101,9 @@ public final class FeedbackHistory {
 
   public FeedbackResult apply(ResolvedViewer viewer, FeedbackEvent event, Instant now) {
     Optional<FeedbackResult> replay = replay(viewer, event);
-    if (replay.isPresent()) return replay.get();
+    if (replay.isPresent()) {
+      return replay.get();
+    }
     ExposureState state = exposures.get(event.exposureId);
     if (state.closed
         || event.sequence <= state.lastSequence
@@ -104,25 +115,30 @@ public final class FeedbackHistory {
         && state.shownAt == null) {
       return FeedbackResult.REJECTED;
     }
-    if (event.target != null && !state.evidence().contains(event.target))
+    if (event.target != null && !state.evidence().contains(event.target)) {
       return FeedbackResult.REJECTED;
+    }
     if (event.type == FeedbackEvent.Type.LIKE
         && acceptedLikes.containsKey(state.exposure.candidate())) {
       return FeedbackResult.REJECTED;
     }
-    if (!validViewTime(state, event, now)) return FeedbackResult.REJECTED;
+    if (!validViewTime(state, event, now)) {
+      return FeedbackResult.REJECTED;
+    }
 
     boolean changedLearning = false;
     switch (event.type) {
       case PREVIEW_SHOWN:
-        if (state.shownAt != null || !state.exposure.previewKeys().containsAll(event.shown))
+        if (state.shownAt != null || !state.exposure.previewKeys().containsAll(event.shown)) {
           return FeedbackResult.REJECTED;
+        }
         state.preview = event.shown;
         state.shownAt = now;
         break;
       case OPEN:
-        if (state.detailOffer == null || !state.detailOffer.containsAll(event.shown))
+        if (state.detailOffer == null || !state.detailOffer.containsAll(event.shown)) {
           return FeedbackResult.REJECTED;
+        }
         Set<String> newlyShown = new HashSet<>(event.shown);
         newlyShown.removeAll(state.detail);
         if (state.openedAt == null) {
@@ -154,8 +170,9 @@ public final class FeedbackHistory {
   public FeedbackResult replayAcceptedLike(BackendAcceptedLike like) {
     FeedbackEvent event = like.event();
     ExposureState state = exposures.get(event.exposureId);
-    if (!matchesShownExposure(state, like.viewer(), like.candidate(), like.acceptedAt()))
+    if (!matchesShownExposure(state, like.viewer(), like.candidate(), like.acceptedAt())) {
       return FeedbackResult.REJECTED;
+    }
     FeedbackEvent prior = accepted.get(event.id);
     if (prior != null) {
       boolean sameTime =
@@ -172,7 +189,9 @@ public final class FeedbackHistory {
         || event.sequence <= state.lastSequence
         || acceptedLikes.containsKey(like.candidate())
         || acceptedAt.isBefore(state.lastAt)
-        || !validViewTime(state, event, acceptedAt)) return FeedbackResult.REJECTED;
+        || !validViewTime(state, event, acceptedAt)) {
+      return FeedbackResult.REJECTED;
+    }
     state.backendAcceptedAt = acceptedAt;
     acceptReaction(state, event);
     remember(state, event, acceptedAt, true);
@@ -180,7 +199,9 @@ public final class FeedbackHistory {
   }
 
   private static boolean validViewTime(ExposureState state, FeedbackEvent event, Instant at) {
-    if (event.type != FeedbackEvent.Type.ACTIVE_VIEW && event.cumulativeMillis == 0) return true;
+    if (event.type != FeedbackEvent.Type.ACTIVE_VIEW && event.cumulativeMillis == 0) {
+      return true;
+    }
     return state.openedAt != null
         && !at.isBefore(state.openedAt)
         && Duration.ofMillis(event.cumulativeMillis).compareTo(Duration.between(state.openedAt, at))
@@ -199,9 +220,12 @@ public final class FeedbackHistory {
     state.lastSequence = event.sequence;
     state.lastAt = now;
     accepted.put(event.id, event);
-    if (event.type == FeedbackEvent.Type.LIKE)
+    if (event.type == FeedbackEvent.Type.LIKE) {
       acceptedLikes.put(state.exposure.candidate(), event.id);
-    if (changedLearning) updateEffective(state);
+    }
+    if (changedLearning) {
+      updateEffective(state);
+    }
   }
 
   public Optional<FeedbackEvent> getAcceptedLike(ProfileId candidate) {
@@ -232,10 +256,11 @@ public final class FeedbackHistory {
             && confirmation.confirmedAt().isBefore(state.backendAcceptedAt))) {
       return FeedbackResult.REJECTED;
     }
-    if (state.confirmation != null)
+    if (state.confirmation != null) {
       return state.confirmation.sameDelivery(confirmation)
           ? FeedbackResult.DUPLICATE
           : FeedbackResult.REJECTED;
+    }
     state.confirmation = confirmation;
     // A delayed match upgrades the effective state by reference, without reactivating or refreshing
     // its slot.
@@ -258,19 +283,27 @@ public final class FeedbackHistory {
   }
 
   private void updateEffective(ExposureState state) {
-    if (state.epoch != epoch) return;
+    if (state.epoch != epoch) {
+      return;
+    }
     ProfileId candidate = state.exposure.candidate();
     ExposureState prior = latest.get(candidate);
     if (prior != null
         && prior != state
         && ((state.reaction == null && prior.reaction != null)
             || (state.sequence < prior.sequence
-                && (state.reaction == null || prior.reaction != null)))) return;
-    if (prior == state && !effective.containsKey(candidate)) return;
+                && (state.reaction == null || prior.reaction != null)))) {
+      return;
+    }
+    if (prior == state && !effective.containsKey(candidate)) {
+      return;
+    }
     latest.put(candidate, state);
     effective.remove(candidate);
     effective.put(candidate, state);
-    if (effective.size() > window) effective.remove(effective.keySet().iterator().next());
+    if (effective.size() > window) {
+      effective.remove(effective.keySet().iterator().next());
+    }
   }
 
   public Map<String, Double> affinities() {
@@ -279,9 +312,13 @@ public final class FeedbackHistory {
       Set<String> features =
           new TreeSet<>(state.reaction == null ? state.evidence() : state.reactionEvidence);
       features.removeIf(key -> !DiscoveryFeatures.learns(key));
-      if (features.isEmpty()) continue;
+      if (features.isEmpty()) {
+        continue;
+      }
       double share = state.magnitude() / features.size();
-      for (String feature : features) result.merge(feature, share, Double::sum);
+      for (String feature : features) {
+        result.merge(feature, share, Double::sum);
+      }
     }
     return Map.copyOf(result);
   }
@@ -291,14 +328,24 @@ public final class FeedbackHistory {
     long mature = 0, matureMatches = 0;
     Set<UUID> sessions = new HashSet<>();
     for (ExposureState state : exposures.values()) {
-      if (state.shownAt == null) continue;
+      if (state.shownAt == null) {
+        continue;
+      }
       impressions++;
       sessions.add(state.owner.getDiscoverySessionId());
-      if (state.openedAt != null) firstOpens++;
+      if (state.openedAt != null) {
+        firstOpens++;
+      }
       activeMillis += state.viewMillis;
-      if (state.reaction != null && state.reaction.type == FeedbackEvent.Type.LIKE) likes++;
-      if (state.reaction != null && state.reaction.type == FeedbackEvent.Type.DISLIKE) dislikes++;
-      if (state.confirmation != null) matches++;
+      if (state.reaction != null && state.reaction.type == FeedbackEvent.Type.LIKE) {
+        likes++;
+      }
+      if (state.reaction != null && state.reaction.type == FeedbackEvent.Type.DISLIKE) {
+        dislikes++;
+      }
+      if (state.confirmation != null) {
+        matches++;
+      }
       if (state.mature(now)) {
         mature++;
         if (state.confirmation != null

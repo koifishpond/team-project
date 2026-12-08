@@ -24,8 +24,9 @@ public final class SessionReadResult {
   }
 
   public static SessionReadResult failure(Status status) {
-    if (Objects.requireNonNull(status) == Status.RESOLVED)
+    if (Objects.requireNonNull(status) == Status.RESOLVED) {
       throw new IllegalArgumentException("Success requires data");
+    }
     return new SessionReadResult(status, null);
   }
 

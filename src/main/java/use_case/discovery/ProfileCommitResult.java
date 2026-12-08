@@ -31,13 +31,16 @@ public final class ProfileCommitResult {
   }
 
   public static ProfileCommitResult failure(Status status) {
-    if (status == Status.SUCCESS || status == Status.VALIDATION_FAILED)
+    if (status == Status.SUCCESS || status == Status.VALIDATION_FAILED) {
       throw new IllegalArgumentException("Payload required");
+    }
     return new ProfileCommitResult(status, null, Map.of());
   }
 
   public static ProfileCommitResult invalid(Map<String, FieldError> errors) {
-    if (errors.isEmpty()) throw new IllegalArgumentException("Errors required");
+    if (errors.isEmpty()) {
+      throw new IllegalArgumentException("Errors required");
+    }
     return new ProfileCommitResult(Status.VALIDATION_FAILED, null, errors);
   }
 

@@ -72,7 +72,9 @@ public final class InMemoryDiscoveryDataAccess
   private InMemoryDiscoveryDataAccess(
       Clock clock, int learningWindow, EligibilityPolicy eligibility) {
     this.eligibility = Objects.requireNonNull(eligibility);
-    if (learningWindow < 1) throw new IllegalArgumentException("Learning window must be positive");
+    if (learningWindow < 1) {
+      throw new IllegalArgumentException("Learning window must be positive");
+    }
     this.clock = Objects.requireNonNull(clock).withZone(ZoneId.of("America/Toronto"));
     this.learningWindow = learningWindow;
   }
@@ -88,7 +90,9 @@ public final class InMemoryDiscoveryDataAccess
   }
 
   private void saveDecisions() {
-    if (decisionFile == null) return;
+    if (decisionFile == null) {
+      return;
+    }
     try {
       decisionFile.save(pairs.likeIds(), pairs.dislikeIds());
     } catch (java.io.IOException exception) {
@@ -109,8 +113,10 @@ public final class InMemoryDiscoveryDataAccess
   }
 
   public synchronized void addSession(UUID token, ResolvedViewer viewer) {
-    if (sessions.putIfAbsent(Objects.requireNonNull(token), Objects.requireNonNull(viewer)) != null)
+    if (sessions.putIfAbsent(Objects.requireNonNull(token), Objects.requireNonNull(viewer))
+        != null) {
       throw new IllegalArgumentException("Duplicate session token");
+    }
   }
 
   public synchronized void expireSession(UUID token) {
@@ -122,8 +128,10 @@ public final class InMemoryDiscoveryDataAccess
   }
 
   public synchronized void registerPhoto(UUID id, ProfileId owner) {
-    if (photoOwners.putIfAbsent(Objects.requireNonNull(id), Objects.requireNonNull(owner)) != null)
+    if (photoOwners.putIfAbsent(Objects.requireNonNull(id), Objects.requireNonNull(owner))
+        != null) {
       throw new IllegalArgumentException("Duplicate photo ID");
+    }
   }
 
   public synchronized void setPairState(
@@ -177,7 +185,9 @@ public final class InMemoryDiscoveryDataAccess
   public synchronized boolean preparePreview(
       UUID token, UUID exposureId, SelectedCandidateData selected) {
     ResolvedViewer viewer = sessions.get(token);
-    if (!available || viewer == null) return false;
+    if (!available || viewer == null) {
+      return false;
+    }
     LocalDate date = LocalDate.now(clock);
     DiscoveryProfile candidate = profiles.get(selected.getProfileId());
     DiscoveryProfile owner = profiles.get(viewer.getViewerId());
@@ -185,12 +195,15 @@ public final class InMemoryDiscoveryDataAccess
         || !selected.getEffectiveDate().equals(date)
         || owner == null
         || candidate == null
-        || candidate.getProfileRevision() != selected.getProfileRevision()) return false;
+        || candidate.getProfileRevision() != selected.getProfileRevision()) {
+      return false;
+    }
     Optional<PairState> pair = readPairState(viewer, candidate.getProfileId());
     MatchingProfile profile = candidate.matchingOn(date), viewerProfile = owner.matchingOn(date);
     OptionalInt distance = eligibility.distance(viewerProfile, profile);
-    if (pair.isEmpty() || !eligibility.eligible(viewerProfile, profile, pair.get(), distance))
+    if (pair.isEmpty() || !eligibility.eligible(viewerProfile, profile, pair.get(), distance)) {
       return false;
+    }
     SelectedCandidateData canonical =
         new SelectedCandidateData(candidate.publicOn(date), feedRevision, date, distance);
     FeedbackExposure offer =
@@ -216,11 +229,13 @@ public final class InMemoryDiscoveryDataAccess
 
   @Override
   public synchronized OpenProfileResult authorizeDetail(UUID token, UUID exposureId) {
-    if (!available)
+    if (!available) {
       return OpenProfileResult.unavailable(OpenProfileResult.Status.RETRYABLE_FAILURE);
+    }
     ResolvedViewer viewer = sessions.get(token);
-    if (viewer == null)
+    if (viewer == null) {
       return OpenProfileResult.unavailable(OpenProfileResult.Status.SESSION_EXPIRED);
+    }
     FeedbackHistory ledger = feedback.get(viewer.getViewerId());
     Optional<FeedbackExposure> exposure =
         ledger == null ? Optional.empty() : ledger.exposure(viewer, exposureId);
@@ -250,7 +265,9 @@ public final class InMemoryDiscoveryDataAccess
         || candidate == null
         || !exposure.date().equals(date)
         || actor.getProfileRevision() != exposure.viewerRevision()
-        || candidate.getProfileRevision() != exposure.candidateRevision()) return false;
+        || candidate.getProfileRevision() != exposure.candidateRevision()) {
+      return false;
+    }
     return readPairState(viewer, exposure.candidate())
         .map(pair -> eligibility.eligible(actor.matchingOn(date), candidate.matchingOn(date), pair))
         .orElse(false);
@@ -258,11 +275,17 @@ public final class InMemoryDiscoveryDataAccess
 
   @Override
   public synchronized FeedbackResult applyFeedback(UUID token, FeedbackEvent event) {
-    if (!available) return FeedbackResult.RETRYABLE_FAILURE;
+    if (!available) {
+      return FeedbackResult.RETRYABLE_FAILURE;
+    }
     ResolvedViewer viewer = sessions.get(token);
-    if (viewer == null) return FeedbackResult.SESSION_EXPIRED;
+    if (viewer == null) {
+      return FeedbackResult.SESSION_EXPIRED;
+    }
     FeedbackHistory history = feedback.get(viewer.getViewerId());
-    if (history == null) return FeedbackResult.REJECTED;
+    if (history == null) {
+      return FeedbackResult.REJECTED;
+    }
     Optional<FeedbackResult> replay = history.replay(viewer, event);
     if (replay.isPresent()) {
       if (replay.get() == FeedbackResult.DUPLICATE && event.type() == FeedbackEvent.Type.LIKE) {
@@ -311,7 +334,9 @@ public final class InMemoryDiscoveryDataAccess
 
   @Override
   public synchronized FeedbackResult replayAcceptedLike(BackendAcceptedLike accepted) {
-    if (!available) return FeedbackResult.RETRYABLE_FAILURE;
+    if (!available) {
+      return FeedbackResult.RETRYABLE_FAILURE;
+    }
     ProfileId viewer = accepted.viewer();
     FeedbackHistory history = feedback.get(viewer);
     FeedbackEvent event = accepted.event();
@@ -338,7 +363,9 @@ public final class InMemoryDiscoveryDataAccess
       feedRevision = nextRevision;
     }
 
-    if (result == FeedbackResult.APPLIED) saveDecisions();
+    if (result == FeedbackResult.APPLIED) {
+      saveDecisions();
+    }
 
     if (result == FeedbackResult.APPLIED || result == FeedbackResult.DUPLICATE) {
       try {
@@ -353,12 +380,16 @@ public final class InMemoryDiscoveryDataAccess
 
   private boolean pendingLinkMatches(ProfileId viewer, ProfileId candidate, FeedbackEvent event) {
     for (BackendMatchConfirmation pending : pendingMatches.values()) {
-      if (!pending.viewer().equals(viewer)) continue;
+      if (!pending.viewer().equals(viewer)) {
+        continue;
+      }
       boolean sameLike = pending.likeId().equals(event.id());
       boolean sameExposure = pending.exposureId().equals(event.exposureId());
       boolean sameCandidate = pending.candidate().equals(candidate);
       if ((sameLike || sameExposure || sameCandidate)
-          && !(sameLike && sameExposure && sameCandidate)) return false;
+          && !(sameLike && sameExposure && sameCandidate)) {
+        return false;
+      }
     }
     return true;
   }
@@ -451,7 +482,9 @@ public final class InMemoryDiscoveryDataAccess
    */
   private void saveRestoredMutualMatch(ProfileId viewer, ProfileId candidate)
       throws MatchStorageException {
-    if (decisionFile == null) return;
+    if (decisionFile == null) {
+      return;
+    }
     int viewerId = viewer.getValue();
     int candidateId = candidate.getValue();
     if (matchStore.hasBlocked(viewerId, candidateId)
@@ -466,7 +499,9 @@ public final class InMemoryDiscoveryDataAccess
 
   private void reconcileLike(ProfileId viewer, FeedbackEvent event, FeedbackHistory history) {
     BackendMatchConfirmation pending = pendingMatches.get(List.of(viewer, event.id()));
-    if (pending != null) applyMatch(pending, history);
+    if (pending != null) {
+      applyMatch(pending, history);
+    }
     discardPending(viewer, event.exposureId());
   }
 
@@ -479,35 +514,52 @@ public final class InMemoryDiscoveryDataAccess
 
   @Override
   public synchronized FeedbackResult recordMatch(BackendMatchConfirmation confirmation) {
-    if (!available) return FeedbackResult.RETRYABLE_FAILURE;
+    if (!available) {
+      return FeedbackResult.RETRYABLE_FAILURE;
+    }
     if (!profiles.containsKey(confirmation.viewer())
         || !profiles.containsKey(confirmation.candidate())
-        || confirmation.confirmedAt().isAfter(clock.instant())) return FeedbackResult.REJECTED;
+        || confirmation.confirmedAt().isAfter(clock.instant())) {
+      return FeedbackResult.REJECTED;
+    }
     List<Object> receipt = List.of(confirmation.matchId(), confirmation.viewer());
     BackendMatchConfirmation prior = confirmedMatches.get(receipt);
-    if (prior != null)
+    if (prior != null) {
       return prior.sameDelivery(confirmation) ? FeedbackResult.DUPLICATE : FeedbackResult.REJECTED;
+    }
     List<Object> link = List.of(confirmation.viewer(), confirmation.likeId());
     BackendMatchConfirmation pending = pendingMatches.get(link);
-    if (pending != null && !pending.sameDelivery(confirmation)) return FeedbackResult.REJECTED;
+    if (pending != null && !pending.sameDelivery(confirmation)) {
+      return FeedbackResult.REJECTED;
+    }
     List<ProfileId> pair =
         FixturePairStore.unordered(confirmation.viewer(), confirmation.candidate());
     for (BackendMatchConfirmation other : pendingMatches.values()) {
-      if (other == pending) continue;
+      if (other == pending) {
+        continue;
+      }
       boolean sameMatch = other.matchId().equals(confirmation.matchId());
       boolean samePair = FixturePairStore.unordered(other.viewer(), other.candidate()).equals(pair);
       if (sameMatch != samePair
           || (other.viewer().equals(confirmation.viewer())
-              && (sameMatch || other.exposureId().equals(confirmation.exposureId()))))
+              && (sameMatch || other.exposureId().equals(confirmation.exposureId())))) {
         return FeedbackResult.REJECTED;
+      }
     }
     FeedbackHistory history = feedback.get(confirmation.viewer());
-    if (history == null) return FeedbackResult.REJECTED;
+    if (history == null) {
+      return FeedbackResult.REJECTED;
+    }
     long nextRevision = Math.incrementExact(feedRevision);
     FeedbackResult result = applyMatch(confirmation, history);
-    if (result == FeedbackResult.APPLIED) feedRevision = nextRevision;
-    if (result == FeedbackResult.PENDING) pendingMatches.put(link, confirmation);
-    else pendingMatches.remove(link);
+    if (result == FeedbackResult.APPLIED) {
+      feedRevision = nextRevision;
+    }
+    if (result == FeedbackResult.PENDING) {
+      pendingMatches.put(link, confirmation);
+    } else {
+      pendingMatches.remove(link);
+    }
     return result;
   }
 
@@ -533,7 +585,9 @@ public final class InMemoryDiscoveryDataAccess
   @Override
   public synchronized SessionReadResult resolve(UUID token) {
     Objects.requireNonNull(token);
-    if (!available) return SessionReadResult.failure(SessionReadResult.Status.UNAVAILABLE);
+    if (!available) {
+      return SessionReadResult.failure(SessionReadResult.Status.UNAVAILABLE);
+    }
     ResolvedViewer viewer = sessions.get(token);
     return viewer == null
         ? SessionReadResult.failure(SessionReadResult.Status.SESSION_EXPIRED)
@@ -552,11 +606,17 @@ public final class InMemoryDiscoveryDataAccess
   }
 
   public synchronized ProfileCommitResult createDraft(UUID token) {
-    if (!available) return ProfileCommitResult.failure(RETRYABLE_FAILURE);
+    if (!available) {
+      return ProfileCommitResult.failure(RETRYABLE_FAILURE);
+    }
     ResolvedViewer viewer = sessions.get(token);
-    if (viewer == null) return ProfileCommitResult.failure(SESSION_EXPIRED);
+    if (viewer == null) {
+      return ProfileCommitResult.failure(SESSION_EXPIRED);
+    }
     ProfileId id = viewer.getViewerId();
-    if (profiles.containsKey(id)) return ProfileCommitResult.failure(INVALID_TRANSITION);
+    if (profiles.containsKey(id)) {
+      return ProfileCommitResult.failure(INVALID_TRANSITION);
+    }
     DiscoveryProfile profile =
         new DiscoveryProfile(
             id,
@@ -578,19 +638,26 @@ public final class InMemoryDiscoveryDataAccess
       ProfileFields.Input input) {
     Objects.requireNonNull(id);
     Objects.requireNonNull(operation);
-    if (!available) return ProfileCommitResult.failure(RETRYABLE_FAILURE);
+    if (!available) {
+      return ProfileCommitResult.failure(RETRYABLE_FAILURE);
+    }
     ResolvedViewer viewer = sessions.get(token);
-    if (viewer == null) return ProfileCommitResult.failure(SESSION_EXPIRED);
+    if (viewer == null) {
+      return ProfileCommitResult.failure(SESSION_EXPIRED);
+    }
     DiscoveryProfile old = profiles.get(id);
-    if (!viewer.getViewerId().equals(id) || old == null)
+    if (!viewer.getViewerId().equals(id) || old == null) {
       return ProfileCommitResult.failure(PROFILE_UNAVAILABLE);
-    if (old.getProfileRevision() != expectedRevision)
+    }
+    if (old.getProfileRevision() != expectedRevision) {
       return ProfileCommitResult.failure(STALE_REVISION);
+    }
     DiscoveryStatus status = old.getDiscoveryStatus();
     if ((operation == Operation.PUBLISH && status != DiscoveryStatus.DRAFT)
         || (operation == Operation.PAUSE && status != DiscoveryStatus.ACTIVE)
-        || (operation == Operation.RESUME && status != DiscoveryStatus.PAUSED))
+        || (operation == Operation.RESUME && status != DiscoveryStatus.PAUSED)) {
       return ProfileCommitResult.failure(INVALID_TRANSITION);
+    }
     DiscoveryStatus nextStatus =
         operation == Operation.PAUSE
             ? DiscoveryStatus.PAUSED
@@ -601,8 +668,9 @@ public final class InMemoryDiscoveryDataAccess
     Map<String, FieldError> errors = new LinkedHashMap<>();
     ProfileFields fields = old.getFields();
     if (operation == Operation.SAVE) {
-      if (input == null) errors.put("profile", FieldError.REQUIRED);
-      else {
+      if (input == null) {
+        errors.put("profile", FieldError.REQUIRED);
+      } else {
         try {
           fields = ProfileFields.from(input, date, nextStatus == DiscoveryStatus.ACTIVE);
         } catch (ProfileValidationException e) {
@@ -610,17 +678,23 @@ public final class InMemoryDiscoveryDataAccess
         }
         if (input.photoIds != null) {
           for (UUID photo : new ArrayList<>(input.photoIds)) {
-            if (photo == null || !photoOwners.containsKey(photo))
+            if (photo == null || !photoOwners.containsKey(photo)) {
               errors.put("photoIds", FieldError.INVALID_VALUE);
-            else if (!id.equals(photoOwners.get(photo)))
+            } else if (!id.equals(photoOwners.get(photo))) {
               errors.putIfAbsent("photoIds", FieldError.NOT_OWNED);
+            }
           }
         }
       }
-    } else if (nextStatus == DiscoveryStatus.ACTIVE) errors.putAll(fields.publicationErrors(date));
-    if (!errors.isEmpty()) return ProfileCommitResult.invalid(errors);
-    if (status == nextStatus && fields.equals(old.getFields()))
+    } else if (nextStatus == DiscoveryStatus.ACTIVE) {
+      errors.putAll(fields.publicationErrors(date));
+    }
+    if (!errors.isEmpty()) {
+      return ProfileCommitResult.invalid(errors);
+    }
+    if (status == nextStatus && fields.equals(old.getFields())) {
       return ProfileCommitResult.success(old);
+    }
     DiscoveryProfile next =
         new DiscoveryProfile(id, Math.incrementExact(old.getProfileRevision()), nextStatus, fields);
     install(next);
@@ -668,17 +742,21 @@ public final class InMemoryDiscoveryDataAccess
   public synchronized DiscoveryReadResult load(ResolvedViewer viewer, LocalDate effectiveDate) {
     Objects.requireNonNull(viewer);
     Objects.requireNonNull(effectiveDate);
-    if (!available) return DiscoveryReadResult.failure(DiscoveryReadResult.Status.UNAVAILABLE);
+    if (!available) {
+      return DiscoveryReadResult.failure(DiscoveryReadResult.Status.UNAVAILABLE);
+    }
     DiscoveryProfile storedViewer = profiles.get(viewer.getViewerId());
     if (storedViewer == null
         || storedViewer.getDiscoveryStatus() != DiscoveryStatus.ACTIVE
-        || !storedViewer.getFields().publicationErrors(effectiveDate).isEmpty())
+        || !storedViewer.getFields().publicationErrors(effectiveDate).isEmpty()) {
       return DiscoveryReadResult.failure(DiscoveryReadResult.Status.VIEWER_UNAVAILABLE);
+    }
     for (DiscoveryProfile profile : profiles.values()) {
       if (!profile.getProfileId().equals(viewer.getViewerId())
           && profile.getFields().publicationErrors(effectiveDate).isEmpty()
-          && readPairState(viewer, profile.getProfileId()).isEmpty())
+          && readPairState(viewer, profile.getProfileId()).isEmpty()) {
         return DiscoveryReadResult.failure(DiscoveryReadResult.Status.UNAVAILABLE);
+      }
     }
     return DiscoveryReadResult.validated(() -> snapshot(viewer, effectiveDate, storedViewer));
   }
@@ -688,7 +766,9 @@ public final class InMemoryDiscoveryDataAccess
     List<CandidateSnapshot> candidates = new ArrayList<>();
     for (DiscoveryProfile profile : profiles.values()) {
       if (profile.getProfileId().equals(viewer.getViewerId())
-          || !profile.getFields().publicationErrors(effectiveDate).isEmpty()) continue;
+          || !profile.getFields().publicationErrors(effectiveDate).isEmpty()) {
+        continue;
+      }
       PairState pair = readPairState(viewer, profile.getProfileId()).orElseThrow();
       candidates.add(
           new CandidateSnapshot(

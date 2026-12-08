@@ -20,7 +20,9 @@ public final class OpenProfileResult {
   }
 
   public static OpenProfileResult unavailable(Status status) {
-    if (status == Status.READY) throw new IllegalArgumentException("READY needs detail");
+    if (status == Status.READY) {
+      throw new IllegalArgumentException("READY needs detail");
+    }
     return new OpenProfileResult(status, null);
   }
 

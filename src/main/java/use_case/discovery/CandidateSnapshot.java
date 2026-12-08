@@ -16,8 +16,9 @@ public final class CandidateSnapshot {
     if (!profile.getProfileId().equals(publicProfile.getProfileId())
         || profile.getProfileRevision() != publicProfile.getProfileRevision()
         || profile.getAgeYears().orElse(-1) != publicProfile.getAgeYears()
-        || !profile.getInterestTags().equals(publicProfile.getInterestTags()))
+        || !profile.getInterestTags().equals(publicProfile.getInterestTags())) {
       throw new IllegalArgumentException("Inconsistent projections");
+    }
   }
 
   public MatchingProfile getProfile() {

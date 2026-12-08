@@ -95,8 +95,9 @@ public final class DiscoveryDemo {
     }
     System.out.println("After Pass (Taylor suppressed, Morgan reranks above Casey):");
     controller.next(UUID.randomUUID(), viewerToken);
-    if (!shownCards.get(1).getProfileId().equals(morganId))
+    if (!shownCards.get(1).getProfileId().equals(morganId)) {
       throw new IllegalStateException("Expected feedback to rerank the pool");
+    }
     EngagementMetrics metrics = data.engagementMetrics(viewerId);
     System.out.println(
         "Rendered impressions: "
@@ -128,7 +129,8 @@ public final class DiscoveryDemo {
   }
 
   private static void requireSuccess(ProfileCommitResult result) {
-    if (result.getStatus() != ProfileCommitResult.Status.SUCCESS)
+    if (result.getStatus() != ProfileCommitResult.Status.SUCCESS) {
       throw new IllegalStateException("Fixture setup: " + result.getStatus());
+    }
   }
 }

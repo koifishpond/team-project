@@ -16,14 +16,21 @@ public final class ViewerScorer {
         continue;
       }
       double affinity = viewer.affinityAt(i);
-      if (candidate.isKnown(i)) dot += affinity * candidate.valueAt(i);
+      if (candidate.isKnown(i)) {
+        dot += affinity * candidate.valueAt(i);
+      }
       int index = group.ordinal();
       // Interests can co-occur. Other groups activate at most one coordinate.
-      if (group == DiscoveryFeatures.Group.INTEREST) budgets[index] += Math.abs(affinity);
-      else budgets[index] = Math.max(budgets[index], Math.abs(affinity));
+      if (group == DiscoveryFeatures.Group.INTEREST) {
+        budgets[index] += Math.abs(affinity);
+      } else {
+        budgets[index] = Math.max(budgets[index], Math.abs(affinity));
+      }
     }
     double budget = 0;
-    for (double value : budgets) budget += value;
+    for (double value : budgets) {
+      budget += value;
+    }
     double similarity = dot / Math.max(1, budget);
     return 0.5 + 0.5 * Math.max(-1, Math.min(1, similarity));
   }

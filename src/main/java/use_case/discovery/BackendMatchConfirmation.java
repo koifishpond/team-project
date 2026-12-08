@@ -27,7 +27,9 @@ public final class BackendMatchConfirmation {
     this.matchId = Objects.requireNonNull(matchId);
     this.viewer = Objects.requireNonNull(viewer);
     this.candidate = Objects.requireNonNull(candidate);
-    if (viewer.equals(candidate)) throw new IllegalArgumentException("Self match");
+    if (viewer.equals(candidate)) {
+      throw new IllegalArgumentException("Self match");
+    }
     this.exposureId = Objects.requireNonNull(exposureId);
     this.likeId = Objects.requireNonNull(likeId);
     this.confirmedAt = Objects.requireNonNull(confirmedAt);

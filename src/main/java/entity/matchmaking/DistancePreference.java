@@ -7,7 +7,9 @@ public final class DistancePreference {
   private final PreferenceMode mode;
 
   public DistancePreference(int maxKm, PreferenceMode mode) {
-    if (maxKm < 1 || maxKm > 500) throw new IllegalArgumentException("Distance range");
+    if (maxKm < 1 || maxKm > 500) {
+      throw new IllegalArgumentException("Distance range");
+    }
     this.maxKm = maxKm;
     this.mode = Objects.requireNonNull(mode);
   }
