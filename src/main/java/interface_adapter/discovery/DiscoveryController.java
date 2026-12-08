@@ -1,7 +1,9 @@
 package interface_adapter.discovery;
 
-import java.util.*;
-import use_case.discovery.*;
+import java.util.Objects;
+import java.util.UUID;
+import use_case.discovery.NextPreviewInputBoundary;
+import use_case.discovery.NextPreviewInputData;
 
 public final class DiscoveryController {
   private final NextPreviewInputBoundary input;

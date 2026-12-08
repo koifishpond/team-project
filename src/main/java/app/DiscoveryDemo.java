@@ -1,11 +1,34 @@
 package app;
 
 import data_access.discovery.InMemoryDiscoveryDataAccess;
-import entity.matchmaking.*;
-import interface_adapter.discovery.*;
-import java.time.*;
-import java.util.*;
-import use_case.discovery.*;
+import entity.matchmaking.PairState;
+import entity.matchmaking.ProfileFields;
+import entity.matchmaking.ProfileId;
+import interface_adapter.discovery.DiscoveryController;
+import interface_adapter.discovery.DiscoveryInteractionController;
+import interface_adapter.discovery.DiscoveryPresenter;
+import interface_adapter.discovery.InteractionPresenter;
+import interface_adapter.discovery.InteractionViewModel;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import use_case.discovery.EligibilityPolicy;
+import use_case.discovery.EngagementMetrics;
+import use_case.discovery.FeedbackEvent;
+import use_case.discovery.InteractionOutputData;
+import use_case.discovery.NextPreviewInteractor;
+import use_case.discovery.NextPreviewOutputBoundary;
+import use_case.discovery.OpenProfileInteractor;
+import use_case.discovery.OpenProfileOutputData;
+import use_case.discovery.ProfileCommitResult;
+import use_case.discovery.PublicProfileDetailData;
+import use_case.discovery.RecordFeedbackInteractor;
+import use_case.discovery.ResolvedViewer;
+import use_case.discovery.SelectedCandidateData;
+import use_case.discovery.ViewerScorer;
 
 /** Headless fixture driver, separate from the team's Swing Main. */
 public final class DiscoveryDemo {

@@ -1,6 +1,6 @@
 package entity.matchmaking;
 
-import java.util.*;
+import java.util.Map;
 
 public final class ProfileValidationException extends IllegalArgumentException {
   private final Map<String, FieldError> errors;

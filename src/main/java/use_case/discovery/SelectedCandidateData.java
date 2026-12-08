@@ -1,8 +1,15 @@
 package use_case.discovery;
 
-import entity.matchmaking.*;
+import entity.matchmaking.InterestTag;
+import entity.matchmaking.ProfileId;
+import entity.matchmaking.PublicProfileSummary;
 import java.time.LocalDate;
-import java.util.*;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.OptionalInt;
+import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 /** Public-only output: exact metres are for Presenter formatting, never the View Model. */

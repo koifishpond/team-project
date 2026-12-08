@@ -1,8 +1,8 @@
 package use_case.discovery;
 
-import entity.matchmaking.*;
-import java.time.*;
-import java.util.*;
+import entity.matchmaking.ProfileId;
+import java.util.Objects;
+import java.util.UUID;
 
 public final class ResolvedViewer {
   private final ProfileId viewerId;

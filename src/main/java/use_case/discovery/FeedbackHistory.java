@@ -3,7 +3,16 @@ package use_case.discovery;
 import entity.matchmaking.ProfileId;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.*;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.UUID;
 
 /** One viewer's interaction ledger. The enclosing Data Access transaction owns synchronization. */
 public final class FeedbackHistory {

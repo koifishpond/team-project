@@ -1,7 +1,22 @@
 package use_case.discovery;
 
-import entity.matchmaking.*;
-import java.util.*;
+import entity.matchmaking.CandidateAttributeVector;
+import entity.matchmaking.Frequency;
+import entity.matchmaking.InterestTag;
+import entity.matchmaking.MatchingProfile;
+import entity.matchmaking.PartnerPreferences;
+import entity.matchmaking.RelationshipIntent;
+import entity.matchmaking.ViewerPreferenceVector;
+import java.util.BitSet;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.OptionalInt;
+import java.util.Set;
 
 /** Version 1 feature schema. Keys are namespaced catalog codes, never user-entered text. */
 public final class DiscoveryFeatures {

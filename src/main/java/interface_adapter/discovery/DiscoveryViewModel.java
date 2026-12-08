@@ -1,7 +1,11 @@
 package interface_adapter.discovery;
 
 import entity.matchmaking.ProfileId;
-import java.util.*;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 import use_case.discovery.NextPreviewOutputData;
 
 /** Formatted public values only; safe for a future View to render. */

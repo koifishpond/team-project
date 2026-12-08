@@ -3,7 +3,11 @@ package use_case.discovery;
 import entity.matchmaking.CandidateAttributeVector;
 import entity.matchmaking.ProfileId;
 import java.time.LocalDate;
-import java.util.*;
+import java.util.Collections;
+import java.util.Objects;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.UUID;
 
 /**
  * Immutable, revision-bound preview offer. A render acknowledgement freezes a subset of its keys.

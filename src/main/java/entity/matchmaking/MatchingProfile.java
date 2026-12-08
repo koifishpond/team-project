@@ -1,6 +1,9 @@
 package entity.matchmaking;
 
-import java.util.*;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.OptionalInt;
+import java.util.Set;
 
 /** Matching projection only; it cannot expose the raw birth date or account credentials. */
 public final class MatchingProfile {

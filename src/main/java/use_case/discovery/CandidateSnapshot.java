@@ -1,6 +1,8 @@
 package use_case.discovery;
 
-import entity.matchmaking.*;
+import entity.matchmaking.MatchingProfile;
+import entity.matchmaking.PairState;
+import entity.matchmaking.PublicProfileSummary;
 import java.util.Objects;
 
 public final class CandidateSnapshot {

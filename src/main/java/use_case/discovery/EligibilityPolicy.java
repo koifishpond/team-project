@@ -1,7 +1,16 @@
 package use_case.discovery;
 
-import entity.matchmaking.*;
+import entity.matchmaking.AgePreference;
+import entity.matchmaking.AudienceMode;
+import entity.matchmaking.DiscoveryStatus;
+import entity.matchmaking.DistancePreference;
+import entity.matchmaking.GeoDistance;
 import entity.matchmaking.GeoDistance.Coordinates;
+import entity.matchmaking.LocationArea;
+import entity.matchmaking.MatchingProfile;
+import entity.matchmaking.PairState;
+import entity.matchmaking.PartnerPreferences;
+import entity.matchmaking.PreferenceMode;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.OptionalInt;

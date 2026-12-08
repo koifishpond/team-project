@@ -1,7 +1,10 @@
 package use_case.discovery;
 
-import entity.matchmaking.*;
-import java.util.*;
+import entity.matchmaking.DiscoveryProfile;
+import entity.matchmaking.FieldError;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 
 /** Local fixture profile commit result. Live Profile integration remains owned by its team. */
 public final class ProfileCommitResult {

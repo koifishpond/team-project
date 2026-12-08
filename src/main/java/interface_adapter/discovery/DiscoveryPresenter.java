@@ -1,10 +1,12 @@
 package interface_adapter.discovery;
 
 import entity.matchmaking.InterestTag;
-import java.util.*;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
-import use_case.discovery.*;
+import use_case.discovery.NextPreviewOutputBoundary;
+import use_case.discovery.NextPreviewOutputData;
 
 public final class DiscoveryPresenter implements NextPreviewOutputBoundary {
   private final Consumer<DiscoveryViewModel> view;

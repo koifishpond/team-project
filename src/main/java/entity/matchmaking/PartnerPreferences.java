@@ -1,6 +1,8 @@
 package entity.matchmaking;
 
-import java.util.*;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
 
 public final class PartnerPreferences {
   private final AudienceMode audience;

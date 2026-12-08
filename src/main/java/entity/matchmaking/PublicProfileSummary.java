@@ -1,6 +1,11 @@
 package entity.matchmaking;
 
-import java.util.*;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 
 /** Public source for a preview; no private profile fields. */
 public final class PublicProfileSummary {

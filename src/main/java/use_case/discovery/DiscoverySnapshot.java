@@ -1,8 +1,13 @@
 package use_case.discovery;
 
-import entity.matchmaking.*;
+import entity.matchmaking.MatchingProfile;
+import entity.matchmaking.ProfileId;
+import entity.matchmaking.ViewerPreferenceVector;
 import java.time.LocalDate;
-import java.util.*;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
 
 public final class DiscoverySnapshot {
   private final long feedRevision;

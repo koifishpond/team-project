@@ -1,7 +1,21 @@
 package use_case.discovery;
 
-import entity.matchmaking.*;
-import java.util.*;
+import entity.matchmaking.Frequency;
+import entity.matchmaking.Gender;
+import entity.matchmaking.InterestTag;
+import entity.matchmaking.LocationArea;
+import entity.matchmaking.MatchingProfile;
+import entity.matchmaking.ProfileFields;
+import entity.matchmaking.ProfileId;
+import entity.matchmaking.RelationshipIntent;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.OptionalInt;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * Authorized public detail. Private profile fields and learned state have no place in this payload.

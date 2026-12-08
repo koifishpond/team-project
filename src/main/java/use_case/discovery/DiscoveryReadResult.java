@@ -1,8 +1,7 @@
 package use_case.discovery;
 
-import entity.matchmaking.*;
-import java.time.*;
-import java.util.*;
+import java.util.Objects;
+import java.util.Optional;
 
 public final class DiscoveryReadResult {
   /**
