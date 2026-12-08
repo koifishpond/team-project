@@ -3,38 +3,42 @@ package use_case.Chat;
 import java.util.List;
 
 public class ChatOutputData {
-    private final int currentUserId;
-    private final int partnerUserId;
-    private final String currentUsername;
-    private final String partnerUsername;
-    private final List<ChatMessageData> messages;
+  private final int currentUserId;
+  private final int partnerUserId;
+  private final String currentUsername;
+  private final String partnerUsername;
+  private final List<ChatMessageData> messages;
 
-    public ChatOutputData(int currentUserId, int partnerUserId, String currentUsername,
-                          String partnerUsername, List<ChatMessageData> messages) {
-        this.currentUserId = currentUserId;
-        this.partnerUserId = partnerUserId;
-        this.currentUsername = currentUsername;
-        this.partnerUsername = partnerUsername;
-        this.messages = messages;
-    }
+  public ChatOutputData(
+      int currentUserId,
+      int partnerUserId,
+      String currentUsername,
+      String partnerUsername,
+      List<ChatMessageData> messages) {
+    this.currentUserId = currentUserId;
+    this.partnerUserId = partnerUserId;
+    this.currentUsername = currentUsername;
+    this.partnerUsername = partnerUsername;
+    this.messages = messages;
+  }
 
-    public int getCurrentUserId() {
-        return currentUserId;
-    }
+  public int getCurrentUserId() {
+    return currentUserId;
+  }
 
-    public int getPartnerUserId() {
-        return partnerUserId;
-    }
+  public int getPartnerUserId() {
+    return partnerUserId;
+  }
 
-    public String getCurrentUsername() {
-        return currentUsername;
-    }
+  public String getCurrentUsername() {
+    return currentUsername;
+  }
 
-    public String getPartnerUsername() {
-        return partnerUsername;
-    }
+  public String getPartnerUsername() {
+    return partnerUsername;
+  }
 
-    public List<ChatMessageData> getMessages() {
-        return messages;
-    }
+  public List<ChatMessageData> getMessages() {
+    return messages;
+  }
 }

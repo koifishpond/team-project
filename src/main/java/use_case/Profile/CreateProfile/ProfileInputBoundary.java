@@ -1,5 +1,5 @@
 package use_case.Profile.CreateProfile;
 
 public interface ProfileInputBoundary {
-    void execute(ProfileInputData profileInputData);
+  void execute(ProfileInputData profileInputData);
 }

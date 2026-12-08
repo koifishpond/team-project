@@ -19,59 +19,64 @@ import use_case.discovery.EligibilityPolicy;
 import view.Explore.ExploreView;
 
 class ExploreDemoTest {
-    @Test
-    void configuredLaunchUsesTheSameDistanceForRankingAndTheIssuedPreview() throws Exception {
-        // Put the two demo city centres at the same point. Morgan ties Casey on distance
-        // after Taylor is passed and wins by profile ID. Bundled coordinates rank Casey first.
-        Coordinates centre = new Coordinates(43.70, -79.40);
-        EligibilityPolicy eligibility = new EligibilityPolicy(() -> Map.of(
-                LocationArea.TORONTO, centre, LocationArea.MISSISSAUGA, centre));
-        var cards = new LinkedBlockingQueue<Card>();
-        RecordingView[] view = new RecordingView[1];
-        SwingUtilities.invokeAndWait(() -> {
-            view[0] = new RecordingView(cards);
-            ExploreDemo.connectDemo(view[0], Clock.systemUTC(), eligibility);
+  @Test
+  void configuredLaunchUsesTheSameDistanceForRankingAndTheIssuedPreview() throws Exception {
+    // Put the two demo city centres at the same point. Morgan ties Casey on distance
+    // after Taylor is passed and wins by profile ID. Bundled coordinates rank Casey first.
+    Coordinates centre = new Coordinates(43.70, -79.40);
+    EligibilityPolicy eligibility =
+        new EligibilityPolicy(
+            () -> Map.of(LocationArea.TORONTO, centre, LocationArea.MISSISSAUGA, centre));
+    var cards = new LinkedBlockingQueue<Card>();
+    RecordingView[] view = new RecordingView[1];
+    SwingUtilities.invokeAndWait(
+        () -> {
+          view[0] = new RecordingView(cards);
+          ExploreDemo.connectDemo(view[0], Clock.systemUTC(), eligibility);
         });
 
-        assertEquals("Taylor", nextCard(cards).getDisplayName());
-        SwingUtilities.invokeAndWait(() -> view[0].interaction.accept("PASS"));
-        Card next = nextCard(cards);
-        assertEquals("Morgan", next.getDisplayName());
-        assertEquals("Same area", next.getDistanceLabel().orElseThrow());
+    assertEquals("Taylor", nextCard(cards).getDisplayName());
+    SwingUtilities.invokeAndWait(() -> view[0].interaction.accept("PASS"));
+    Card next = nextCard(cards);
+    assertEquals("Morgan", next.getDisplayName());
+    assertEquals("Same area", next.getDistanceLabel().orElseThrow());
+  }
+
+  private static Card nextCard(LinkedBlockingQueue<Card> cards) throws InterruptedException {
+    Card card = cards.poll(5, TimeUnit.SECONDS);
+    assertNotNull(card, "Explore should issue and acknowledge a demo card");
+    return card;
+  }
+
+  private static final class RecordingView extends ExploreView {
+    private final LinkedBlockingQueue<Card> cards;
+    private final Set<UUID> rendered = new HashSet<>();
+    private Consumer<String> interaction;
+
+    RecordingView(LinkedBlockingQueue<Card> cards) {
+      this.cards = cards;
     }
 
-    private static Card nextCard(LinkedBlockingQueue<Card> cards) throws InterruptedException {
-        Card card = cards.poll(5, TimeUnit.SECONDS);
-        assertNotNull(card, "Explore should issue and acknowledge a demo card");
-        return card;
+    @Override
+    public boolean isShowing() {
+      return true;
     }
 
-    private static final class RecordingView extends ExploreView {
-        private final LinkedBlockingQueue<Card> cards;
-        private final Set<UUID> rendered = new HashSet<>();
-        private Consumer<String> interaction;
+    @Override
+    public void setInteractionListener(Consumer<String> listener) {
+      interaction = listener;
+    }
 
-        RecordingView(LinkedBlockingQueue<Card> cards) {
-            this.cards = cards;
-        }
-
-        @Override
-        public boolean isShowing() {
-            return true;
-        }
-
-        @Override
-        public void setInteractionListener(Consumer<String> listener) {
-            interaction = listener;
-        }
-
-        @Override
-        public void displayDiscoveryResult(DiscoveryViewModel model) {
-            model.getCard().ifPresent(card -> {
+    @Override
+    public void displayDiscoveryResult(DiscoveryViewModel model) {
+      model
+          .getCard()
+          .ifPresent(
+              card -> {
                 if (!rendered.add(card.getPreviewToken().orElseThrow())) {
-                    cards.add(card); // The binding displays the card again after its render receipt.
+                  cards.add(card); // The binding displays the card again after its render receipt.
                 }
-            });
-        }
+              });
     }
+  }
 }

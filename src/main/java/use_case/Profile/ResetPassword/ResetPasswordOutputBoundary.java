@@ -1,9 +1,9 @@
 package use_case.Profile.ResetPassword;
 
 public interface ResetPasswordOutputBoundary {
-    void prepareNewPasswordView();
+  void prepareNewPasswordView();
 
-    void prepareSuccessView();
+  void prepareSuccessView();
 
-    void prepareFailView(String errorMessage);
+  void prepareFailView(String errorMessage);
 }
