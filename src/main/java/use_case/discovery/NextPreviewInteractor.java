@@ -1,5 +1,11 @@
 package use_case.discovery;
 
+import static use_case.discovery.NextPreviewOutputData.Status.EMPTY;
+import static use_case.discovery.NextPreviewOutputData.Status.RETRYABLE_FAILURE;
+import static use_case.discovery.NextPreviewOutputData.Status.SELECTED;
+import static use_case.discovery.NextPreviewOutputData.Status.SESSION_EXPIRED;
+import static use_case.discovery.NextPreviewOutputData.Status.VIEWER_UNAVAILABLE;
+
 import entity.matchmaking.CandidateAttributeVector;
 import entity.matchmaking.MatchingProfile;
 import java.time.Clock;
@@ -11,99 +17,139 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
-import static use_case.discovery.NextPreviewOutputData.Status.EMPTY;
-import static use_case.discovery.NextPreviewOutputData.Status.RETRYABLE_FAILURE;
-import static use_case.discovery.NextPreviewOutputData.Status.SELECTED;
-import static use_case.discovery.NextPreviewOutputData.Status.SESSION_EXPIRED;
-import static use_case.discovery.NextPreviewOutputData.Status.VIEWER_UNAVAILABLE;
 
 public final class NextPreviewInteractor implements NextPreviewInputBoundary {
-    private final ViewerSessionDataAccessInterface sessions;
-    private final DiscoveryDataAccessInterface discovery;
-    private final NextPreviewOutputBoundary output;
-    private final EligibilityPolicy eligibility;
-    private final ViewerScorer scorer;
-    private final Clock clock;
-    private final Optional<PreviewOfferDataAccessInterface> offers;
-    public NextPreviewInteractor(ViewerSessionDataAccessInterface sessions, DiscoveryDataAccessInterface discovery,
-                                 NextPreviewOutputBoundary output, EligibilityPolicy eligibility, ViewerScorer scorer, Clock clock) {
-        this(sessions, discovery, output, eligibility, scorer, clock, Optional.empty());
-    }
+  private final ViewerSessionDataAccessInterface sessions;
+  private final DiscoveryDataAccessInterface discovery;
+  private final NextPreviewOutputBoundary output;
+  private final EligibilityPolicy eligibility;
+  private final ViewerScorer scorer;
+  private final Clock clock;
+  private final Optional<PreviewOfferDataAccessInterface> offers;
 
-    public NextPreviewInteractor(ViewerSessionDataAccessInterface sessions, DiscoveryDataAccessInterface discovery,
-                                 NextPreviewOutputBoundary output, EligibilityPolicy eligibility, ViewerScorer scorer,
-                                 Clock clock, PreviewOfferDataAccessInterface offers) {
-        this(sessions, discovery, output, eligibility, scorer, clock, Optional.of(offers));
-    }
+  public NextPreviewInteractor(
+      ViewerSessionDataAccessInterface sessions,
+      DiscoveryDataAccessInterface discovery,
+      NextPreviewOutputBoundary output,
+      EligibilityPolicy eligibility,
+      ViewerScorer scorer,
+      Clock clock) {
+    this(sessions, discovery, output, eligibility, scorer, clock, Optional.empty());
+  }
 
-    private NextPreviewInteractor(ViewerSessionDataAccessInterface sessions, DiscoveryDataAccessInterface discovery,
-                                  NextPreviewOutputBoundary output, EligibilityPolicy eligibility, ViewerScorer scorer,
-                                  Clock clock, Optional<PreviewOfferDataAccessInterface> offers) {
-        this.sessions = Objects.requireNonNull(sessions);
-        this.discovery = Objects.requireNonNull(discovery);
-        this.output = Objects.requireNonNull(output);
-        this.eligibility = Objects.requireNonNull(eligibility);
-        this.scorer = Objects.requireNonNull(scorer);
-        this.clock = Objects.requireNonNull(clock).withZone(ZoneId.of("America/Toronto"));
-        this.offers = offers;
-    }
-    @Override public void execute(NextPreviewInputData input) {
-        Objects.requireNonNull(input);
-        LocalDate effectiveDate = LocalDate.now(clock);
-        NextPreviewOutputData result;
-        try { result = select(input, effectiveDate); }
-        catch (DataAccessException e) { result = outcome(input, RETRYABLE_FAILURE); }
-        // Deliberately outside the catch: a Presenter failure must never trigger a second presentation.
-        output.present(result);
-    }
-    private NextPreviewOutputData select(NextPreviewInputData input, LocalDate date) {
-        SessionReadResult session = sessions.resolve(input.getSessionToken());
-        if (session.getStatus() == SessionReadResult.Status.SESSION_EXPIRED) return outcome(input, SESSION_EXPIRED);
-        if (session.getStatus() == SessionReadResult.Status.UNAVAILABLE) return outcome(input, RETRYABLE_FAILURE);
-        ResolvedViewer resolved = session.getViewer().orElseThrow();
-        DiscoveryReadResult read = discovery.load(resolved, date);
-        if (read.getStatus() == DiscoveryReadResult.Status.VIEWER_UNAVAILABLE) return outcome(input, VIEWER_UNAVAILABLE);
-        if (read.getStatus() == DiscoveryReadResult.Status.UNAVAILABLE) return outcome(input, RETRYABLE_FAILURE);
-        DiscoverySnapshot snapshot = read.getSnapshot().orElseThrow();
-        if (!date.equals(snapshot.getEffectiveDate()) || !resolved.getViewerId().equals(snapshot.getViewer().getProfileId()))
-            return outcome(input, RETRYABLE_FAILURE);
-        MatchingProfile viewer = snapshot.getViewer();
-        if (!eligibility.available(viewer)) return outcome(input, VIEWER_UNAVAILABLE);
-        List<RankedCandidate> eligible = new ArrayList<>();
-        for (CandidateSnapshot candidate : snapshot.getCandidates()) {
-            MatchingProfile profile = candidate.getProfile();
-            OptionalInt distance = eligibility.distance(viewer, profile);
-            if (!eligibility.eligible(viewer, profile, candidate.getPairState(), distance)) continue;
-            CandidateAttributeVector attributes = DiscoveryFeatures.candidate(profile, distance);
-            double score = scorer.score(snapshot.getViewerPreferences(), attributes);
-            eligible.add(new RankedCandidate(candidate, score, distance));
-        }
-        if (eligible.isEmpty()) return outcome(input, EMPTY);
-        eligible.sort(Comparator.comparingDouble((RankedCandidate item) -> item.score).reversed()
-                .thenComparing(item -> item.candidate.getProfile().getProfileId()));
-        RankedCandidate picked = eligible.get(0);
-        SelectedCandidateData selected = new SelectedCandidateData(picked.candidate.getPublicProfile(),
-                snapshot.getFeedRevision(), date, picked.distance);
-        if (offers.isEmpty()) {
-            return new NextPreviewOutputData(input.getRequestId(), SELECTED, Optional.of(selected));
-        }
-        return offers.orElseThrow().issueOrReuse(input.getSessionToken(), selected)
-                .map(offer -> NextPreviewOutputData.ready(input.getRequestId(), offer))
-                .orElseGet(() -> outcome(input, RETRYABLE_FAILURE));
-    }
+  public NextPreviewInteractor(
+      ViewerSessionDataAccessInterface sessions,
+      DiscoveryDataAccessInterface discovery,
+      NextPreviewOutputBoundary output,
+      EligibilityPolicy eligibility,
+      ViewerScorer scorer,
+      Clock clock,
+      PreviewOfferDataAccessInterface offers) {
+    this(sessions, discovery, output, eligibility, scorer, clock, Optional.of(offers));
+  }
 
-    private static final class RankedCandidate {
-        private final CandidateSnapshot candidate;
-        private final double score;
-        private final OptionalInt distance;
+  private NextPreviewInteractor(
+      ViewerSessionDataAccessInterface sessions,
+      DiscoveryDataAccessInterface discovery,
+      NextPreviewOutputBoundary output,
+      EligibilityPolicy eligibility,
+      ViewerScorer scorer,
+      Clock clock,
+      Optional<PreviewOfferDataAccessInterface> offers) {
+    this.sessions = Objects.requireNonNull(sessions);
+    this.discovery = Objects.requireNonNull(discovery);
+    this.output = Objects.requireNonNull(output);
+    this.eligibility = Objects.requireNonNull(eligibility);
+    this.scorer = Objects.requireNonNull(scorer);
+    this.clock = Objects.requireNonNull(clock).withZone(ZoneId.of("America/Toronto"));
+    this.offers = offers;
+  }
 
-        private RankedCandidate(CandidateSnapshot candidate, double score, OptionalInt distance) {
-            this.candidate = candidate;
-            this.score = score;
-            this.distance = distance;
-        }
+  @Override
+  public void execute(NextPreviewInputData input) {
+    Objects.requireNonNull(input);
+    LocalDate effectiveDate = LocalDate.now(clock);
+    NextPreviewOutputData result;
+    try {
+      result = select(input, effectiveDate);
+    } catch (DataAccessException e) {
+      result = outcome(input, RETRYABLE_FAILURE);
     }
-    private NextPreviewOutputData outcome(NextPreviewInputData input, NextPreviewOutputData.Status status) {
-        return new NextPreviewOutputData(input.getRequestId(), status, Optional.empty());
+    // Deliberately outside the catch: a Presenter failure must never trigger a second presentation.
+    output.present(result);
+  }
+
+  private NextPreviewOutputData select(NextPreviewInputData input, LocalDate date) {
+    SessionReadResult session = sessions.resolve(input.getSessionToken());
+    if (session.getStatus() == SessionReadResult.Status.SESSION_EXPIRED) {
+      return outcome(input, SESSION_EXPIRED);
     }
+    if (session.getStatus() == SessionReadResult.Status.UNAVAILABLE) {
+      return outcome(input, RETRYABLE_FAILURE);
+    }
+    ResolvedViewer resolved = session.getViewer().orElseThrow();
+    DiscoveryReadResult read = discovery.load(resolved, date);
+    if (read.getStatus() == DiscoveryReadResult.Status.VIEWER_UNAVAILABLE) {
+      return outcome(input, VIEWER_UNAVAILABLE);
+    }
+    if (read.getStatus() == DiscoveryReadResult.Status.UNAVAILABLE) {
+      return outcome(input, RETRYABLE_FAILURE);
+    }
+    DiscoverySnapshot snapshot = read.getSnapshot().orElseThrow();
+    if (!date.equals(snapshot.getEffectiveDate())
+        || !resolved.getViewerId().equals(snapshot.getViewer().getProfileId())) {
+      return outcome(input, RETRYABLE_FAILURE);
+    }
+    MatchingProfile viewer = snapshot.getViewer();
+    if (!eligibility.available(viewer)) {
+      return outcome(input, VIEWER_UNAVAILABLE);
+    }
+    List<RankedCandidate> eligible = new ArrayList<>();
+    for (CandidateSnapshot candidate : snapshot.getCandidates()) {
+      MatchingProfile profile = candidate.getProfile();
+      OptionalInt distance = eligibility.distance(viewer, profile);
+      if (!eligibility.eligible(viewer, profile, candidate.getPairState(), distance)) {
+        continue;
+      }
+      CandidateAttributeVector attributes = DiscoveryFeatures.candidate(profile, distance);
+      double score = scorer.score(snapshot.getViewerPreferences(), attributes);
+      eligible.add(new RankedCandidate(candidate, score, distance));
+    }
+    if (eligible.isEmpty()) {
+      return outcome(input, EMPTY);
+    }
+    eligible.sort(
+        Comparator.comparingDouble((RankedCandidate item) -> item.score)
+            .reversed()
+            .thenComparing(item -> item.candidate.getProfile().getProfileId()));
+    RankedCandidate picked = eligible.get(0);
+    SelectedCandidateData selected =
+        new SelectedCandidateData(
+            picked.candidate.getPublicProfile(), snapshot.getFeedRevision(), date, picked.distance);
+    if (offers.isEmpty()) {
+      return new NextPreviewOutputData(input.getRequestId(), SELECTED, Optional.of(selected));
+    }
+    return offers
+        .orElseThrow()
+        .issueOrReuse(input.getSessionToken(), selected)
+        .map(offer -> NextPreviewOutputData.ready(input.getRequestId(), offer))
+        .orElseGet(() -> outcome(input, RETRYABLE_FAILURE));
+  }
+
+  private static final class RankedCandidate {
+    private final CandidateSnapshot candidate;
+    private final double score;
+    private final OptionalInt distance;
+
+    private RankedCandidate(CandidateSnapshot candidate, double score, OptionalInt distance) {
+      this.candidate = candidate;
+      this.score = score;
+      this.distance = distance;
+    }
+  }
+
+  private NextPreviewOutputData outcome(
+      NextPreviewInputData input, NextPreviewOutputData.Status status) {
+    return new NextPreviewOutputData(input.getRequestId(), status, Optional.empty());
+  }
 }

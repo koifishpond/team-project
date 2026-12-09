@@ -1,7 +1,7 @@
 package use_case.Profile.Login;
 
 public interface LoginOutputBoundary {
-    void prepareSuccessView(LoginOutputData outputData);
+  void prepareSuccessView(LoginOutputData outputData);
 
-    void prepareFailView(String errorMessage);
+  void prepareFailView(String errorMessage);
 }

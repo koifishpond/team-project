@@ -1,24 +1,9 @@
 package integration;
 
-import static org.junit.jupiter.api.Assertions.assertNull;
-import java.nio.file.Files;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-
-import java.io.IOException;
-import java.nio.file.Path;
-import java.time.Clock;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneOffset;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.UUID;
-
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 
 import data_access.ManageMatches.PersistentMatchDataAccess;
 import data_access.Profile.ProfileDataAccessObject;
@@ -30,6 +15,18 @@ import entity.matchmaking.ProfileFields;
 import entity.matchmaking.ProfileId;
 import interface_adapter.discovery.DiscoveryPresenter;
 import interface_adapter.discovery.DiscoveryViewModel;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import use_case.discovery.EligibilityPolicy;
 import use_case.discovery.FeedbackEvent;
 import use_case.discovery.FeedbackResult;
@@ -39,156 +36,170 @@ import use_case.discovery.NextPreviewOutputData;
 import use_case.discovery.ProfileCommitResult;
 import use_case.discovery.ViewerScorer;
 
-/** Likes and dislikes saved in discovery.json must survive an app restart and still complete matches. */
+/**
+ * Likes and dislikes saved in discovery.json must survive an app restart and still complete
+ * matches.
+ */
 final class PersistentDiscoveryDecisionsTest {
-    private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-11-29T19:00:00Z"), ZoneOffset.UTC);
-    private static final ProfileId ALEX = new ProfileId(100000001);
-    private static final ProfileId MORGAN = new ProfileId(100000002);
+  private static final Clock CLOCK =
+      Clock.fixed(Instant.parse("2026-11-29T19:00:00Z"), ZoneOffset.UTC);
+  private static final ProfileId ALEX = new ProfileId(100000001);
+  private static final ProfileId MORGAN = new ProfileId(100000002);
 
-    @TempDir
-    Path temp;
+  @TempDir Path temp;
 
-    @Test
-    void likeMadeBeforeRestartCompletesMatchAfterRestart() throws IOException {
-        App first = start();
-        DiscoveryViewModel.Card card = first.card(first.alex);
-        first.act(first.alex, card, FeedbackEvent.Type.LIKE);
-        assertTrue(first.matches.getMatchesFor(ALEX.getValue()).isEmpty());
+  @Test
+  void likeMadeBeforeRestartCompletesMatchAfterRestart() throws IOException {
+    App first = start();
+    DiscoveryViewModel.Card card = first.card(first.alex);
+    first.act(first.alex, card, FeedbackEvent.Type.LIKE);
+    assertTrue(first.matches.getMatchesFor(ALEX.getValue()).isEmpty());
 
-        App second = start();
-        // Alex already liked Morgan, so Morgan is no longer offered to Alex.
-        assertEquals(NextPreviewOutputData.Status.EMPTY, second.next(second.alex).getStatus());
+    App second = start();
+    // Alex already liked Morgan, so Morgan is no longer offered to Alex.
+    assertEquals(NextPreviewOutputData.Status.EMPTY, second.next(second.alex).getStatus());
 
-        second.act(second.morgan, second.card(second.morgan), FeedbackEvent.Type.LIKE);
-        assertNotNull(second.matches.getActiveMatch(ALEX.getValue(), MORGAN.getValue()));
+    second.act(second.morgan, second.card(second.morgan), FeedbackEvent.Type.LIKE);
+    assertNotNull(second.matches.getActiveMatch(ALEX.getValue(), MORGAN.getValue()));
 
-        // The match itself was saved too.
-        App third = start();
-        assertNotNull(third.matches.getActiveMatch(ALEX.getValue(), MORGAN.getValue()));
+    // The match itself was saved too.
+    App third = start();
+    assertNotNull(third.matches.getActiveMatch(ALEX.getValue(), MORGAN.getValue()));
+  }
+
+  @Test
+  void restoredMutualMatchSaveFailureCanBeRetried() throws IOException {
+    App first = start();
+    first.act(first.alex, first.card(first.alex), FeedbackEvent.Type.LIKE);
+
+    Path blockedParent = temp.resolve("blocked-parent");
+    Path matchFile = blockedParent.resolve("matches.json");
+
+    App second = new App(matchFile, temp.resolve("discovery.json"));
+
+    Files.createFile(blockedParent);
+
+    DiscoveryViewModel.Card card = second.card(second.morgan);
+    UUID exposure = card.getPreviewToken().orElseThrow();
+
+    assertEquals(
+        FeedbackResult.APPLIED,
+        second.data.applyFeedback(
+            second.morgan,
+            FeedbackEvent.previewShown(UUID.randomUUID(), exposure, 1, card.getRenderedKeys())));
+
+    FeedbackEvent like =
+        FeedbackEvent.reaction(UUID.randomUUID(), exposure, 2, FeedbackEvent.Type.LIKE);
+
+    assertEquals(FeedbackResult.RETRYABLE_FAILURE, second.data.applyFeedback(second.morgan, like));
+
+    assertNull(second.matches.getActiveMatch(ALEX.getValue(), MORGAN.getValue()));
+
+    Files.delete(blockedParent);
+    Files.createDirectory(blockedParent);
+
+    assertEquals(FeedbackResult.DUPLICATE, second.data.applyFeedback(second.morgan, like));
+
+    assertNotNull(second.matches.getActiveMatch(ALEX.getValue(), MORGAN.getValue()));
+
+    assertEquals(1, second.matches.getMatchesFor(ALEX.getValue()).size());
+
+    App third = new App(matchFile, temp.resolve("discovery.json"));
+
+    assertNotNull(third.matches.getActiveMatch(ALEX.getValue(), MORGAN.getValue()));
+  }
+
+  @Test
+  void dislikeStaysHiddenAfterRestart() throws IOException {
+    App first = start();
+    first.act(first.alex, first.card(first.alex), FeedbackEvent.Type.DISLIKE);
+
+    App second = start();
+    assertEquals(NextPreviewOutputData.Status.EMPTY, second.next(second.alex).getStatus());
+    assertTrue(second.matches.getMatchesFor(ALEX.getValue()).isEmpty());
+  }
+
+  private App start() throws IOException {
+    return new App(temp.resolve("matches.json"), temp.resolve("discovery.json"));
+  }
+
+  private static final class App {
+    final PersistentMatchDataAccess matches;
+    final InMemoryDiscoveryDataAccess data;
+    final UUID alex;
+    final UUID morgan;
+
+    App(Path matchFile, Path decisionFile) throws IOException {
+      ProfileDataAccessObject profiles = new ProfileDataAccessObject(new ProfileDatabase());
+      profiles.saveProfile(
+          Profile.restore("Alex", "password", "alex@example.com", "4165550001", ALEX.getValue()));
+      profiles.saveProfile(
+          Profile.restore(
+              "Morgan", "password", "morgan@example.com", "4165550002", MORGAN.getValue()));
+      matches = new PersistentMatchDataAccess(profiles, matchFile);
+      matches.load();
+      data = new InMemoryDiscoveryDataAccess(CLOCK, matches);
+      alex = publish(ALEX, "Alex", "TORONTO");
+      morgan = publish(MORGAN, "Morgan", "MISSISSAUGA");
+      data.usePersistentDecisions(new PairDecisionFile(decisionFile));
     }
 
-    @Test
-    void restoredMutualMatchSaveFailureCanBeRetried() throws IOException {
-        App first = start();
-        first.act(first.alex, first.card(first.alex),
-                FeedbackEvent.Type.LIKE);
-
-        Path blockedParent = temp.resolve("blocked-parent");
-        Path matchFile = blockedParent.resolve("matches.json");
-
-        App second = new App(matchFile, temp.resolve("discovery.json"));
-
-        Files.createFile(blockedParent);
-
-        DiscoveryViewModel.Card card = second.card(second.morgan);
-        UUID exposure = card.getPreviewToken().orElseThrow();
-
-        assertEquals(FeedbackResult.APPLIED,
-                second.data.applyFeedback(second.morgan,
-                        FeedbackEvent.previewShown(UUID.randomUUID(),
-                                exposure, 1, card.getRenderedKeys())));
-
-        FeedbackEvent like = FeedbackEvent.reaction(
-                UUID.randomUUID(), exposure, 2, FeedbackEvent.Type.LIKE);
-
-        assertEquals(FeedbackResult.RETRYABLE_FAILURE,
-                second.data.applyFeedback(second.morgan, like));
-
-        assertNull(second.matches.getActiveMatch(
-                ALEX.getValue(), MORGAN.getValue()));
-
-        Files.delete(blockedParent);
-        Files.createDirectory(blockedParent);
-
-        assertEquals(FeedbackResult.DUPLICATE,
-                second.data.applyFeedback(second.morgan, like));
-
-        assertNotNull(second.matches.getActiveMatch(
-                ALEX.getValue(), MORGAN.getValue()));
-
-        assertEquals(1, second.matches.getMatchesFor(ALEX.getValue()).size());
-
-        App third = new App(matchFile, temp.resolve("discovery.json"));
-
-        assertNotNull(third.matches.getActiveMatch(
-                ALEX.getValue(), MORGAN.getValue()));
+    private UUID publish(ProfileId user, String name, String area) {
+      UUID token = data.startSession(user);
+      ProfileFields.Input fields = new ProfileFields.Input();
+      fields.displayName = name;
+      fields.dateOfBirth = LocalDate.now(CLOCK).minusYears(28);
+      fields.audience = "ANY";
+      fields.locationArea = area;
+      fields.bio = "Public bio";
+      fields.interestTags = List.of("BOOKS");
+      fields.gender = "WOMAN";
+      fields.showGender = true;
+      fields.relationshipIntent = "LONG_TERM";
+      fields.smoking = "NEVER";
+      fields.drinking = "SOMETIMES";
+      assertEquals(ProfileCommitResult.Status.SUCCESS, data.createDraft(token).getStatus());
+      assertEquals(
+          ProfileCommitResult.Status.SUCCESS,
+          data.commit(token, user, 1, InMemoryDiscoveryDataAccess.Operation.SAVE, fields)
+              .getStatus());
+      assertEquals(
+          ProfileCommitResult.Status.SUCCESS,
+          data.commit(token, user, 2, InMemoryDiscoveryDataAccess.Operation.PUBLISH, null)
+              .getStatus());
+      return token;
     }
 
-    @Test
-    void dislikeStaysHiddenAfterRestart() throws IOException {
-        App first = start();
-        first.act(first.alex, first.card(first.alex), FeedbackEvent.Type.DISLIKE);
-
-        App second = start();
-        assertEquals(NextPreviewOutputData.Status.EMPTY, second.next(second.alex).getStatus());
-        assertTrue(second.matches.getMatchesFor(ALEX.getValue()).isEmpty());
+    DiscoveryViewModel next(UUID token) {
+      List<DiscoveryViewModel> results = new ArrayList<>();
+      new NextPreviewInteractor(
+              data,
+              data,
+              new DiscoveryPresenter(results::add),
+              new EligibilityPolicy(),
+              new ViewerScorer(),
+              CLOCK,
+              data)
+          .execute(new NextPreviewInputData(UUID.randomUUID(), token));
+      return results.get(0);
     }
 
-    private App start() throws IOException {
-        return new App(temp.resolve("matches.json"), temp.resolve("discovery.json"));
+    DiscoveryViewModel.Card card(UUID token) {
+      DiscoveryViewModel result = next(token);
+      assertEquals(NextPreviewOutputData.Status.READY, result.getStatus());
+      return result.getCard().orElseThrow();
     }
 
-    private static final class App {
-        final PersistentMatchDataAccess matches;
-        final InMemoryDiscoveryDataAccess data;
-        final UUID alex;
-        final UUID morgan;
-
-        App(Path matchFile, Path decisionFile) throws IOException {
-            ProfileDataAccessObject profiles = new ProfileDataAccessObject(new ProfileDatabase());
-            profiles.saveProfile(Profile.restore("Alex", "password", "alex@example.com", "4165550001",
-                    ALEX.getValue()));
-            profiles.saveProfile(Profile.restore("Morgan", "password", "morgan@example.com", "4165550002",
-                    MORGAN.getValue()));
-            matches = new PersistentMatchDataAccess(profiles, matchFile);
-            matches.load();
-            data = new InMemoryDiscoveryDataAccess(CLOCK, matches);
-            alex = publish(ALEX, "Alex", "TORONTO");
-            morgan = publish(MORGAN, "Morgan", "MISSISSAUGA");
-            data.usePersistentDecisions(new PairDecisionFile(decisionFile));
-        }
-
-        private UUID publish(ProfileId user, String name, String area) {
-            UUID token = data.startSession(user);
-            ProfileFields.Input fields = new ProfileFields.Input();
-            fields.displayName = name;
-            fields.dateOfBirth = LocalDate.now(CLOCK).minusYears(28);
-            fields.audience = "ANY";
-            fields.locationArea = area;
-            fields.bio = "Public bio";
-            fields.interestTags = List.of("BOOKS");
-            fields.gender = "WOMAN";
-            fields.showGender = true;
-            fields.relationshipIntent = "LONG_TERM";
-            fields.smoking = "NEVER";
-            fields.drinking = "SOMETIMES";
-            assertEquals(ProfileCommitResult.Status.SUCCESS, data.createDraft(token).getStatus());
-            assertEquals(ProfileCommitResult.Status.SUCCESS, data.commit(token, user, 1,
-                    InMemoryDiscoveryDataAccess.Operation.SAVE, fields).getStatus());
-            assertEquals(ProfileCommitResult.Status.SUCCESS, data.commit(token, user, 2,
-                    InMemoryDiscoveryDataAccess.Operation.PUBLISH, null).getStatus());
-            return token;
-        }
-
-        DiscoveryViewModel next(UUID token) {
-            List<DiscoveryViewModel> results = new ArrayList<>();
-            new NextPreviewInteractor(data, data, new DiscoveryPresenter(results::add), new EligibilityPolicy(),
-                    new ViewerScorer(), CLOCK, data).execute(new NextPreviewInputData(UUID.randomUUID(), token));
-            return results.get(0);
-        }
-
-        DiscoveryViewModel.Card card(UUID token) {
-            DiscoveryViewModel result = next(token);
-            assertEquals(NextPreviewOutputData.Status.READY, result.getStatus());
-            return result.getCard().orElseThrow();
-        }
-
-        void act(UUID token, DiscoveryViewModel.Card card, FeedbackEvent.Type type) {
-            UUID exposure = card.getPreviewToken().orElseThrow();
-            assertEquals(FeedbackResult.APPLIED, data.applyFeedback(token,
-                    FeedbackEvent.previewShown(UUID.randomUUID(), exposure, 1, card.getRenderedKeys())));
-            assertEquals(FeedbackResult.APPLIED, data.applyFeedback(token,
-                    FeedbackEvent.reaction(UUID.randomUUID(), exposure, 2, type)));
-        }
+    void act(UUID token, DiscoveryViewModel.Card card, FeedbackEvent.Type type) {
+      UUID exposure = card.getPreviewToken().orElseThrow();
+      assertEquals(
+          FeedbackResult.APPLIED,
+          data.applyFeedback(
+              token,
+              FeedbackEvent.previewShown(UUID.randomUUID(), exposure, 1, card.getRenderedKeys())));
+      assertEquals(
+          FeedbackResult.APPLIED,
+          data.applyFeedback(token, FeedbackEvent.reaction(UUID.randomUUID(), exposure, 2, type)));
     }
+  }
 }

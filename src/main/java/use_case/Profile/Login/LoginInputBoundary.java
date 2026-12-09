@@ -1,5 +1,5 @@
 package use_case.Profile.Login;
 
 public interface LoginInputBoundary {
-    void execute(LoginInputData inputData);
+  void execute(LoginInputData inputData);
 }
